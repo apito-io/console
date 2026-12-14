@@ -97,15 +97,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const identifyFromToken = () => {
+  const identifyFromToken = (fallbackEmail?: string) => {
     try {
       if (typeof window !== "undefined" && analyticsHostBlocked(window.location.hostname)) {
         return;
       }
       const tokenData = decodeTokenData();
       const userId = tokenData?.sub || tokenData?.account;
+      const email = tokenData?.email || fallbackEmail;
       if (userId && posthogClient()) {
-        posthogClient()?.identify(String(userId));
+        posthogClient()?.identify(
+          String(userId),
+          email ? { email } : undefined,
+        );
       }
     } catch {
       /* ignore analytics failures */
@@ -124,7 +128,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const response = await authApi.postLogin(data);
       if (Number(response.status) === 200) {
         setLoading(false);
-        identifyFromToken();
+        identifyFromToken(data.email);
         if (
           typeof window !== "undefined" &&
           !analyticsHostBlocked(window.location.hostname) &&

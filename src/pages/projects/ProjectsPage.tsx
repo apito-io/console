@@ -127,7 +127,7 @@ const ProjectsPage: React.FC<{
         )}
         <Button
           icon={<Download size={16} strokeWidth={1.75} />}
-          href="https://apito.io/docs/cli-getting-started/"
+          href="https://apito.io/docs/sdk/cli/"
           target="_blank"
           rel="noopener noreferrer"
           className="mono-icon-btn"
@@ -445,7 +445,7 @@ const ProjectsPage: React.FC<{
                   <span>
                     You haven&apos;t started any projects yet. Click{" "}
                     <a
-                      href="https://apito.io/docs/build-api-quick-start-guide"
+                      href="https://apito.io/docs/quick-start/"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -455,7 +455,7 @@ const ProjectsPage: React.FC<{
                   </span>
                 }
               >
-                <Button type="primary" onClick={handleStartNewProject}>
+                <Button type="primary" onClick={() => handleStartNewProject("general")}>
                   Start Your First Project
                 </Button>
               </Empty>

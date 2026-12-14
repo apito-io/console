@@ -6,6 +6,7 @@ import { httpService } from "../../services/httpService";
 import { PROJECT_CREATE, getRestUrl } from "../../constants/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { captureConsoleEvent } from "../../lib/consoleAnalytics";
+import { useSwitchProjectMutation } from "./queries";
 import {
   findProjectTemplate,
   PROJECT_TEMPLATES,
@@ -36,6 +37,7 @@ const StartProjectPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
+  const switchMutation = useSwitchProjectMutation();
   const { notification: notificationApi } = App.useApp();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -153,7 +155,12 @@ const StartProjectPage: React.FC = () => {
           template: selectedTemplateId || "",
         });
         message.success("Project created successfully!");
-        navigate("/projects");
+        try {
+          await switchMutation.mutateAsync(projectId);
+          navigate("/console/model");
+        } catch {
+          navigate("/projects");
+        }
       } else {
         message.error(response.data.message || "Failed to create project");
       }
