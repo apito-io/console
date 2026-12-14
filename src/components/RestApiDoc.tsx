@@ -176,6 +176,8 @@ const RestApiDoc: React.FC<RestApiDocProps> = ({ className, style }) => {
             theme: "default",
             layout: "modern",
             showSidebar: true,
+            withDefaultFonts: false,
+            proxyUrl: "",
           }}
         />
       </div>

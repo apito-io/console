@@ -43,10 +43,11 @@ export const FALLBACK_ACCESS_TOKEN_CATALOG: AccessTokenCatalog = {
     {
       id: "cli_sync",
       label: "CLI sync",
-      description: "Sync read/write plus schema and function surfaces used by apito sync.",
+      description: "Sync read/write plus project key creation and schema/function surfaces used by apito sync.",
       default_days: 90,
       capabilities: [
         "projects.read",
+        "projects.write",
         "schema.read",
         "schema.write",
         "sync.read",

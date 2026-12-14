@@ -17,6 +17,7 @@ import {
   useDuplicateModelDataMutation,
 } from "../../../generated_gql/tanstack-query";
 import { useContentContext } from "../../../contexts/ContentContext";
+import { useConsoleExtensions } from "../../../contexts/ConsoleExtensionsContext";
 import type { MenuProps } from "antd";
 import EditAndCreateContentForm from "./EditAndCreateContentForm";
 import FakeContentForm from "./FakeContentForm";
@@ -51,6 +52,7 @@ const Contents: React.FC<ContentsProps> = ({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { state: contentState } = useContentContext();
+  const { schemaDraftOverlay } = useConsoleExtensions();
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState<string>("");
   const [drawerComponent, setDrawerComponent] = useState<React.ReactNode>(null);
@@ -94,6 +96,9 @@ const Contents: React.FC<ContentsProps> = ({
 
   // Use the selected model from ContentContext or props
   const currentModel = contentState.target || modelName;
+  const isUnpublishedDraftModel =
+    Boolean(currentModel) &&
+    schemaDraftOverlay?.getModelChangeKind(currentModel) === "added";
 
   useEffect(() => {
     setPage(1);
@@ -107,7 +112,7 @@ const Contents: React.FC<ContentsProps> = ({
   // Fetch model details to check for connections
   const { data: modelDetailsData } = useGetModelDetailsQuery(
     { model_name: currentModel },
-    { enabled: Boolean(currentModel) }
+    { enabled: Boolean(currentModel) && !isUnpublishedDraftModel }
   );
 
   const {
@@ -121,7 +126,7 @@ const Contents: React.FC<ContentsProps> = ({
       limit: pageSize,
       page,
     },
-    { enabled: Boolean(currentModel) && !isSinglePageModel }
+    { enabled: Boolean(currentModel) && !isSinglePageModel && !isUnpublishedDraftModel }
   );
 
   const total = contentData?.getModelData?.count ?? 0;
@@ -243,6 +248,21 @@ const Contents: React.FC<ContentsProps> = ({
       key: "fake_data",
     },
   ];
+
+  if (isUnpublishedDraftModel) {
+    return (
+      <div className="console-pad-md">
+        <Empty
+          description={`"${currentModel}" is in your schema draft and has not been published yet. Publish your schema draft to manage records.`}
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+        >
+          <Button type="primary" onClick={() => navigate(`/console/model/${currentModel}`)}>
+            Back to Model
+          </Button>
+        </Empty>
+      </div>
+    );
+  }
 
   // Handle error state (keep table shell visible while paginating)
   if (error && !contentData) {

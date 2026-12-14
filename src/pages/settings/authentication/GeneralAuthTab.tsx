@@ -11,10 +11,15 @@ export type GeneralAuthTabProps = {
   rolesLoading: boolean;
 };
 
+const RESERVED_DEFAULT_ROLES = new Set(["admin", "owner", "login", "login_bootstrap"]);
+
 const GeneralAuthTab: React.FC<GeneralAuthTabProps> = ({
   rolesList,
   rolesLoading,
 }) => {
+  const assignableRoles = rolesList.filter(
+    (role) => !RESERVED_DEFAULT_ROLES.has(role.trim().toLowerCase()),
+  );
   return (
     <ConsoleCard
       title={<ConsoleCardTitle icon={LogIn} label="General sign-in" />}
@@ -47,7 +52,7 @@ const GeneralAuthTab: React.FC<GeneralAuthTabProps> = ({
           optionFilterProp="children"
         >
           <Option value="">None</Option>
-          {rolesList.map((role) => (
+          {assignableRoles.map((role) => (
             <Option key={role} value={role}>
               {role}
             </Option>

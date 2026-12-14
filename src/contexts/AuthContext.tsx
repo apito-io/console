@@ -7,7 +7,11 @@ import { deleteAllCookies } from "../services/cookieUtils";
 import { queryClient } from "../lib/queryClient";
 import { redirectAfterAuth } from "../utils/authRedirect";
 import * as authApi from "../api/authApi";
-import { analyticsProduct, posthogClient } from "../lib/consoleAnalytics";
+import {
+  analyticsHostBlocked,
+  analyticsProduct,
+  posthogClient,
+} from "../lib/consoleAnalytics";
 import type {
   LoginFormData,
   RegistrationFormData,
@@ -95,6 +99,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const identifyFromToken = () => {
     try {
+      if (typeof window !== "undefined" && analyticsHostBlocked(window.location.hostname)) {
+        return;
+      }
       const tokenData = decodeTokenData();
       const userId = tokenData?.sub || tokenData?.account;
       if (userId && posthogClient()) {
@@ -118,7 +125,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (Number(response.status) === 200) {
         setLoading(false);
         identifyFromToken();
-        if (posthogClient()) {
+        if (
+          typeof window !== "undefined" &&
+          !analyticsHostBlocked(window.location.hostname) &&
+          posthogClient()
+        ) {
           posthogClient()?.capture("user_auth", {
             auth_method: "password",
             success: true,

@@ -1,6 +1,5 @@
 import React from "react";
 import { Space, Tag } from "antd";
-import { Icon } from "@iconify/react";
 import { Calendar, Database, FileText, GitBranch, Globe, Hash, Home, Image, LayoutGrid, List, ListChecks, Mail, MapPin, Pencil, Phone, SquareCheck, Tag as TagIcon, Type, Upload, User } from "lucide-react";
 
 interface FieldInfo {
@@ -134,7 +133,7 @@ export const generateIcon = (field: FieldInfo): React.ReactNode => {
         (list.length > 0 && multiChoice)
       ) {
         // multiple choice
-        return <Icon icon="ci:select-multiple" />;
+        return <ListChecks size={16} strokeWidth={1.75} />;
       }
       if (
         field?.field_sub_type === "dynamic_list" ||

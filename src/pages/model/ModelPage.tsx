@@ -1080,6 +1080,18 @@ const ModelPage: React.FC = () => {
     }
   };
 
+  const pageLoading = useOverlayDetails
+    ? schemaDraftOverlay?.loading && !overlayModel
+    : Boolean(schemaDraftOverlay?.enabled && schemaDraftOverlay.loading) || loading;
+
+  if (pageLoading) {
+    return (
+      <div className="console-center-pad--lg">
+        <div>Loading model details...</div>
+      </div>
+    );
+  }
+
   // Check if there are no models at all
   const hasOverlayModels =
     schemaDraftOverlay?.hasDraft && schemaDraftOverlay.models.length > 0;
@@ -1125,18 +1137,6 @@ const ModelPage: React.FC = () => {
             </Button> */}
           </Empty>
         </Card>
-      </div>
-    );
-  }
-
-  const pageLoading = useOverlayDetails
-    ? schemaDraftOverlay?.loading && !overlayModel
-    : loading;
-
-  if (pageLoading) {
-    return (
-      <div className="console-center-pad--lg">
-        <div>Loading model details...</div>
       </div>
     );
   }

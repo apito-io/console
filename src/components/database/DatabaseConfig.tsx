@@ -11,7 +11,7 @@ import {
   theme,
   message,
 } from "antd";
-import { Icon } from "@iconify/react";
+import { DatabaseEngineIcon } from "./DatabaseEngineIcon";
 import type { FormInstance } from "antd";
 import { httpService } from "../../services/httpService";
 import { Copy, Database } from "lucide-react";
@@ -48,52 +48,27 @@ const getDatabaseOptions = (token: any): DatabaseOption[] => [
   {
     value: "sqlite",
     label: "SQLite",
-    icon: (
-      <Icon
-        icon="simple-icons:sqlite"
-        style={{ fontSize: 20, color: token.colorPrimary }}
-      />
-    ),
+    icon: <DatabaseEngineIcon engine="sqlite" size={20} color={token.colorPrimary} />,
   },
   {
     value: "postgresql",
     label: "PostgreSQL",
-    icon: (
-      <Icon
-        icon="simple-icons:postgresql"
-        style={{ fontSize: 20, color: token.colorPrimary }}
-      />
-    ),
+    icon: <DatabaseEngineIcon engine="postgresql" size={20} color={token.colorPrimary} />,
   },
   {
     value: "mysql",
     label: "MySQL",
-    icon: (
-      <Icon
-        icon="simple-icons:mysql"
-        style={{ fontSize: 20, color: token.colorPrimary }}
-      />
-    ),
+    icon: <DatabaseEngineIcon engine="mysql" size={20} color={token.colorPrimary} />,
   },
   {
     value: "mariadb",
     label: "MariaDB",
-    icon: (
-      <Icon
-        icon="simple-icons:mariadb"
-        style={{ fontSize: 20, color: token.colorPrimary }}
-      />
-    ),
+    icon: <DatabaseEngineIcon engine="mariadb" size={20} color={token.colorPrimary} />,
   },
   {
     value: "mongodb",
     label: "MongoDB",
-    icon: (
-      <Icon
-        icon="simple-icons:mongodb"
-        style={{ fontSize: 20, color: token.colorSuccess }}
-      />
-    ),
+    icon: <DatabaseEngineIcon engine="mongodb" size={20} color={token.colorSuccess} />,
   },
 ];
 
