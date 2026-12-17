@@ -27,6 +27,20 @@ jobs:
           cache: pnpm
       - run: pnpm install
       - run: pnpm build
+      - name: Public tree client-name scan
+        run: |
+          if rg -i -n 'rosna|protiva|udbhabon|kisti|suchok|prottoy' --glob '!.github/**' --glob '!node_modules/**' --glob '!dist/**' .; then
+            echo "client name found in public tree"
+            exit 1
+          fi
+          if rg -i -n 'rosna|protiva|udbhabon|kisti|suchok|prottoy' dist; then
+            echo "client name found in console dist"
+            exit 1
+          fi
+          if find dist -name '*.map' | grep -q .; then
+            echo "sourcemap found in dist"
+            exit 1
+          fi
       - name: License manifest
         run: |
           availability=$(git log -1 --format=%cs)

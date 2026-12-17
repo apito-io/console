@@ -26,7 +26,7 @@ export const ENV = {
 function isTruthyEnv(value) {
     return /^(1|true|yes)$/i.test(String(value || '').trim());
 }
-/** Invite-only (Udbhabon): hide email signup AND Google/GitHub. */
+/** Invite-only: hide email signup AND Google/GitHub. */
 export function isSignupDisabled() {
     return isTruthyEnv(ENV.VITE_DISABLE_SIGNUP);
 }

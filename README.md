@@ -78,7 +78,7 @@ At runtime, the console reads environment variables that are injected into the b
 - `VITE_GRAPH_SUBS_API` (default: `wss://api.apito.io/secured/graphql`)
 - `VITE_AUTH_PROVIDER` (default: `apito`)
 - `VITE_PUBLIC_GRAPH_API` (default: `https://api.apito.io/secured/graphql`)
-- `VITE_COOKIE_DOMAIN` (example: `.udbhabon.com`)
+- `VITE_COOKIE_DOMAIN` (example: `.example.com`)
 
 You can set these as needed in your deployment environment.
 

@@ -65,7 +65,7 @@ function isTruthyEnv(value: string): boolean {
     return /^(1|true|yes)$/i.test(value.trim());
 }
 
-/** Invite-only (Udbhabon): hide email signup AND Google/GitHub. */
+/** Invite-only: hide email signup AND Google/GitHub. */
 export function isSignupDisabled(): boolean {
     return isTruthyEnv(ENV.VITE_DISABLE_SIGNUP);
 }
@@ -88,7 +88,7 @@ export function isApitoProduct(): boolean {
  * Hide the email/password Sign Up page and "Don't Have an Account?" link.
  * Cloud consoles (Apito + SQLite Builder): no public email Sign Up.
  * SQLite Builder also hides email login (`isEmailLoginHidden`).
- * Udbhabon Studio uses isSignupDisabled() (hides social too).
+ * Invite-only installs use isSignupDisabled() (hides social too).
  */
 export function isEmailSignupDisabled(): boolean {
     if (isSignupDisabled() || isEmailLoginHidden()) return true;

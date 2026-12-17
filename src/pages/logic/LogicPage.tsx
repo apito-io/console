@@ -214,7 +214,7 @@ const LogicPage = () => {
           type="warning"
           showIcon
           message="No active project"
-          description="Open Projects and switch into Rosna (or your target project) before managing functions."
+          description="Open Projects and switch into a project before managing functions."
         />
       ) : null}
 

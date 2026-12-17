@@ -14,7 +14,7 @@ export const getRestUrl = (path: string) => {
 
 // Copy-paste URLs (payment return, provider callbacks).
 // VITE_PUBLIC_API_URL is the engine PUBLIC_API_URL. Studio sets it
-// (https://engine.udbhabon.com). app.apito.io leaves it empty and keeps
+// (https://api.example.com). app.apito.io leaves it empty and keeps
 // the absolute VITE_REST_API (https://api.apito.io).
 export const getPublicRestUrl = (path: string) => {
   const configured = (ENV.VITE_PUBLIC_API_URL || '').trim().replace(/\/$/, '');

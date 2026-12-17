@@ -544,9 +544,9 @@ const ApiSecretsSettingsPage: React.FC = () => {
             name="name"
             label="Name"
             rules={[{ required: true, message: "Name required" }]}
-            extra="e.g. protiva-astro-login, protiva-app-login"
+            extra="e.g. web-login, mobile-login"
           >
-            <Input placeholder="protiva-login" autoFocus />
+            <Input placeholder="web-login" autoFocus />
           </Form.Item>
           <Form.Item
             name="role"

@@ -59,7 +59,7 @@ export const FUNCTION_TEMPLATES: FunctionTemplate[] = [
   {
     id: "listFoodNames",
     name: "listFoodNames",
-    label: "listFoodNames (Rosna food read)",
+    label: "listFoodNames (food read)",
     source: LIST_FOOD_NAMES_SOURCE,
     capabilities: ["data.read:food"],
     graphqlExposure: "Query",
