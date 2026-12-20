@@ -27,6 +27,15 @@ const SettingsPageMetaContext = createContext<SettingsPageMetaContextValue | nul
   null,
 );
 
+// Pages only set the meta; the settings shell reads it. Keep the setter in its
+// own context so a page does not re-render when the meta it set changes.
+// Otherwise a page that passes new JSX as `actions` on every render sets the
+// meta, re-renders, sets it again, and never stops. A click then turns that
+// into React's "Maximum update depth exceeded" crash.
+const SetSettingsPageMetaContext = createContext<
+  ((meta: SettingsPageMeta) => void) | null
+>(null);
+
 export const SettingsPageMetaProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
@@ -39,9 +48,11 @@ export const SettingsPageMetaProvider: React.FC<{ children: ReactNode }> = ({
   const value = useMemo(() => ({ meta, setMeta }), [meta, setMeta]);
 
   return (
-    <SettingsPageMetaContext.Provider value={value}>
-      {children}
-    </SettingsPageMetaContext.Provider>
+    <SetSettingsPageMetaContext.Provider value={setMeta}>
+      <SettingsPageMetaContext.Provider value={value}>
+        {children}
+      </SettingsPageMetaContext.Provider>
+    </SetSettingsPageMetaContext.Provider>
   );
 };
 
@@ -57,7 +68,12 @@ export function useSettingsPageMetaContext(): SettingsPageMetaContextValue {
 
 /** Let a settings child page override the shared header or layout. */
 export function useSettingsPageMeta(meta: SettingsPageMeta): void {
-  const { setMeta } = useSettingsPageMetaContext();
+  const setMeta = useContext(SetSettingsPageMetaContext);
+  if (!setMeta) {
+    throw new Error(
+      "useSettingsPageMeta must be used within SettingsPageMetaProvider",
+    );
+  }
 
   useEffect(() => {
     setMeta(meta);
