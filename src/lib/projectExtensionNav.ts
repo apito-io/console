@@ -12,7 +12,7 @@ function toExtensionItem(item: NavExtensionItem): ProjectExtensionNavItem | null
   }
 
   const label =
-    typeof item.label === "string"
+    "label" in item && typeof item.label === "string"
       ? item.label
       : String(item.key ?? "Menu");
 
@@ -23,7 +23,7 @@ function toExtensionItem(item: NavExtensionItem): ProjectExtensionNavItem | null
     icon: "icon" in item ? (item.icon as ReactNode) : undefined,
     onClick:
       "onClick" in item && typeof item.onClick === "function"
-        ? item.onClick
+        ? (item.onClick as () => void)
         : undefined,
   };
 }

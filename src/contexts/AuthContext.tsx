@@ -35,7 +35,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const locState = location.state as LocationState;
+  const locState = location.state as unknown as LocationState;
   const navigateFrom = locState?.from || "/";
 
   const isAuthenticated = (): boolean => {

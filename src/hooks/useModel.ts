@@ -248,7 +248,7 @@ export const useModel = (): UseModelReturn => {
     modelName: string,
     fieldName: string,
     newSerial: number,
-    oldSerial: number,
+    _oldSerial: number,
     parentField = ''
   ): Promise<boolean> => {
     try {

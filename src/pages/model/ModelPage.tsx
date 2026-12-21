@@ -84,7 +84,6 @@ interface SortableFieldProps {
 }
 
 const SortableField: React.FC<SortableFieldProps> = ({
-  field,
   value,
   sortableId,
 }) => {
@@ -875,9 +874,6 @@ const ModelPage: React.FC = () => {
           const overIndex = updatedFields.findIndex(
             (f) => f.identifier === overFieldIdentifier
           );
-          const activeIndex = updatedFields.findIndex(
-            (f) => f.identifier === activeFieldIdentifier
-          );
 
           insertionIndex = overIndex;
           newPosition = overIndex;
@@ -889,9 +885,6 @@ const ModelPage: React.FC = () => {
           if (parentField?.sub_field_info) {
             const overIndex = parentField.sub_field_info.findIndex(
               (sf) => sf?.identifier === overFieldIdentifier
-            );
-            const activeIndex = parentField.sub_field_info.findIndex(
-              (sf) => sf?.identifier === activeFieldIdentifier
             );
 
             insertionIndex = overIndex;

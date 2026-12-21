@@ -174,7 +174,8 @@ const Tour: React.FC = () => {
         </div>
       </>
     ),
-    target: () => resolveTourTarget(step.target),
+    // antd centres the step when this returns null, but types it as always an element.
+    target: () => resolveTourTarget(step.target) as HTMLElement,
     placement: step.placement ?? "right",
     nextButtonProps: {
       style: { display: "none" },

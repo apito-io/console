@@ -9,5 +9,4 @@ interface Window {
     register: (props: Record<string, unknown>) => void;
     displaySurvey?: (id: string) => void;
   };
-  env?: Record<string, string>;
 }

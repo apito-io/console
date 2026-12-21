@@ -2,6 +2,9 @@
 export class TypedDocumentString<TResult, TVariables> {
   private readonly source: string;
 
+  /** Type-only: carries TResult/TVariables so callers can infer them. Never set at runtime. */
+  declare readonly __apiType?: (variables: TVariables) => TResult;
+
   constructor(source: string) {
     this.source = source;
   }

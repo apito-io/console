@@ -237,7 +237,7 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
         : fieldOption.input_type;
 
     // Handle relation field creation
-    if (field_type === "relation") {
+    if ((field_type as string) === "relation") {
       const forwardModel = (values?.forward as any)?.model;
       const forwardRelation = (values?.forward as any)?.relation;
       const backwardRelation = (values?.backward as any)?.relation;

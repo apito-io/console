@@ -58,7 +58,7 @@ const StorageUploadModal: React.FC<StorageUploadModalProps> = ({
 
   const handleFilesSelected = (fileList: UploadFile[]) => {
     const next: QueueItem[] = fileList
-      .map((item) => item.originFileObj)
+      .map((item) => item.originFileObj as File | undefined)
       .filter((file): file is File => file instanceof File)
       .map((file) => ({
         uid: `${file.name}-${file.size}-${file.lastModified}`,

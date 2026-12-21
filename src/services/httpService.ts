@@ -47,7 +47,6 @@ httpService.interceptors.response.use(
     const fullPath = window.location.pathname;
     const currentPath = base && fullPath.startsWith(base) ? fullPath.slice(base.length) || '/' : fullPath;
     const isLoginRequest = err.config?.url?.includes('/auth/v2/login');
-    const isLogoutRequest = err.config?.url?.includes('/auth/v2/logout');
     const isInviteRequest = err.config?.url?.includes('/auth/v2/invite');
 
     if (err?.response?.status === 400) {

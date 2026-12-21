@@ -112,7 +112,7 @@ const TourProgress: React.FC = () => {
         />
 
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
-          {steps.map((step, index) => (
+          {steps.map((step) => (
             <Space key={step.key} align="center" size="small">
               <CircleCheck size={16} strokeWidth={1.75}
                 style={{

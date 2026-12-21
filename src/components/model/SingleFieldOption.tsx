@@ -29,10 +29,10 @@ const SingleFieldOption: React.FC<SingleFieldOptionProps> = ({
   return (
     <div>
       {fieldOption.field_type === "relation" ? (
-        <Divider orientation="right">Special Fields</Divider>
+        <Divider titlePlacement="right">Special Fields</Divider>
       ) : null}
       {fieldOption.field_type === Field_Type_Enum.Text ? (
-        <Divider orientation="right">Regular Fields</Divider>
+        <Divider titlePlacement="right">Regular Fields</Divider>
       ) : null}
       <div
         className="single-field-option-container"

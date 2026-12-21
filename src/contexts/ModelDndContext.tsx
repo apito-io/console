@@ -105,7 +105,7 @@ export const SortableFieldContainer: React.FC<SortableFieldContainerProps> = ({
 };
 
 interface SortableRelationContainerProps {
-  relations: ModelConnection[];
+  relations: Array<ModelConnection & { known_as?: string }>;
   children: ReactNode;
 }
 

@@ -59,19 +59,19 @@ export const auditKeys = {
 
 export const slowQueryKeys = {
   all: ["slow-queries"] as const,
-  list: (params: Record<string, unknown>) =>
+  list: (params: object) =>
     [...slowQueryKeys.all, "list", params] as const,
 };
 
 export const logKeys = {
   all: ["logs"] as const,
-  search: (params: Record<string, unknown>) =>
+  search: (params: object) =>
     [...logKeys.all, "search", params] as const,
   detail: (id: string) => [...logKeys.all, "detail", id] as const,
   trace: (traceId: string) => [...logKeys.all, "trace", traceId] as const,
-  stats: (params: Record<string, unknown>) =>
+  stats: (params: object) =>
     [...logKeys.all, "stats", params] as const,
-  facets: (params: Record<string, unknown>) =>
+  facets: (params: object) =>
     [...logKeys.all, "facets", params] as const,
   health: () => [...logKeys.all, "health"] as const,
 };

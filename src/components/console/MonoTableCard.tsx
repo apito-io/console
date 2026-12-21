@@ -1,4 +1,3 @@
-import React from "react";
 import { Table, type TableProps } from "antd";
 import ConsoleCard, { type ConsoleCardProps } from "./ConsoleCard";
 

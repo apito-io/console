@@ -184,7 +184,7 @@ const RightSidebar: React.FC<RightSidebarProps> = ({
               {/* Plugin Fields Section */}
               {pluginFieldOptions.length > 0 && (
                 <>
-                  <Divider orientation="left" style={{ margin: "16px 0" }}>
+                  <Divider titlePlacement="left" style={{ margin: "16px 0" }}>
                     Plugin Fields
                   </Divider>
                   {pluginFieldOptions.map((fieldOption, index) => (

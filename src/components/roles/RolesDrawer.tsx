@@ -90,7 +90,7 @@ const RolesDrawer: React.FC<RolesDrawerProps> = ({
         name: roleKey ?? '',
         is_admin: false,
         logic_executions: (existingRole.logic_executions || []).filter(
-          (f): f is string => f !== null
+          (f: string | null): f is string => f !== null
         ),
         api_permissions: seedApiPermissions(models, normalized),
       });

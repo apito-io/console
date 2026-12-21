@@ -14,7 +14,6 @@ import {
   Divider,
 } from "antd";
 import {
-  Relation_Type_Enum,
   useGetModelDetailsQuery,
   useGetMultipleDataQuery,
   useUpdateSingleDataMutation,

@@ -58,7 +58,7 @@ export function normalizeProjectListResponse(
   }
   return {
     ...raw,
-    body: body.map((row) => normalizeProjectListRow(row as RawListRow)),
+    body: body.map((row) => normalizeProjectListRow(row as unknown as RawListRow)),
   };
 }
 

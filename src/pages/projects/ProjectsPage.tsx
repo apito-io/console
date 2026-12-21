@@ -31,7 +31,6 @@ import { MonoTableCard } from "../../components/console";
 import "../../components/console/ConsoleShell.css";
 import {
   CircleAlert,
-  Database,
   Download,
   Ellipsis,
   Eye,

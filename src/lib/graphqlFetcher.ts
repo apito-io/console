@@ -1,6 +1,7 @@
 import { print, type DocumentNode } from "graphql";
 import { ENV } from "../utils/env";
 import { performAuthFailureRedirect } from "../services/httpService";
+import type { TypedDocumentString } from "./typedDocumentString";
 
 const DEFAULT_URI =
   typeof import.meta !== "undefined" &&
@@ -55,8 +56,12 @@ function toQueryString(query: string | DocumentNode | { toString(): string }): s
  * GraphQL fetcher for codegen TanStack Query hooks.
  * Replaces Apollo link stack (credentials, X-Use-Cookies, auth redirect).
  */
-export function graphqlFetcher<TData, TVariables>(
-  query: string | DocumentNode | { toString(): string },
+export function graphqlFetcher<TData, TVariables = unknown>(
+  query:
+    | TypedDocumentString<TData, TVariables>
+    | string
+    | DocumentNode
+    | { toString(): string },
   variables?: TVariables,
   headers?: RequestInit["headers"]
 ): () => Promise<TData> {

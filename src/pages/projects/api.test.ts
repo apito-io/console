@@ -14,7 +14,7 @@ describe("normalizeProjectListResponse", () => {
           created_at: "",
           driver: { engine: "libsql" },
         },
-      ],
+      ] as unknown as ProjectListResponse["body"],
     };
     const out = normalizeProjectListResponse(raw);
     expect(out.body?.[0]?.db).toBe("libsql");
