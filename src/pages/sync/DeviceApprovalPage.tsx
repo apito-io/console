@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, Result, message } from "antd";
+import { Alert, Result, message } from "antd";
 import { useLocation } from "../../router/navigation";
 import { useProjectsQuery } from "../projects/queries";
 import {
@@ -7,7 +7,6 @@ import {
   useAdministrableProjectsQuery,
 } from "./queries";
 import { CreateAccessTokenForm, type SimpleProjectOption } from "./CreateAccessTokenForm";
-import { CLI_DOCS_URL } from "../../constants/links";
 import { httpService } from "../../services/httpService";
 import type { CreateAccessTokenPayload } from "./types";
 import "../../components/console/ConsoleShell.css";
@@ -41,9 +40,8 @@ const copy: Record<
     cardLabel: "Give CLI access",
     submitLabel: "Give CLI access",
     successTitle: "CLI access granted",
-    missingMessage: "Connect the CLI from your terminal",
-    missingDescription:
-      "Install the CLI, run apito login, then open the link it prints. You approve the login on this page.",
+    missingMessage: "This page was opened without a CLI device code.",
+    missingDescription: "Run apito login again and open the link it prints.",
     confirmFallback: "Approve this CLI login",
     scopeDescription:
       "Choose CLI login, CLI sync, CLI plugin, or Custom. Then choose the projects this token may use.",
@@ -173,17 +171,10 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
     return (
       <div className="console-page">
         <Alert
-          type={audience === "cli" ? "info" : "error"}
+          type="error"
           showIcon
-          message={text.missingMessage}
+          title={text.missingMessage}
           description={text.missingDescription}
-          action={
-            audience === "cli" ? (
-              <Button href={CLI_DOCS_URL} target="_blank" rel="noopener noreferrer">
-                Install CLI
-              </Button>
-            ) : undefined
-          }
         />
       </div>
     );
@@ -211,7 +202,7 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
         <Alert
           type="info"
           showIcon
-          message={
+          title={
             userCode
               ? `Confirm this code matches the terminal: ${userCode}`
               : text.confirmFallback

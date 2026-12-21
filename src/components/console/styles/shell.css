@@ -543,14 +543,6 @@ button.console-nav-model-item.active,
   padding-bottom: var(--apito-space-md);
 }
 
-.console-page-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: var(--apito-space-md);
-}
-
 .console-card {
   background: var(--console-surface);
   border: 1px solid var(--console-border-muted);

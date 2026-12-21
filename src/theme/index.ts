@@ -163,7 +163,7 @@ export const apitoTheme: ThemeConfig = {
     },
     Modal: {
       borderRadiusLG: apitoTokens.radii.lg,
-      headerBg: apitoTokens.palette.surfaceMuted,
+      headerBg: "transparent",
       contentBg: apitoTokens.palette.surface,
       footerBg: "transparent",
     },

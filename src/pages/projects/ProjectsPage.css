@@ -1,0 +1,54 @@
+.project-open {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  color: var(--console-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.project-open:hover {
+  text-decoration: underline;
+}
+
+.project-id .ant-typography {
+  display: flex;
+  align-items: center;
+  max-width: 260px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--console-text-secondary);
+}
+
+.project-id .ant-typography > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-type-choice {
+  max-width: 300px;
+  padding: 4px 0;
+}
+
+.project-type-choice__help {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--console-text-secondary);
+  white-space: normal;
+}
+
+/* The icon stays small; the area around it is what a finger hits. */
+@media (max-width: 767px) {
+  .project-id .ant-typography-copy {
+    margin: -10px 0;
+    padding: 10px 12px;
+  }
+}

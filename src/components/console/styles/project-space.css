@@ -152,48 +152,6 @@
   overflow: hidden;
 }
 
-.console-support-page {
-  padding-bottom: 96px;
-}
-
-.console-support-product-note p {
-  margin: 0 0 8px;
-}
-
-.console-support-product-note p:last-child {
-  margin-bottom: 0;
-}
-
-.console-support-email {
-  margin: 0 0 var(--apito-space-md);
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.console-support-email a {
-  color: var(--console-text);
-  text-decoration: none;
-}
-
-.console-support-email a:hover {
-  text-decoration: underline;
-}
-
-.console-discord-widget {
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: var(--console-radius-md);
-  border: 1px solid var(--console-border-muted);
-  background: #2b2d31;
-}
-
-.console-discord-widget iframe {
-  display: block;
-  max-width: 100%;
-  border: 0;
-}
-
 .console-list {
   margin: 0;
   padding-left: 20px;
@@ -212,11 +170,6 @@
 .console-drawer-loading {
   text-align: center;
   padding: 48px 0;
-}
-
-.console-link-btn.ant-btn-link {
-  padding: 0;
-  height: auto;
 }
 
 .console-icon-muted {
@@ -454,88 +407,6 @@
   color: var(--apito-color-error);
 }
 
-/* Access tokens — Cloudflare-style creation flow */
-.token-preset-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--apito-space-sm);
-}
-
-.token-preset-card {
-  cursor: pointer;
-  display: block;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  border-radius: var(--console-radius-md, 8px);
-  border: 1px solid var(--console-border-muted, #d9d9d9);
-  background: var(--console-surface, #fff);
-  padding: 12px 14px;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.token-preset-card:hover {
-  border-color: var(--console-primary);
-}
-
-.token-preset-card--active {
-  border: 2px solid var(--console-primary, #111);
-  background: var(--console-surface-muted, #f5f5f5);
-}
-
-.token-preset-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.token-preset-card-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--console-text);
-}
-
-.token-preset-card-desc {
-  font-size: 12px;
-  color: var(--console-text-muted);
-  line-height: 1.5;
-  display: block;
-}
-
-.token-preset-card-meta {
-  margin-top: 8px;
-  font-size: 11px;
-  color: var(--console-text-secondary);
-}
-
-.token-section {
-  padding-bottom: var(--apito-space-md);
-  margin-bottom: var(--apito-space-md);
-  border-bottom: 1px solid var(--console-border-muted);
-}
-
-.token-section:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-.token-section-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--console-text);
-  margin-bottom: 2px;
-}
-
-.token-section-desc {
-  font-size: 12px;
-  color: var(--console-text-muted);
-  margin-bottom: 12px;
-  display: block;
-}
-
 .token-capability-group-header {
   display: flex;
   align-items: center;
@@ -577,31 +448,6 @@
   color: var(--console-text-secondary);
 }
 
-.token-danger-banner {
-  margin-top: var(--apito-space-sm);
-}
-
-.token-review-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--apito-space-md);
-}
-
-.token-review-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--console-text-secondary);
-  margin-bottom: 4px;
-}
-
-.token-review-value {
-  font-size: 13px;
-  color: var(--console-text);
-}
-
 .token-tenant-project-row {
   display: flex;
   align-items: center;
@@ -641,4 +487,24 @@
 
 .token-snippet-tabs .ant-tabs-nav {
   margin-bottom: 8px;
+}
+
+.token-preset-option {
+  padding: 4px 0;
+  white-space: normal;
+}
+
+.token-preset-option .ant-tag {
+  margin-inline-start: 8px;
+}
+
+.token-preset-option__help {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--console-text-secondary);
+}
+
+.token-form-summary {
+  margin-top: 12px;
+  color: var(--ant-color-error, #dc2626);
 }

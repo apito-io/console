@@ -1,20 +1,23 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Alert,
   Button,
   Checkbox,
   Collapse,
   DatePicker,
+  Form,
   Input,
   Select,
   Segmented,
   Skeleton,
   Tag,
+  Tooltip,
   Typography,
 } from "antd";
 import dayjs from "dayjs";
-import { Plus, ShieldAlert } from "lucide-react";
-import { ConsoleCard, ConsoleCardTitle } from "../../components/console";
+import { ShieldAlert } from "lucide-react";
+import { ConsoleCard } from "../../components/console";
+import FormSection from "../../components/ui/FormSection";
 import type {
   AccessTokenCatalog,
   AccessTokenPreset,
@@ -82,6 +85,13 @@ export interface SimpleProjectOption {
   isSaas?: boolean;
 }
 
+export interface AccessTokenFormFrame {
+  fields: ReactNode;
+  submit: () => void;
+  /** Something was typed or chosen. */
+  dirty: boolean;
+}
+
 export interface CreateAccessTokenFormProps {
   catalog?: AccessTokenCatalog;
   catalogLoading?: boolean;
@@ -96,6 +106,8 @@ export interface CreateAccessTokenFormProps {
   defaultName?: string;
   submitLabel?: string;
   cardLabel?: string;
+  /** Puts the form somewhere other than a card, such as a drawer with its own buttons. */
+  frame?: (form: AccessTokenFormFrame) => ReactNode;
   onSubmit: (payload: CreateAccessTokenPayload) => Promise<void> | void;
 }
 
@@ -143,13 +155,15 @@ export function CreateAccessTokenForm({
   defaultName = "",
   submitLabel = "Generate access token",
   cardLabel = "Create access token",
+  frame,
   onSubmit,
 }: CreateAccessTokenFormProps) {
-  const [draft, setDraft] = useState<Draft>({
+  const [startDraft] = useState<Draft>(() => ({
     ...initialDraft,
     preset: lockedPreset || allowedPresets?.[0] || initialDraft.preset,
     name: defaultName,
-  });
+  }));
+  const [draft, setDraft] = useState<Draft>(startDraft);
   const [showErrors, setShowErrors] = useState(false);
 
   const resolvedCatalog = useMemo(
@@ -205,26 +219,32 @@ export function CreateAccessTokenForm({
     return map;
   }, [projectOptions, administrableProjects]);
 
-  const errors: string[] = [];
-  if (!draft.name.trim()) errors.push("Give the token a name.");
-  if (!draft.preset) errors.push("Choose a usage preset.");
-  if (draft.projectGrantMode === "selected" && draft.projectIds.length === 0) {
-    errors.push("Select at least one project, or switch to all administrable projects.");
-  }
-  if (isCustomPreset && draft.capabilities.length === 0) {
-    errors.push("Pick at least one capability for a custom token.");
-  }
-  if (hasDanger && !draft.acknowledgeDanger) {
-    errors.push("Acknowledge the danger warning to continue.");
-  }
-  if (
-    draft.tenantGrantMode === "selected" &&
-    Object.values(draft.tenantIdsByProject).every((ids) => ids.length === 0)
-  ) {
-    errors.push("Add at least one tenant ID, or choose a different tenant scope.");
-  }
-
-  const canSubmit = errors.length === 0;
+  const errors = {
+    name: draft.name.trim() ? undefined : "Give the token a name.",
+    preset: draft.preset ? undefined : "Choose what the token is for.",
+    projects:
+      draft.projectGrantMode === "selected" && draft.projectIds.length === 0
+        ? "Select at least one project, or switch to all projects."
+        : undefined,
+    capabilities:
+      isCustomPreset && draft.capabilities.length === 0
+        ? "Pick at least one permission."
+        : undefined,
+    tenants:
+      saasRelevant &&
+      draft.tenantGrantMode === "selected" &&
+      Object.values(draft.tenantIdsByProject).every((ids) => ids.length === 0)
+        ? "Add at least one tenant, or choose a different option."
+        : undefined,
+    danger:
+      hasDanger && !draft.acknowledgeDanger ? "Tick the box to continue." : undefined,
+  };
+  const canSubmit = Object.values(errors).every((error) => !error);
+  /** Errors stay quiet until the first try. */
+  const problem = (key: keyof typeof errors) =>
+    showErrors && errors[key]
+      ? { validateStatus: "error" as const, help: errors[key] }
+      : {};
 
   const toggleCapability = (id: string, checked: boolean) => {
     setDraft((prev) => {
@@ -261,394 +281,305 @@ export function CreateAccessTokenForm({
       allowed_cidrs: [],
       acknowledge_danger: hasDanger ? draft.acknowledgeDanger : undefined,
     };
+    // The caller leaves this form once the token exists. If the request fails,
+    // what was typed stays.
     await onSubmit(payload);
-    setDraft(initialDraft);
-    setShowErrors(false);
   };
 
-  return (
-    <ConsoleCard
-      title={<ConsoleCardTitle icon={Plus} label={cardLabel} />}
-    >
-      {/* Basics */}
-      <div className="token-section">
-        <div className="token-section-title">Basics</div>
-        <Text type="secondary" className="token-section-desc">
-          A descriptive name helps you find this token later.
-        </Text>
-        <div className="console-form-row console-mb-md">
-          <div className="console-flex-1">
-            <Text className="console-help-text">Name</Text>
-            <Input
-              value={draft.name}
-              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="e.g. CI deploy pipeline"
-              maxLength={120}
-            />
-          </div>
-          <div className="console-flex-1">
-            <Text className="console-help-text">Expiry</Text>
-            <DatePicker
-              className="console-control-full"
-              format="YYYY-MM-DD"
-              placeholder="Preset default"
-              value={draft.duration}
-              onChange={(value) => setDraft((d) => ({ ...d, duration: value }))}
-              disabledDate={(current) => current != null && current < dayjs().endOf("day")}
-            />
-          </div>
-        </div>
-        <Text className="console-help-text">Description (optional)</Text>
-        <TextArea
-          value={draft.description}
-          onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-          placeholder="What is this token for?"
-          rows={2}
-          maxLength={500}
-        />
-      </div>
+  const projectSelect = projectsLoading ? (
+    <Skeleton.Input active className="console-skeleton-full" />
+  ) : (
+    <Select
+      mode="multiple"
+      className="console-control-full"
+      placeholder="Select one or more projects"
+      aria-label="Projects"
+      optionFilterProp="label"
+      value={draft.projectIds}
+      onChange={(value) => setDraft((d) => ({ ...d, projectIds: value }))}
+      options={projectOptions.map((p) => ({
+        label: p.isSaas ? `${p.name} (SaaS)` : p.name,
+        value: p.id,
+      }))}
+      notFoundContent="No projects available"
+    />
+  );
 
-      {/* Usage preset */}
-      {lockedPreset ? null : (
-      <div className="token-section">
-        <div className="token-section-title">Usage preset</div>
-        <Text type="secondary" className="token-section-desc">
-          {allowedPresets?.length
-            ? "Choose one preset. Custom is the same capability picker used for every token."
-            : "Click a card (or use the dropdown). Presets bundle common capability sets — choose Custom to hand-pick."}
-        </Text>
-        {usingFallbackCatalog && !catalogLoading ? (
-          <Alert
-            type="warning"
-            showIcon
-            className="console-mb-md"
-            message="Using built-in presets"
-            description="The engine catalog endpoint was unavailable, so the Console is showing the default preset list. Restart the engine with the latest open-core for live catalog sync."
-          />
-        ) : null}
-        {catalogLoading ? (
-          <Skeleton active paragraph={{ rows: 2 }} />
-        ) : (
-          <>
-            <Select
-              className="console-control-full console-mb-md"
-              value={draft.preset || undefined}
-              placeholder="Select a usage preset"
-              onChange={(value) => setDraft((d) => ({ ...d, preset: value }))}
-              options={visiblePresets.map((p) => ({
-                value: p.id,
-                label: p.danger ? `${p.label} (danger)` : p.label,
-              }))}
-            />
-            <div className="token-preset-grid">
-              {visiblePresets.map((preset) => {
-                const active = draft.preset === preset.id;
-                return (
-                  <button
-                    type="button"
-                    key={preset.id}
-                    className={`token-preset-card${active ? " token-preset-card--active" : ""}`}
-                    onClick={() => setDraft((d) => ({ ...d, preset: preset.id }))}
-                  >
-                    <div className="token-preset-card-header">
-                      <span className="token-preset-card-title">{preset.label}</span>
-                      {preset.danger ? <Tag className="mono-badge--danger">Danger</Tag> : null}
-                    </div>
-                    <Text className="token-preset-card-desc">{preset.description}</Text>
-                    <div className="token-preset-card-meta">
-                      {preset.id === "custom"
-                        ? "Pick capabilities below"
-                        : `${preset.capabilities?.length ?? 0} capabilities`}
-                      {preset.default_days
-                        ? ` · expires in ${preset.default_days}d by default`
-                        : ""}
-                    </div>
-                  </button>
-                );
-              })}
+  const allProjectsNote = projectsLoading ? (
+    <Skeleton.Input active className="console-skeleton-full" />
+  ) : administrableProjects.length > 0 ? (
+    <Tooltip title={administrableProjects.map((p) => `${p.name} (${p.role})`).join(", ")}>
+      <Text type="secondary" tabIndex={0}>
+        {administrableProjects.length === 1
+          ? "1 project now"
+          : `${administrableProjects.length} projects now`}
+        , checked again on every request.
+      </Text>
+    </Tooltip>
+  ) : projectOptions.length > 0 ? (
+    <Text type="secondary">
+      You are not an admin of any project. Switch to Selected projects and pick from yours.
+    </Text>
+  ) : (
+    <Text type="secondary">No projects found for this account.</Text>
+  );
+
+  const capabilityPicker = (
+    <Collapse
+      size="small"
+      items={Array.from(capabilityGroups.entries()).map(([group, caps]) => {
+        const selectedCount = caps.filter((c) => draft.capabilities.includes(c.id)).length;
+        return {
+          key: group,
+          label: (
+            <div className="token-capability-group-header">
+              <span>{group}</span>
+              <span className="token-capability-group-count">
+                {selectedCount}/{caps.length} selected
+              </span>
             </div>
-          </>
-        )}
+          ),
+          children: caps.map((cap) => (
+            <div key={cap.id} className="token-capability-row">
+              <div className="token-capability-row-main">
+                <Checkbox
+                  checked={draft.capabilities.includes(cap.id)}
+                  onChange={(e) => toggleCapability(cap.id, e.target.checked)}
+                >
+                  {cap.label}
+                </Checkbox>
+                {cap.description ? (
+                  <span className="token-capability-row-desc">{cap.description}</span>
+                ) : null}
+                {cap.implies && cap.implies.length > 0 ? (
+                  <span className="token-capability-row-implies">
+                    Includes:{" "}
+                    {cap.implies.map((i) => capabilityLabel(i, resolvedCatalog)).join(", ")}
+                  </span>
+                ) : null}
+              </div>
+              {cap.risk ? <Tag className={riskTagClass(cap.risk)}>{cap.risk}</Tag> : null}
+            </div>
+          )),
+        };
+      })}
+    />
+  );
 
-        {isCustomPreset ? (
-          <div className="console-mt-md">
-            <Text className="console-help-text">Capabilities</Text>
-            <Collapse
-              className="console-mt-xs"
-              items={Array.from(capabilityGroups.entries()).map(([group, caps]) => {
-                const selectedCount = caps.filter((c) =>
-                  draft.capabilities.includes(c.id),
-                ).length;
-                return {
-                  key: group,
-                  label: (
-                    <div className="token-capability-group-header">
-                      <span>{group}</span>
-                      <span className="token-capability-group-count">
-                        {selectedCount}/{caps.length} selected
-                      </span>
-                    </div>
-                  ),
-                  children: caps.map((cap) => (
-                    <div key={cap.id} className="token-capability-row">
-                      <div className="token-capability-row-main">
-                        <Checkbox
-                          checked={draft.capabilities.includes(cap.id)}
-                          onChange={(e) => toggleCapability(cap.id, e.target.checked)}
-                        >
-                          {cap.label}
-                        </Checkbox>
-                        {cap.description ? (
-                          <span className="token-capability-row-desc">{cap.description}</span>
-                        ) : null}
-                        {cap.implies && cap.implies.length > 0 ? (
-                          <span className="token-capability-row-implies">
-                            Includes:{" "}
-                            {cap.implies
-                              .map((i) => capabilityLabel(i, resolvedCatalog))
-                              .join(", ")}
-                          </span>
+  const fields = (
+    <Form layout="vertical" component="div">
+      <FormSection>
+        <Form.Item label="Name" htmlFor="token-name" required {...problem("name")}>
+          <Input
+            id="token-name"
+            value={draft.name}
+            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+            placeholder="e.g. CI deploy pipeline"
+            maxLength={120}
+          />
+        </Form.Item>
+        <Form.Item label="Expires" htmlFor="token-expiry">
+          <DatePicker
+            id="token-expiry"
+            className="console-control-full"
+            format="YYYY-MM-DD"
+            placeholder={
+              selectedPreset?.default_days
+                ? `In ${selectedPreset.default_days} days`
+                : "Preset default"
+            }
+            value={draft.duration}
+            onChange={(value) => setDraft((d) => ({ ...d, duration: value }))}
+            disabledDate={(current) => current != null && current < dayjs().endOf("day")}
+          />
+        </Form.Item>
+
+        {lockedPreset ? null : (
+          <FormSection.Wide>
+            <Form.Item
+              label="What is it for?"
+              htmlFor="token-preset"
+              required
+              extra={
+                isCustomPreset || !selectedPreset
+                  ? undefined
+                  : `${selectedPreset.description ?? ""} ${effectiveCapabilities.length} permissions.`.trim()
+              }
+              {...problem("preset")}
+            >
+              {catalogLoading ? (
+                <Skeleton.Input active className="console-skeleton-full" />
+              ) : (
+                <Select
+                  id="token-preset"
+                  value={draft.preset || undefined}
+                  onChange={(value) => setDraft((d) => ({ ...d, preset: value }))}
+                  listHeight={360}
+                  options={visiblePresets.map((preset) => ({
+                    value: preset.id,
+                    label: preset.label,
+                    preset,
+                  }))}
+                  optionRender={({ data }) => (
+                    <div className="token-preset-option">
+                      <div>
+                        {data.preset.label}
+                        {data.preset.danger ? (
+                          <Tag className="mono-badge--danger">Danger</Tag>
                         ) : null}
                       </div>
-                      {cap.risk ? (
-                        <Tag className={riskTagClass(cap.risk)}>{cap.risk}</Tag>
-                      ) : null}
+                      <div className="token-preset-option__help">{data.preset.description}</div>
                     </div>
-                  )),
-                };
-              })}
-            />
-          </div>
-        ) : null}
-      </div>
-      )}
-
-      {!isCustomPreset && selectedPreset && selectedPreset.capabilities ? (
-        <div className="token-section">
-          <Text className="console-help-text">Included capabilities</Text>
-          <div className="console-tag-stack console-mt-xs">
-            {selectedPreset.capabilities.map((id) => (
-              <Tag key={id}>{capabilityLabel(id, resolvedCatalog)}</Tag>
-            ))}
-          </div>
-          {grantNote ? (
-            <Text className="console-help-text console-mt-xs">{grantNote}</Text>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Resource scope */}
-      <div className="token-section">
-        <div className="token-section-title">Resource scope</div>
-        <Text type="secondary" className="token-section-desc">
-          Choose which projects this token can act on.
-        </Text>
-        <Segmented
-          block
-          value={draft.projectGrantMode}
-          onChange={(value) =>
-            setDraft((d) => ({ ...d, projectGrantMode: value as ProjectGrantMode }))
-          }
-          options={[
-            { label: "All projects I can administer", value: "all_admin_projects" },
-            { label: "Selected projects", value: "selected" },
-          ]}
-        />
-
-        {draft.projectGrantMode === "all_admin_projects" ? (
-          <div className="console-mt-md">
-            {projectsLoading ? (
-              <Skeleton.Input active className="console-skeleton-full" />
-            ) : administrableProjects.length > 0 ? (
-              <>
-                <Text className="console-help-text">
-                  Currently administrable ({administrableProjects.length}) — re-checked on
-                  every request
-                </Text>
-                <div className="console-tag-stack console-mt-xs">
-                  {administrableProjects.map((p) => (
-                    <Tag key={p.id}>
-                      {p.name} ({p.role})
-                    </Tag>
-                  ))}
-                </div>
-              </>
-            ) : projectOptions.length > 0 ? (
+                  )}
+                />
+              )}
+            </Form.Item>
+            {usingFallbackCatalog && !catalogLoading ? (
               <Alert
-                type="info"
+                type="warning"
                 showIcon
-                message="No admin-role projects detected"
-                description="Switch to Selected projects and pick from your memberships, or use All projects only after you have owner/admin on a project."
+                className="console-mb-md"
+                title="Showing the built-in list. This engine did not return its own, so some choices may be missing."
               />
-            ) : (
-              <Text type="secondary">No projects found for this account.</Text>
-            )}
-          </div>
-        ) : (
-          <div className="console-mt-md">
-            <Text className="console-help-text">Projects</Text>
-            {projectsLoading ? (
-              <Skeleton.Input active className="console-skeleton-full" />
-            ) : (
-              <Select
-                mode="multiple"
-                className="console-control-full"
-                placeholder="Select one or more projects"
-                value={draft.projectIds}
-                onChange={(value) => setDraft((d) => ({ ...d, projectIds: value }))}
-                options={projectOptions.map((p) => ({
-                  label: p.isSaas ? `${p.name} (SaaS)` : p.name,
-                  value: p.id,
-                }))}
-                notFoundContent="No projects available"
-              />
-            )}
-          </div>
+            ) : null}
+            {isCustomPreset ? (
+              <Form.Item label="Permissions" required {...problem("capabilities")}>
+                {capabilityPicker}
+              </Form.Item>
+            ) : null}
+          </FormSection.Wide>
         )}
-      </div>
 
-      {/* Tenant scope — always visible */}
-      <div className="token-section">
-        <div className="token-section-title">Tenant scope</div>
-        <Text type="secondary" className="token-section-desc">
-          {saasRelevant
-            ? "One or more projects in scope are multi-tenant (SaaS). Restrict which tenants this token may use."
-            : "Applies when a SaaS (multi-tenant) project is in scope. For general projects this stays “No tenant access”."}
-        </Text>
-        <Segmented
-          block
-          disabled={!saasRelevant}
-          value={saasRelevant ? draft.tenantGrantMode : "none"}
-          onChange={(value) =>
-            setDraft((d) => ({ ...d, tenantGrantMode: value as TenantGrantMode }))
-          }
-          options={[
-            { label: "No tenant access", value: "none" },
-            { label: "All tenants", value: "all" },
-            { label: "Selected tenants", value: "selected" },
-          ]}
-        />
-        {!saasRelevant ? (
-          <Text type="secondary" className="console-mt-sm" style={{ display: "block" }}>
-            Tip: pick a SaaS project under Resource scope to enable tenant options.
-          </Text>
+        <FormSection.Wide>
+          <Form.Item label="Projects" required {...problem("projects")}>
+            <Segmented
+              block
+              className="console-mb-sm"
+              value={draft.projectGrantMode}
+              onChange={(value) =>
+                setDraft((d) => ({ ...d, projectGrantMode: value as ProjectGrantMode }))
+              }
+              options={[
+                { label: "Selected projects", value: "selected" },
+                { label: "All I administer", value: "all_admin_projects" },
+              ]}
+            />
+            {draft.projectGrantMode === "selected" ? projectSelect : allProjectsNote}
+          </Form.Item>
+        </FormSection.Wide>
+
+        {saasRelevant ? (
+          <FormSection.Wide>
+            <Form.Item
+              label="Tenants"
+              extra="A SaaS project is included. Choose which of its tenants this token may use."
+              {...problem("tenants")}
+            >
+              <Segmented
+                block
+                className="console-mb-sm"
+                value={draft.tenantGrantMode}
+                onChange={(value) =>
+                  setDraft((d) => ({ ...d, tenantGrantMode: value as TenantGrantMode }))
+                }
+                options={[
+                  { label: "None", value: "none" },
+                  { label: "All", value: "all" },
+                  { label: "Selected", value: "selected" },
+                ]}
+              />
+              {draft.tenantGrantMode === "selected"
+                ? relevantProjectIds
+                    .filter((id) => projectOptions.find((p) => p.id === id)?.isSaas)
+                    .map((id) => (
+                      <div key={id} className="token-tenant-project-row">
+                        <span className="token-tenant-project-label">
+                          {projectNameLookup.get(id) ?? id}
+                        </span>
+                        <ProjectTenantSelect
+                          projectId={id}
+                          value={draft.tenantIdsByProject[id] ?? []}
+                          onChange={(value) =>
+                            setDraft((d) => ({
+                              ...d,
+                              tenantIdsByProject: { ...d.tenantIdsByProject, [id]: value },
+                            }))
+                          }
+                        />
+                      </div>
+                    ))
+                : null}
+            </Form.Item>
+          </FormSection.Wide>
         ) : null}
-        {saasRelevant && draft.tenantGrantMode === "selected" ? (
-          <div className="console-mt-md">
-            {relevantProjectIds
-              .filter((id) => projectOptions.find((p) => p.id === id)?.isSaas)
-              .map((id) => (
-                <div key={id} className="token-tenant-project-row">
-                  <span className="token-tenant-project-label">
-                    {projectNameLookup.get(id) ?? id}
-                  </span>
-                  <ProjectTenantSelect
-                    projectId={id}
-                    value={draft.tenantIdsByProject[id] ?? []}
-                    onChange={(value) =>
-                      setDraft((d) => ({
-                        ...d,
-                        tenantIdsByProject: { ...d.tenantIdsByProject, [id]: value },
-                      }))
-                    }
-                  />
-                </div>
+      </FormSection>
+
+      <FormSection advanced title="Note and permissions">
+        <FormSection.Wide>
+          <Form.Item label="Note" htmlFor="token-note">
+            <TextArea
+              id="token-note"
+              value={draft.description}
+              onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
+              placeholder="Where is this token used?"
+              autoSize={{ minRows: 2 }}
+              maxLength={500}
+            />
+          </Form.Item>
+          <Form.Item label={`Permissions (${effectiveCapabilities.length})`}>
+            <div className="console-tag-stack">
+              {effectiveCapabilities.map((id) => (
+                <Tag key={id}>{capabilityLabel(id, resolvedCatalog)}</Tag>
               ))}
-          </div>
-        ) : null}
-      </div>
+            </div>
+            {grantNote ? <Text className="console-help-text">{grantNote}</Text> : null}
+          </Form.Item>
+        </FormSection.Wide>
+      </FormSection>
 
-      {/* Danger acknowledgement */}
       {hasDanger ? (
         <Alert
-          className="token-danger-banner"
           type="error"
           showIcon
           icon={<ShieldAlert size={16} strokeWidth={1.75} />}
-          message="This token can perform destructive actions"
+          title="This token can perform destructive actions"
           description={
-            <Checkbox
-              checked={draft.acknowledgeDanger}
-              onChange={(e) => setDraft((d) => ({ ...d, acknowledgeDanger: e.target.checked }))}
-            >
-              I understand this token can delete data, publish schema, or otherwise make
-              irreversible changes, and I want to proceed.
-            </Checkbox>
+            <Form.Item className="console-mb-0" {...problem("danger")}>
+              <Checkbox
+                checked={draft.acknowledgeDanger}
+                onChange={(e) => setDraft((d) => ({ ...d, acknowledgeDanger: e.target.checked }))}
+              >
+                I understand this token can delete data, publish schema, or make other changes that
+                cannot be undone.
+              </Checkbox>
+            </Form.Item>
           }
         />
       ) : null}
 
-      {/* Review + submit */}
-      <div className="token-section console-mt-md">
-        <div className="token-section-title">Review</div>
-        <div className="token-review-grid console-mb-md">
-          <div>
-            <span className="token-review-label">Name</span>
-            <span className="token-review-value">{draft.name || "—"}</span>
-          </div>
-          <div>
-            <span className="token-review-label">Preset</span>
-            <span className="token-review-value">
-              {selectedPreset?.label ?? "Not selected"}
-            </span>
-          </div>
-          <div>
-            <span className="token-review-label">Scope</span>
-            <span className="token-review-value">
-              {draft.projectGrantMode === "all_admin_projects"
-                ? "All administrable projects"
-                : `${draft.projectIds.length} selected project(s)`}
-            </span>
-          </div>
-          <div>
-            <span className="token-review-label">Capabilities</span>
-            <span className="token-review-value">{effectiveCapabilities.length}</span>
-          </div>
-          <div>
-            <span className="token-review-label">Tenant scope</span>
-            <span className="token-review-value">
-              {saasRelevant
-                ? draft.tenantGrantMode === "none"
-                  ? "No tenant access"
-                  : draft.tenantGrantMode === "all"
-                    ? "All tenants"
-                    : "Selected tenants"
-                : "Not applicable (no SaaS project in scope)"}
-            </span>
-          </div>
-          <div>
-            <span className="token-review-label">Expires</span>
-            <span className="token-review-value">
-              {draft.duration ? draft.duration.format("YYYY-MM-DD") : "Preset default"}
-            </span>
-          </div>
+      {showErrors && !canSubmit ? (
+        <div role="alert" className="token-form-summary">
+          Check the fields marked in red.
         </div>
+      ) : null}
+    </Form>
+  );
 
-        {showErrors && errors.length > 0 ? (
-          <Alert
-            type="error"
-            showIcon
-            className="console-mb-md"
-            message="Fix the following before creating this token"
-            description={
-              <ul className="console-list">
-                {errors.map((err) => (
-                  <li key={err}>{err}</li>
-                ))}
-              </ul>
-            }
-          />
-        ) : null}
+  if (frame) {
+    return frame({ fields, submit: () => void handleSubmit(), dirty: draft !== startDraft });
+  }
 
-        <Button
-          type="primary"
-          icon={<Plus size={16} strokeWidth={1.75} />}
-          loading={isSubmitting}
-          onClick={handleSubmit}
-        >
-          {submitLabel}
-        </Button>
-      </div>
+  return (
+    <ConsoleCard title={cardLabel}>
+      {fields}
+      <Button
+        type="primary"
+        className="console-mt-md"
+        loading={isSubmitting}
+        onClick={handleSubmit}
+      >
+        {submitLabel}
+      </Button>
     </ConsoleCard>
   );
 }

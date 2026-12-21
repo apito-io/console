@@ -11,6 +11,10 @@ interface FormDrawerProps {
   onClose: () => void;
   /** Turns on the Save button and the warning about unsaved changes. */
   form?: FormInstance;
+  /** For forms that keep their own state: turns on Save without `form`. */
+  onSubmit?: () => void;
+  /** With `onSubmit`: true when closing would lose something. */
+  dirty?: boolean;
   submitText?: string;
   saving?: boolean;
   /** Desktop width. Phones always use the whole screen. */
@@ -27,6 +31,8 @@ const FormDrawer: React.FC<FormDrawerProps> = ({
   description,
   onClose,
   form,
+  onSubmit,
+  dirty = false,
   submitText = "Save",
   saving = false,
   width = 560,
@@ -38,7 +44,7 @@ const FormDrawer: React.FC<FormDrawerProps> = ({
 
   const requestClose = () => {
     if (saving) return;
-    if (!form?.isFieldsTouched()) {
+    if (!dirty && !form?.isFieldsTouched()) {
       onClose();
       return;
     }
@@ -69,12 +75,16 @@ const FormDrawer: React.FC<FormDrawerProps> = ({
       }
       footer={
         footer ??
-        (form ? (
+        (form || onSubmit ? (
           <div className="form-drawer__footer">
             <Button onClick={requestClose} disabled={saving}>
               Cancel
             </Button>
-            <Button type="primary" loading={saving} onClick={() => form.submit()}>
+            <Button
+              type="primary"
+              loading={saving}
+              onClick={() => (onSubmit ? onSubmit() : form?.submit())}
+            >
               {submitText}
             </Button>
           </div>

@@ -1,0 +1,21 @@
+.account-page {
+  display: grid;
+  gap: 16px;
+  max-width: 688px;
+}
+
+.account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--console-text-secondary);
+}
+
+.account-session {
+  margin: 0;
+  font-size: 13px;
+  color: var(--console-text-secondary);
+  overflow-wrap: anywhere;
+}

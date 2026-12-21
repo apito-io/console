@@ -304,7 +304,6 @@ const StartProjectPage: React.FC = () => {
           <div
             className="console-alert console-alert--error"
             role="alert"
-            style={{ marginTop: 12 }}
           >
             {errorMessage}
           </div>

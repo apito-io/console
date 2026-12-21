@@ -1,20 +1,16 @@
-import React, { useEffect } from "react";
-import { Button, Form, Input, Typography, message, Skeleton } from "antd";
+import React, { useEffect, useState } from "react";
+import { Button, Form, Input, Modal, message, Skeleton } from "antd";
 import { useAuth } from "../../contexts/AuthContext";
 import { isSuperAdminFromToken } from "../../utils/superAdmin";
-import { Lock, User, ShieldCheck } from "lucide-react";
 import {
   useUserProfileQuery,
   useUpdateProfileMutation,
   useChangePasswordMutation,
 } from "./queries";
-import {
-  ConsoleCard,
-  ConsoleCardTitle,
-} from "../../components/console";
+import { ConsoleCard } from "../../components/console";
+import FormSection from "../../components/ui/FormSection";
 import "../../components/console/ConsoleShell.css";
-
-const { Text } = Typography;
+import "./AccountsPage.css";
 
 interface UserProfile {
   email: string;
@@ -39,6 +35,7 @@ const AccountsPage: React.FC = () => {
   const changePasswordM = useChangePasswordMutation();
 
   const tokenData = decodeTokenData();
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   useEffect(() => {
     if (profileQuery.data) {
@@ -55,7 +52,7 @@ const AccountsPage: React.FC = () => {
       old_password: values.old_password,
       new_password: values.new_password,
     });
-    passwordForm.resetFields();
+    setPasswordOpen(false);
   };
 
   useEffect(() => {
@@ -64,148 +61,124 @@ const AccountsPage: React.FC = () => {
     }
   }, [profileQuery.isError]);
 
+  const projectLimit = (profileQuery.data as UserProfile | undefined)?.project_limit;
   const profileLoading = profileQuery.isPending || profileQuery.isLoading;
 
   return (
-    <div className="console-page">
-      <div className="console-stack">
-        <ConsoleCard
-          title={
-            <ConsoleCardTitle icon={User} label="Profile Information" />
-          }
-          extra={
-            <Button
-              type="primary"
-              onClick={() => profileForm.submit()}
-              loading={updateProfileM.isPending}
-            >
-              Update Profile
-            </Button>
-          }
-        >
-          {profileLoading ? (
-            <Skeleton active paragraph={{ rows: 3 }} />
-          ) : (
-            <Form
-              form={profileForm}
-              layout="vertical"
-              onFinish={updateProfile}
-              initialValues={profileQuery.data || {}}
-            >
-              <Form.Item
-                name="email"
-                label="Email"
-                rules={[
-                  { required: true, message: "Email is required" },
-                  { type: "email", message: "Please enter a valid email" },
-                ]}
-              >
-                <Input disabled placeholder="your@email.com" />
-              </Form.Item>
-
+    <div className="console-page account-page">
+      <ConsoleCard title="Profile">
+        {profileLoading ? (
+          <Skeleton active paragraph={{ rows: 3 }} />
+        ) : (
+          <Form
+            form={profileForm}
+            layout="vertical"
+            onFinish={updateProfile}
+            initialValues={profileQuery.data || {}}
+          >
+            <FormSection>
               <Form.Item
                 name="first_name"
-                label="First Name"
+                label="First name"
                 rules={[{ required: true, message: "First name is required" }]}
               >
-                <Input placeholder="Your first name" />
+                <Input autoComplete="given-name" />
               </Form.Item>
-
-              <Form.Item name="last_name" label="Last Name">
-                <Input placeholder="Your last name" />
+              <Form.Item name="last_name" label="Last name">
+                <Input autoComplete="family-name" />
               </Form.Item>
-
-              {(profileQuery.data as UserProfile | undefined)?.project_limit ? (
-                <Form.Item name="project_limit" label="Project Limit">
-                  <Input
-                    disabled
-                    value={(profileQuery.data as UserProfile).project_limit}
-                  />
+              <FormSection.Wide>
+                <Form.Item
+                  name="email"
+                  label="Email"
+                  extra={projectLimit ? `This account can have ${projectLimit} projects.` : undefined}
+                  rules={[
+                    { required: true, message: "Email is required" },
+                    { type: "email", message: "Please enter a valid email" },
+                  ]}
+                >
+                  <Input disabled />
                 </Form.Item>
-              ) : null}
-            </Form>
-          )}
-        </ConsoleCard>
-
-        <ConsoleCard
-          title={<ConsoleCardTitle icon={Lock} label="Change Password" />}
-          extra={
-            <Button
-              type="primary"
-              onClick={() => passwordForm.submit()}
-              loading={changePasswordM.isPending}
-            >
-              Change Password
+              </FormSection.Wide>
+            </FormSection>
+            {projectLimit ? (
+              // Still part of the saved profile, as before.
+              <Form.Item name="project_limit" hidden>
+                <Input />
+              </Form.Item>
+            ) : null}
+            <Button type="primary" htmlType="submit" loading={updateProfileM.isPending}>
+              Save changes
             </Button>
-          }
-        >
-          <Form form={passwordForm} layout="vertical" onFinish={changePassword}>
-            <Form.Item
-              name="old_password"
-              label="Current Password"
-              rules={[
-                { required: true, message: "Current password is required" },
-              ]}
-            >
-              <Input.Password placeholder="Enter current password" />
-            </Form.Item>
-
-            <Form.Item
-              name="new_password"
-              label="New Password"
-              rules={[
-                { required: true, message: "New password is required" },
-                { min: 6, message: "Password must be at least 6 characters" },
-              ]}
-            >
-              <Input.Password placeholder="Enter new password" />
-            </Form.Item>
-
-            <Form.Item
-              name="confirm"
-              label="Confirm New Password"
-              dependencies={["new_password"]}
-              rules={[
-                { required: true, message: "Please confirm your password" },
-                ({ getFieldValue }) => ({
-                  validator(_, value) {
-                    if (!value || getFieldValue("new_password") === value) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(new Error("Passwords do not match"));
-                  },
-                }),
-              ]}
-            >
-              <Input.Password placeholder="Confirm new password" />
-            </Form.Item>
           </Form>
-        </ConsoleCard>
+        )}
+      </ConsoleCard>
 
-        {tokenData ? (
-          <ConsoleCard
-            title={
-              <ConsoleCardTitle icon={ShieldCheck} label="Current Session" />
-            }
+      <ConsoleCard title="Password">
+        <div className="account-row">
+          <span>Use at least 6 characters.</span>
+          <Button onClick={() => setPasswordOpen(true)}>Change password</Button>
+        </div>
+      </ConsoleCard>
+
+      {tokenData ? (
+        <p className="account-session">
+          Signed in as {tokenData.email}
+          {tokenData.project_role ? ` · ${tokenData.project_role}` : ""}
+          {tokenData.project_id ? ` in ${tokenData.project_id}` : ""}
+          {isSuperAdminFromToken(tokenData) ? " · super admin" : ""}
+        </p>
+      ) : null}
+
+      <Modal
+        title="Change password"
+        open={passwordOpen}
+        onCancel={() => setPasswordOpen(false)}
+        onOk={() => passwordForm.submit()}
+        okText="Change password"
+        confirmLoading={changePasswordM.isPending}
+        afterClose={() => passwordForm.resetFields()}
+        width={420}
+        forceRender
+      >
+        <Form form={passwordForm} layout="vertical" onFinish={changePassword}>
+          <Form.Item
+            name="old_password"
+            label="Current password"
+            rules={[{ required: true, message: "Current password is required" }]}
           >
-            <div className="console-stack console-stack--md">
-              <Text>
-                <strong>Email:</strong> {tokenData.email}
-              </Text>
-              <Text>
-                <strong>Project Role:</strong> {tokenData.project_role}
-              </Text>
-              <Text>
-                <strong>Current Project:</strong> {tokenData.project_id}
-              </Text>
-              <Text>
-                <strong>Is Super Admin:</strong>{" "}
-                {isSuperAdminFromToken(tokenData) ? "Yes" : "No"}
-              </Text>
-            </div>
-          </ConsoleCard>
-        ) : null}
-      </div>
+            <Input.Password autoComplete="current-password" />
+          </Form.Item>
+          <Form.Item
+            name="new_password"
+            label="New password"
+            rules={[
+              { required: true, message: "New password is required" },
+              { min: 6, message: "Password must be at least 6 characters" },
+            ]}
+          >
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item
+            name="confirm"
+            label="Confirm new password"
+            dependencies={["new_password"]}
+            rules={[
+              { required: true, message: "Please confirm your password" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("new_password") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("Passwords do not match"));
+                },
+              }),
+            ]}
+          >
+            <Input.Password autoComplete="new-password" onPressEnter={() => passwordForm.submit()} />
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };

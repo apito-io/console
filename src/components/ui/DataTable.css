@@ -46,6 +46,20 @@
   min-width: 0;
 }
 
+.data-card .data-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.data-card .data-facts__row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.data-card .data-facts dt {
+  font-size: 12px;
+}
+
 .data-card__head {
   display: flex;
   align-items: flex-start;

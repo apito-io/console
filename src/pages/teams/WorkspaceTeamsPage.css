@@ -1,0 +1,26 @@
+.teams-sections.ant-checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 16px;
+}
+
+.teams-projects {
+  max-width: 280px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.teams-projects li {
+  padding: 4px 0;
+}
+
+.teams-link.ant-btn {
+  height: auto;
+  padding: 0;
+  color: var(--console-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

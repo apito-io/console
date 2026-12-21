@@ -2,11 +2,11 @@ import { Dropdown } from "antd";
 import type { MenuProps } from "antd";
 import { HelpCircle } from "lucide-react";
 import { getEnterpriseEmail, getSupportEmail } from "../../utils/env";
+import { DISCORD_URL } from "../../constants/links";
 
 const DOCS_URL = "https://apito.io/docs";
 const BUG_URL = "https://github.com/apito-io/engine/issues/new";
 const QUESTION_URL = "https://github.com/apito-io/engine/discussions/new?category=q-a";
-const DISCORD_URL = "https://discord.gg/Xb7p2ddC6E";
 
 function openExternal(url: string) {
   window.open(url, "_blank", "noopener,noreferrer");

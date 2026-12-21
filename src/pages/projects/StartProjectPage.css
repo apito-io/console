@@ -1,8 +1,13 @@
+/* The window scrolls here, not the page body, so the Create bar can stick to the bottom. */
+.console-page-body:has(> .create-project-page) {
+  overflow: visible;
+}
+
 .create-project-page {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-bottom: 80px;
+  max-width: 880px;
 }
 
 .create-project-form {
@@ -118,7 +123,8 @@
 @media (max-width: 767px) {
   .create-project-page {
     min-width: 0;
-    overflow-x: hidden;
+    /* Not "hidden": that would stop the Create bar from sticking. */
+    overflow-x: clip;
   }
 
   .create-project-card .ant-card-head,
@@ -128,21 +134,27 @@
   }
 }
 
-@media (max-width: 640px) {
-  .create-project-page {
-    padding-bottom: 112px;
+/* Phones: the buttons stay in reach, the plan note does not need the space. */
+@media (max-width: 767px) {
+  .create-project-cta {
+    bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+    padding: 8px;
   }
 
-  .create-project-cta {
-    flex-direction: column;
-    align-items: stretch;
+  .create-project-cta__summary {
+    display: none;
   }
 
   .create-project-cta__actions {
-    justify-content: stretch;
+    flex: 1;
+    flex-wrap: nowrap;
   }
 
-  .create-project-cta__actions > * {
-    flex: 1 1 auto;
+  .create-project-cta__actions .ant-btn {
+    min-height: 40px;
+  }
+
+  .create-project-cta__actions > :last-child {
+    flex: 1;
   }
 }

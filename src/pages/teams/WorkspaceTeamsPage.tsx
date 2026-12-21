@@ -1,28 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  AutoComplete,
-  Avatar,
-  Button,
-  Checkbox,
-  Dropdown,
-  Form,
-  Modal,
-  Select,
-  Space,
-  Switch,
-  Typography,
-  message,
-} from "antd";
+import { Alert, App, AutoComplete, Avatar, Button, Form, Popover, message } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ellipsis, Plus, Trash2, User, Users } from "lucide-react";
+import { Pencil, Plus, Trash2, User } from "lucide-react";
 import { useSearchSystemUsersQuery } from "../../generated_gql/tanstack-query";
 import { CONSOLE_SECTIONS } from "../../constants/consoleSections";
-import {
-  ConsoleCard,
-  ConsoleCardTitle,
-  MonoTableCard,
-} from "../../components/console";
+import DataTable from "../../components/ui/DataTable";
+import FormDrawer from "../../components/ui/FormDrawer";
+import FormSection from "../../components/ui/FormSection";
+import RowMenu from "../../components/ui/RowMenu";
+import type { DataColumn } from "../../components/ui/columns";
+import { useProjectSpaceMeta } from "../../contexts/ProjectSpaceMetaContext";
+import { EMPTY_VALUE } from "../../lib/format";
 import { graphqlFetcher } from "../../lib/graphqlFetcher";
 import { settingsKeys } from "../../lib/queryKeys";
 import { useAdministrableProjectsQuery } from "../sync/queries";
@@ -32,47 +20,71 @@ import {
   REMOVE_WORKSPACE_MEMBER,
   UPDATE_WORKSPACE_MEMBER,
 } from "../../graphql/workspaceTeams";
+import AccessFields from "./AccessFields";
+import {
+  isAdminRole,
+  type AccessForm,
+  type WorkspaceMember,
+  type WorkspaceMemberGrant,
+} from "./types";
+import "./WorkspaceTeamsPage.css";
 
-const { Text } = Typography;
+const NO_ACCESS: AccessForm = {
+  email: "",
+  project_ids: [],
+  administrative_permissions: [],
+  make_admin: false,
+};
 
-interface WorkspaceMemberGrant {
-  project_id?: string | null;
-  project_name?: string | null;
-  role?: string | null;
-  permissions?: Array<string | null> | null;
-  invite_status?: string | null;
-  invite_expires_at?: string | null;
+const grantsOf = (member: WorkspaceMember) =>
+  (member.grants ?? []).filter((g): g is WorkspaceMemberGrant => Boolean(g));
+
+const isAdminEverywhere = (grants: WorkspaceMemberGrant[]) =>
+  grants.length > 0 && grants.every((g) => isAdminRole(g.role));
+
+const permissionsOf = (grants: WorkspaceMemberGrant[]) => [
+  ...new Set(grants.flatMap((g) => (g.permissions ?? []).filter((p): p is string => Boolean(p)))),
+];
+
+function inviteStatus(grants: WorkspaceMemberGrant[]) {
+  const statuses = new Set(grants.map((g) => (g.invite_status || "accepted").toLowerCase()));
+  if (statuses.has("invited")) return "Invited";
+  if (statuses.has("expired")) return "Expired";
+  return "Accepted";
 }
 
-interface WorkspaceMember {
-  id?: string | null;
-  email?: string | null;
-  first_name?: string | null;
-  last_name?: string | null;
-  avatar?: string | null;
-  grants?: Array<WorkspaceMemberGrant | null> | null;
-}
-
-interface InviteForm {
-  email: string;
-  project_ids: string[];
-  administrative_permissions: string[];
-  make_admin: boolean;
-}
-
-function isAdminRole(role?: string | null): boolean {
-  const r = (role || "").toLowerCase();
-  return r === "admin" || r === "owner" || r === "project_admin";
-}
+/** One name, or "19 projects" that opens the list. */
+const ProjectNames: React.FC<{ grants: WorkspaceMemberGrant[] }> = ({ grants }) => {
+  const projects = grants.filter((g) => g.project_id);
+  if (projects.length === 0) return <>{EMPTY_VALUE}</>;
+  if (projects.length === 1) return <>{projects[0].project_name || projects[0].project_id}</>;
+  return (
+    <Popover
+      trigger="click"
+      content={
+        <ul className="teams-projects">
+          {projects.map((g) => (
+            <li key={g.project_id}>{g.project_name || g.project_id}</li>
+          ))}
+        </ul>
+      }
+    >
+      <Button type="link" className="teams-link">
+        {projects.length} projects
+      </Button>
+    </Popover>
+  );
+};
 
 const WorkspaceTeamsPage: React.FC = () => {
-  const [form] = Form.useForm<InviteForm>();
+  const { modal } = App.useApp();
+  const [form] = Form.useForm<AccessForm>();
+  const [editForm] = Form.useForm<AccessForm>();
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [editMember, setEditMember] = useState<WorkspaceMember | null>(null);
-  const [editForm] = Form.useForm<InviteForm>();
   const queryClient = useQueryClient();
   const [emailQ, setEmailQ] = useState("");
   const [debouncedEmail, setDebouncedEmail] = useState("");
-  const makeAdmin = Form.useWatch("make_admin", form);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedEmail(emailQ), 300);
@@ -86,7 +98,7 @@ const WorkspaceTeamsPage: React.FC = () => {
       {},
     ),
   });
-  const { data: adminProjectsData } = useAdministrableProjectsQuery();
+  const { data: adminProjectsData, isLoading: projectsLoading } = useAdministrableProjectsQuery();
   const { data: userSearch } = useSearchSystemUsersQuery(
     { email: debouncedEmail, limit: 8 },
     { enabled: debouncedEmail.trim().length >= 2 },
@@ -96,7 +108,7 @@ const WorkspaceTeamsPage: React.FC = () => {
     queryClient.invalidateQueries({ queryKey: settingsKeys.teams() });
 
   const inviteM = useMutation({
-    mutationFn: (vars: InviteForm) =>
+    mutationFn: (vars: AccessForm) =>
       graphqlFetcher(INVITE_WORKSPACE_MEMBER, {
         email: vars.email,
         project_ids: vars.project_ids,
@@ -107,14 +119,14 @@ const WorkspaceTeamsPage: React.FC = () => {
       })(),
     onSuccess: () => {
       message.success("Member invited");
-      form.resetFields();
+      setInviteOpen(false);
       void invalidate();
     },
     onError: (error: Error) => message.error(error.message),
   });
 
   const updateM = useMutation({
-    mutationFn: (vars: InviteForm & { user_id: string }) =>
+    mutationFn: (vars: AccessForm & { user_id: string }) =>
       graphqlFetcher(UPDATE_WORKSPACE_MEMBER, {
         user_id: vars.user_id,
         project_ids: vars.project_ids,
@@ -145,171 +157,177 @@ const WorkspaceTeamsPage: React.FC = () => {
   const members = membersQuery.data?.workspaceMembers || [];
   const canManage = adminProjects.length > 0;
 
-  const columns = useMemo(
-    () => [
-      {
-        title: "Member",
-        dataIndex: "email",
-        key: "email",
-        render: (email: string, record: WorkspaceMember) => (
-          <Space>
-            <Avatar
-              src={record.avatar || undefined}
-              icon={<User size={16} strokeWidth={1.75} />}
-            />
-            <div>
-              <div className="mono-cell-title">{email}</div>
-              <div className="mono-cell-subtitle">
-                {record.first_name} {record.last_name}
-              </div>
-            </div>
-          </Space>
-        ),
-      },
-      {
-        title: "Projects",
-        dataIndex: "grants",
-        key: "projects",
-        render: (grants: WorkspaceMember["grants"]) => (
-          <div>
-            {(grants || []).map((g) =>
-              g?.project_id ? (
-                <span key={g.project_id} className="mono-badge console-tag-spaced">
-                  {g.project_name || g.project_id}
-                </span>
-              ) : null,
-            )}
-          </div>
-        ),
-      },
-      {
-        title: "Access",
-        dataIndex: "grants",
-        key: "access",
-        render: (grants: WorkspaceMember["grants"]) => {
-          const allAdmin = (grants || []).every((g) => isAdminRole(g?.role));
-          if (allAdmin && (grants || []).length > 0) {
-            return <span className="mono-badge">Admin</span>;
-          }
-          const perms = new Set<string>();
-          for (const g of grants || []) {
-            for (const p of g?.permissions || []) {
-              if (p) perms.add(p);
-            }
-          }
-          return (
-            <div>
-              {Array.from(perms).map((p) => (
-                <span key={p} className="mono-badge console-tag-spaced">
-                  {p}
-                </span>
-              ))}
-            </div>
-          );
-        },
-      },
-      {
-        title: "Status",
-        dataIndex: "grants",
-        key: "status",
-        render: (grants: WorkspaceMember["grants"]) => {
-          const statuses = new Set(
-            (grants || []).map((g) => (g?.invite_status || "accepted").toLowerCase()),
-          );
-          if (statuses.has("invited")) {
-            return <span className="mono-badge">Invited</span>;
-          }
-          if (statuses.has("expired")) {
-            return <span className="mono-badge">Expired</span>;
-          }
-          return <span className="mono-badge">Accepted</span>;
-        },
-      },
-      {
-        title: "Actions",
-        key: "actions",
-        render: (_: unknown, record: WorkspaceMember) =>
-          canManage && record.id ? (
-            <Dropdown
-              menu={{
-                items: [
-                  {
-                    key: "edit",
-                    label: "Edit access",
-                    onClick: () => {
-                      setEditMember(record);
-                      const grants = (record.grants || []).filter(Boolean) as WorkspaceMemberGrant[];
-                      const admin = grants.every((g) => isAdminRole(g.role));
-                      editForm.setFieldsValue({
-                        email: record.email || "",
-                        project_ids: grants
-                          .map((g) => g.project_id)
-                          .filter((id): id is string => Boolean(id)),
-                        administrative_permissions: Array.from(
-                          new Set(
-                            grants.flatMap((g) =>
-                              (g.permissions || []).filter((p): p is string => Boolean(p)),
-                            ),
-                          ),
-                        ),
-                        make_admin: admin,
-                      });
-                    },
-                  },
-                  ...((record.grants || [])
-                    .filter((g): g is WorkspaceMemberGrant => Boolean(g?.project_id))
-                    .map((g) => ({
-                      key: `remove-${g.project_id}`,
-                      label: `Remove from ${g.project_name || g.project_id}`,
-                      onClick: () =>
-                        removeM.mutate({
-                          user_id: record.id as string,
-                          project_id: g.project_id as string,
-                        }),
-                    })) || []),
-                  {
-                    key: "remove",
-                    label: "Remove from all managed projects",
-                    icon: <Trash2 size={16} strokeWidth={1.75} />,
-                    danger: true,
-                    onClick: () =>
-                      removeM.mutate({ user_id: record.id as string }),
-                  },
-                ],
-              }}
-            >
-              <Button type="text" icon={<Ellipsis size={16} strokeWidth={1.75} />} />
-            </Dropdown>
-          ) : null,
-      },
-    ],
-    [canManage, editForm, removeM],
+  const actions = useMemo(
+    () =>
+      canManage ? (
+        <Button
+          type="primary"
+          icon={<Plus size={16} strokeWidth={1.75} />}
+          onClick={() => {
+            form.setFieldsValue(NO_ACCESS);
+            setInviteOpen(true);
+          }}
+        >
+          Invite
+        </Button>
+      ) : null,
+    [canManage, form],
   );
+  useProjectSpaceMeta({ actions });
+
+  const openEdit = (member: WorkspaceMember) => {
+    const grants = grantsOf(member);
+    editForm.setFieldsValue({
+      email: member.email || "",
+      project_ids: grants.map((g) => g.project_id).filter((id): id is string => Boolean(id)),
+      administrative_permissions: permissionsOf(grants),
+      make_admin: isAdminEverywhere(grants),
+    });
+    setEditMember(member);
+  };
+
+  const confirmRemove = (member: WorkspaceMember, grant?: WorkspaceMemberGrant) => {
+    const from = grant ? grant.project_name || grant.project_id : "all projects you manage";
+    modal.confirm({
+      title: `Remove ${member.email} from ${from}?`,
+      content: "They lose access immediately. You can invite them again later.",
+      okText: "Remove",
+      okButtonProps: { danger: true },
+      onOk: () =>
+        removeM
+          .mutateAsync({
+            user_id: member.id as string,
+            ...(grant ? { project_id: grant.project_id as string } : null),
+          })
+          // The mutation already shows the error.
+          .catch(() => undefined),
+    });
+  };
+
+  const rowMenu = (member: WorkspaceMember) => {
+    const projects = grantsOf(member).filter((g) => g.project_id);
+    return [
+      {
+        key: "edit",
+        label: "Edit access",
+        icon: <Pencil size={16} strokeWidth={1.75} />,
+        onClick: () => openEdit(member),
+      },
+      ...(projects.length > 1
+        ? [
+            {
+              key: "remove-one",
+              label: "Remove from one project",
+              children: projects.map((g) => ({
+                key: `remove-${g.project_id}`,
+                label: g.project_name || g.project_id,
+                onClick: () => confirmRemove(member, g),
+              })),
+            },
+          ]
+        : []),
+      {
+        key: "remove",
+        label: "Remove from all projects",
+        icon: <Trash2 size={16} strokeWidth={1.75} />,
+        danger: true,
+        onClick: () => confirmRemove(member),
+      },
+    ];
+  };
+
+  const columns: DataColumn<WorkspaceMember>[] = [
+    {
+      title: "Member",
+      key: "email",
+      priority: "main",
+      render: (_, member) => (
+        <div className="console-cell-row">
+          <Avatar
+            src={member.avatar || undefined}
+            icon={<User size={16} strokeWidth={1.75} />}
+          />
+          <div className="console-cell-body">
+            <div className="mono-cell-title">{member.email}</div>
+            <div className="mono-cell-subtitle">
+              {[member.first_name, member.last_name].filter(Boolean).join(" ")}
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Projects",
+      key: "projects",
+      width: 180,
+      render: (_, member) => <ProjectNames grants={grantsOf(member)} />,
+    },
+    {
+      title: "Access",
+      key: "access",
+      width: 240,
+      render: (_, member) => {
+        const grants = grantsOf(member);
+        if (isAdminEverywhere(grants)) return "Admin";
+        const names = permissionsOf(grants).map(
+          (value) => CONSOLE_SECTIONS.find((section) => section.value === value)?.label ?? value,
+        );
+        return names.join(", ") || EMPTY_VALUE;
+      },
+    },
+    {
+      title: "Status",
+      key: "status",
+      priority: "main",
+      width: 120,
+      render: (_, member) => (
+        <span className="mono-badge">{inviteStatus(grantsOf(member))}</span>
+      ),
+    },
+    {
+      title: "",
+      key: "actions",
+      width: 56,
+      render: (_, member) =>
+        canManage && member.id ? (
+          <RowMenu label={member.email || "member"} items={rowMenu(member)} />
+        ) : null,
+    },
+  ];
 
   return (
     <div className="console-page">
-      <div className="console-stack">
-        {!canManage ? (
-          <Alert
-            type="info"
-            showIcon
-            message="Only project admins can invite collaborators"
-            description="You can see people who share projects with you. Ask an owner to grant admin if you need to invite others."
-            style={{ marginBottom: 16 }}
-          />
-        ) : null}
+      {!canManage && !projectsLoading ? (
+        <Alert
+          type="info"
+          showIcon
+          className="console-mb-md"
+          title="Only project admins can invite people"
+          description="You can see people who share projects with you. Ask an owner to make you an admin if you need to invite others."
+        />
+      ) : null}
 
-        {canManage ? (
-          <ConsoleCard
-            className="console-card-spaced"
-            title={<ConsoleCardTitle icon={Plus} label="Invite teammate" />}
-          >
-            <Form
-              form={form}
-              layout="vertical"
-              initialValues={{ make_admin: false, project_ids: [], administrative_permissions: [] }}
-              onFinish={(values) => inviteM.mutate(values)}
-            >
+      <DataTable<WorkspaceMember>
+        columns={columns}
+        loading={membersQuery.isLoading}
+        dataSource={members}
+        rowKey={(row) => row.id || row.email || ""}
+        pagination={{ hideOnSinglePage: true, defaultPageSize: 20 }}
+        locale={{ emptyText: "No teammates yet." }}
+      />
+
+      <FormDrawer
+        open={inviteOpen}
+        title="Invite a teammate"
+        description="They get an email with a link to accept."
+        form={form}
+        saving={inviteM.isPending}
+        submitText="Send invite"
+        onClose={() => setInviteOpen(false)}
+      >
+        <Form form={form} layout="vertical" onFinish={(values) => inviteM.mutate(values)}>
+          <FormSection>
+            <FormSection.Wide>
               <Form.Item
                 name="email"
                 label="Email"
@@ -322,120 +340,36 @@ const WorkspaceTeamsPage: React.FC = () => {
                     .filter((u): u is NonNullable<typeof u> => Boolean(u?.email))
                     .map((u) => ({
                       value: u.email as string,
-                      label: `${u.email}${u.first_name ? ` — ${u.first_name} ${u.last_name || ""}` : ""}`,
+                      label: `${u.email}${u.first_name ? ` (${u.first_name} ${u.last_name || ""})`.replace(" )", ")") : ""}`,
                     }))}
                 />
               </Form.Item>
-              <Form.Item
-                name="project_ids"
-                label="Projects"
-                rules={[{ required: true, message: "Select at least one project" }]}
-              >
-                <Select
-                  mode="multiple"
-                  placeholder="Select projects this person can open"
-                  options={adminProjects.map((p) => ({
-                    value: p.id,
-                    label: p.name || p.id,
-                  }))}
-                />
-              </Form.Item>
-              <Form.Item name="make_admin" label="Full project admin" valuePropName="checked">
-                <Switch />
-              </Form.Item>
-              {!makeAdmin ? (
-                <Form.Item
-                  name="administrative_permissions"
-                  label="Console sections"
-                  rules={[{ required: true, message: "Pick at least one section" }]}
-                >
-                  <Checkbox.Group style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px" }}>
-                    {CONSOLE_SECTIONS.map((section) => (
-                      <Checkbox key={section.value} value={section.value}>
-                        {section.label}
-                      </Checkbox>
-                    ))}
-                  </Checkbox.Group>
-                </Form.Item>
-              ) : (
-                <Text type="secondary">
-                  Admin can open every console section on the selected projects.
-                </Text>
-              )}
-              <Button type="primary" htmlType="submit" loading={inviteM.isPending}>
-                Invite
-              </Button>
-            </Form>
-          </ConsoleCard>
-        ) : null}
+            </FormSection.Wide>
+            <AccessFields projects={adminProjects} />
+          </FormSection>
+        </Form>
+      </FormDrawer>
 
-        <MonoTableCard
-          title={<ConsoleCardTitle icon={Users} label="Team members" />}
-          tableProps={{
-            loading: membersQuery.isLoading,
-            columns,
-            dataSource: members,
-            rowKey: (row) => row.id || row.email || "",
-            pagination: false,
-          }}
-        />
-      </div>
-
-      <Modal
-        title="Edit access"
+      <FormDrawer
         open={Boolean(editMember)}
-        onCancel={() => setEditMember(null)}
-        onOk={() => editForm.submit()}
-        confirmLoading={updateM.isPending}
-        okText="Save"
+        title="Edit access"
+        description={editMember?.email}
+        form={editForm}
+        saving={updateM.isPending}
+        onClose={() => setEditMember(null)}
       >
         <Form
           form={editForm}
           layout="vertical"
           onFinish={(values) => {
-            if (!editMember?.id) return;
-            updateM.mutate({ ...values, user_id: editMember.id });
+            if (editMember?.id) updateM.mutate({ ...values, user_id: editMember.id });
           }}
         >
-          <Form.Item
-            name="project_ids"
-            label="Projects"
-            rules={[{ required: true, message: "Select at least one project" }]}
-          >
-            <Select
-              mode="multiple"
-              options={adminProjects.map((p) => ({
-                value: p.id,
-                label: p.name || p.id,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="make_admin" label="Full project admin" valuePropName="checked">
-            <Switch />
-          </Form.Item>
-          <Form.Item noStyle shouldUpdate>
-            {() =>
-              editForm.getFieldValue("make_admin") ? (
-                <Text type="secondary">Admin can open every console section.</Text>
-              ) : (
-                <Form.Item
-                  name="administrative_permissions"
-                  label="Console sections"
-                  rules={[{ required: true, message: "Pick at least one section" }]}
-                >
-                  <Checkbox.Group style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px" }}>
-                    {CONSOLE_SECTIONS.map((section) => (
-                      <Checkbox key={section.value} value={section.value}>
-                        {section.label}
-                      </Checkbox>
-                    ))}
-                  </Checkbox.Group>
-                </Form.Item>
-              )
-            }
-          </Form.Item>
+          <FormSection>
+            <AccessFields projects={adminProjects} />
+          </FormSection>
         </Form>
-      </Modal>
+      </FormDrawer>
     </div>
   );
 };

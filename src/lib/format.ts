@@ -1,3 +1,8 @@
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
+
+dayjs.extend(relativeTime);
+
 /** Shown where a value is missing. */
 export const EMPTY_VALUE = "—";
 
@@ -52,6 +57,12 @@ export function formatDateTime(value: DateInput, timeZone?: string): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(date);
+}
+
+/** "3 days ago". */
+export function formatRelative(value: DateInput, empty = EMPTY_VALUE): string {
+  const date = parseDate(value);
+  return date ? dayjs(date).fromNow() : empty;
 }
 
 /** Keeps both ends of a long id: "01J8ZK…9QXT". */

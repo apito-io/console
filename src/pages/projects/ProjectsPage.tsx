@@ -1,22 +1,26 @@
 import {
   Button,
   Checkbox,
-  Drawer,
   Dropdown,
   Empty,
   Input,
   Modal,
   Tag,
-  Tooltip,
   Typography,
   message,
 } from "antd";
 import type { MenuProps } from "antd";
-import type { ColumnsType } from "antd/es/table";
 import React, { useMemo, useState } from "react";
-import { CLI_DOCS_URL } from "../../constants/links";
+import {
+  ChevronDown,
+  CircleAlert,
+  Plus,
+  Rocket,
+  Settings,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useNavigate } from "../../router/navigation";
-import { useAuth } from "../../contexts/AuthContext";
 import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
 import {
   useProjectsQuery,
@@ -27,23 +31,46 @@ import type { Project } from "../../types/project";
 import { DatabaseEngineIcon } from "../../components/database/DatabaseEngineIcon";
 import { canOfferRemoteDatabaseDelete } from "./remoteDatabaseDelete";
 import { useProjectSpaceMeta } from "../../contexts/ProjectSpaceMetaContext";
+import DataTable from "../../components/ui/DataTable";
+import FilterBar from "../../components/ui/FilterBar";
+import RowMenu from "../../components/ui/RowMenu";
+import type { DataColumn } from "../../components/ui/columns";
+import { EMPTY_VALUE, formatRelative } from "../../lib/format";
 import ProjectStartGuide from "./ProjectStartGuide";
-import { MonoTableCard } from "../../components/console";
 import "../../components/console/ConsoleShell.css";
-import {
-  CircleAlert,
-  Download,
-  Ellipsis,
-  Eye,
-  Rocket,
-  Settings,
-  Trash2,
-  Users,
-} from "lucide-react";
+import "./ProjectsPage.css";
 
 const { Title, Text } = Typography;
 
 type ProjectRowMenuItem = NonNullable<MenuProps["items"]>[number];
+
+const PROJECT_TYPES = [
+  {
+    key: "general",
+    label: "General project",
+    help: "One product and one database, with no customer separation. Example: a company blog.",
+    icon: <Rocket size={16} strokeWidth={1.75} />,
+  },
+  {
+    key: "saas",
+    label: "SaaS project",
+    help: "One product used by many customers. Each customer is a tenant and only sees their own data. Example: gym software.",
+    icon: <Users size={16} strokeWidth={1.75} />,
+  },
+];
+
+const projectType = (project: Project) => (project.project_type === 1 ? "saas" : "general");
+
+function databaseName(db: string | undefined): string {
+  const d = (db || "").toLowerCase();
+  if (!d || d.includes("coredb")) return "Apito Managed DB";
+  if (d.includes("sqlite") || d === "libsql" || d === "turso") return "SQLite";
+  if (d.includes("postgres") || d === "neon") return "PostgreSQL";
+  if (d.includes("mariadb")) return "MariaDB";
+  if (d.includes("mysql")) return "MySQL";
+  if (d.includes("mongo")) return "MongoDB";
+  return db as string;
+}
 
 const ProjectsPage: React.FC<{
   createAction?: React.ReactNode;
@@ -51,95 +78,55 @@ const ProjectsPage: React.FC<{
   extraRowMenuItems?: (project: Project) => ProjectRowMenuItem[];
 }> = ({ createAction, quotaBanner, extraRowMenuItems }) => {
   const navigate = useNavigate();
-  const { decodeTokenData } = useAuth();
   const projectsQuery = useProjectsQuery();
   const switchMutation = useSwitchProjectMutation();
   const deleteMutation = useDeleteProjectMutation();
-  const data = projectsQuery.data ?? null;
+  const projects = useMemo(() => projectsQuery.data?.body ?? [], [projectsQuery.data]);
   const isLoading = projectsQuery.isPending || projectsQuery.isLoading;
-  const error = projectsQuery.error ? projectsQuery.error.message : null;
-  const refetch = () => projectsQuery.refetch();
-  const switchProject = (id: string) => switchMutation.mutateAsync(id);
-  const deleteProject = (payload: { id: string; delete_database?: boolean }) =>
-    deleteMutation.mutateAsync(payload);
-  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
-  const [activeProjectId, setActiveProjectId] = useState("");
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState<string>();
+  const [role, setRole] = useState<string>();
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deleteRemoteDatabase, setDeleteRemoteDatabase] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState(false);
+  const { onBeforeProjectSwitch, resolveConsoleEntryPath } = useConsoleExtensions();
 
-  const tokenData = decodeTokenData();
-  const projects = data?.body || [];
-  const { onBeforeProjectSwitch, resolveConsoleEntryPath } =
-    useConsoleExtensions();
+  const deleteProject = (payload: { id: string; delete_database?: boolean }) =>
+    deleteMutation.mutateAsync(payload);
 
-  const getDatabaseIcon = (db: string | undefined) => <DatabaseEngineIcon engine={db} />;
-
-  const getDatabaseName = (db: string | undefined) => {
-    const d = (db || "").toLowerCase();
-    if (!d || d.includes("coredb")) return "Apito Managed DB";
-    if (d.includes("sqlite") || d === "libsql" || d === "turso") return "SQLite";
-    if (d.includes("postgres") || d === "neon") return "PostgreSQL";
-    if (d.includes("mariadb")) return "MariaDB";
-    if (d.includes("mysql")) return "MySQL";
-    if (d.includes("mongo")) return "MongoDB";
-    return db as string;
-  };
-
-  const handleActiveProject = (id: string) => {
-    setActiveProjectId(id);
-    setSettingsDrawerOpen(true);
-  };
-
-  const handleStartNewProject = (projectType: "general" | "saas") => {
-    navigate("/projects/new", { state: { project_type: projectType } });
-  };
-
-  const headerActions = useMemo(
-    () => (
-      <>
-        {createAction ?? (
-          <>
-            <Tooltip
-              title="One product and one database, with no customer separation. Example: a company blog, or a notebook like Todo Notes."
-            >
-              <Button
-                type="primary"
-                icon={<Rocket size={16} strokeWidth={1.75} />}
-                onClick={() => handleStartNewProject("general")}
-              >
-                Create General Project
-              </Button>
-            </Tooltip>
-            <Tooltip
-              title="One product used by many customers. Each customer is a tenant and only sees their own data. Example: gym software where each gym is a tenant."
-            >
-              <Button
-                icon={<Users size={16} strokeWidth={1.75} />}
-                onClick={() => handleStartNewProject("saas")}
-              >
-                Create SaaS Project
-              </Button>
-            </Tooltip>
-          </>
-        )}
-        <Button
-          icon={<Download size={16} strokeWidth={1.75} />}
-          href={CLI_DOCS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mono-icon-btn"
+  const actions = useMemo(
+    () =>
+      createAction ?? (
+        <Dropdown
+          trigger={["click"]}
+          placement="bottomRight"
+          menu={{
+            items: PROJECT_TYPES.map((item) => ({
+              key: item.key,
+              icon: item.icon,
+              label: (
+                <div className="project-type-choice">
+                  <div>{item.label}</div>
+                  <div className="project-type-choice__help">{item.help}</div>
+                </div>
+              ),
+            })),
+            onClick: ({ key }) =>
+              navigate("/projects/new", { state: { project_type: key } }),
+          }}
         >
-          Install CLI
-        </Button>
-      </>
-    ),
-    [handleStartNewProject, createAction],
+          <Button type="primary" icon={<Plus size={16} strokeWidth={1.75} />}>
+            New project
+            <ChevronDown size={14} strokeWidth={1.75} />
+          </Button>
+        </Dropdown>
+      ),
+    [createAction, navigate],
   );
 
-  useProjectSpaceMeta({ fullWidth: true });
+  useProjectSpaceMeta({ fullWidth: true, actions });
 
   const showDeleteConfirmation = (project: Project) => {
     setProjectToDelete(project);
@@ -196,218 +183,142 @@ const ProjectsPage: React.FC<{
     }
   };
 
-  const handleCardClick = async (project: Project) => {
+  const openProject = async (project: Project, path?: string) => {
     try {
       onBeforeProjectSwitch?.(project);
 
-      await switchProject(project.id);
+      await switchMutation.mutateAsync(project.id);
       message.success(`Switched to ${project.name}`);
-      const entryPath =
-        resolveConsoleEntryPath?.(project) ?? "/console/content";
-      navigate(entryPath);
+      navigate(path ?? resolveConsoleEntryPath?.(project) ?? "/console/content");
     } catch {
       message.error("Failed to switch project");
     }
   };
 
-  const getRelativeTime = (dateString: string): string => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInMs = now.getTime() - date.getTime();
-    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
-
-    if (diffInDays === 0) return "Today";
-    if (diffInDays === 1) return "1 day ago";
-    if (diffInDays < 30) return `${diffInDays} days ago`;
-    if (diffInDays < 365) {
-      const months = Math.max(1, Math.floor(diffInDays / 30));
-      return months === 1 ? "1 month ago" : `${months} months ago`;
-    }
-    const years = Math.floor(diffInDays / 365);
-    return years === 1 ? "1 year ago" : `${years} years ago`;
-  };
-
-  const getMenuItems = (project: Project, isDemoProject = false): ProjectRowMenuItem[] => [
+  const rowMenu = (project: Project): ProjectRowMenuItem[] => [
     {
       key: "settings",
-      label: "Project Settings",
+      label: "Project settings",
       icon: <Settings size={16} strokeWidth={1.75} />,
-      onClick: () => handleActiveProject(project.id),
-      disabled: isDemoProject,
+      onClick: () => void openProject(project, "/console/settings/general"),
     },
     ...(extraRowMenuItems?.(project) || []),
     {
       key: "delete",
-      label: "Delete Project",
+      label: "Delete project",
       icon: <Trash2 size={16} strokeWidth={1.75} />,
       onClick: () => showDeleteConfirmation(project),
-      disabled: isDemoProject,
       danger: true,
     },
   ];
 
-  const getProjectColumns = (
-    isDemoSection = false,
-  ): ColumnsType<Project> => [
+  const columns: DataColumn<Project>[] = [
     {
-      title: "Name",
-      dataIndex: "name",
+      title: "Project",
       key: "name",
-      width: 260,
-      fixed: "left" as const,
-      ellipsis: true,
-      render: (name: string, project: Project) => (
+      priority: "main",
+      render: (_, project) => (
         <div className="console-cell-row">
           <div className="mono-avatar-wrap">
             <div className="mono-avatar">
-              {project.avatar || name.substring(0, 2).toUpperCase()}
+              {project.avatar || project.name.substring(0, 2).toUpperCase()}
             </div>
-            {project.status === "LIVE" ? (
-              <span className="mono-avatar--live-dot" />
-            ) : null}
+            {project.status === "LIVE" ? <span className="mono-avatar--live-dot" /> : null}
           </div>
           <div className="console-cell-body">
-            <Tooltip title={name}>
-              <div className="mono-cell-title">{name}</div>
-            </Tooltip>
-            {project.description ? (
-              <Tooltip title={project.description}>
-                <div className="mono-cell-subtitle">{project.description}</div>
-              </Tooltip>
-            ) : null}
+            {/* A real button, so the row also opens from the keyboard. The row handles the click. */}
+            <button type="button" className="project-open" title={project.description || undefined}>
+              {project.name}
+            </button>
+            <div className="project-id" onClick={(event) => event.stopPropagation()}>
+              <Text copyable={{ text: project.id, tooltips: ["Copy ID", "Copied"] }}>
+                <span title={project.id}>{project.id}</span>
+              </Text>
+            </div>
           </div>
         </div>
       ),
     },
     {
+      title: "Type",
+      key: "project_type",
+      width: 110,
+      render: (_, project) => (
+        <span className="mono-badge">{project.project_type === 1 ? "SaaS" : "General"}</span>
+      ),
+    },
+    {
       title: "Database",
-      dataIndex: "db",
       key: "database",
-      width: 132,
-      render: (_db: string, project: Project) => {
+      width: 170,
+      render: (_, project) => {
         const engine = project.database_engine || project.db;
         return (
           <div className="console-cell-row console-cell-row--sm">
-            <div className="console-db-icon-wrap">{getDatabaseIcon(engine)}</div>
-            <span className="console-cell-text">{getDatabaseName(engine)}</span>
+            <div className="console-db-icon-wrap">
+              <DatabaseEngineIcon engine={engine} />
+            </div>
+            <span className="console-cell-text">{databaseName(engine)}</span>
           </div>
         );
       },
     },
     {
-      title: "Project Type",
-      dataIndex: "project_type",
-      key: "project_type",
-      width: 96,
-      align: "center",
-      render: (project_type: number | undefined) => (
-        <span className="mono-badge">
-          {project_type === 1 ? "SaaS" : "General"}
-        </span>
-      ),
+      title: "Role",
+      key: "role",
+      width: 110,
+      render: (_, project) =>
+        project.role ? <span className="mono-badge">{project.role}</span> : EMPTY_VALUE,
+    },
+    {
+      title: "Created",
+      key: "created",
+      width: 130,
+      render: (_, project) => formatRelative(project.created_at),
     },
     {
       title: "Tenant model",
       key: "tenant_model_name",
-      width: 100,
-      render: (_: unknown, project: Project) =>
-        project.project_type === 1 && project.tenant_model_name ? (
-          <span className="mono-badge">{project.tenant_model_name}</span>
-        ) : (
-          <span className="mono-cell-subtitle">—</span>
-        ),
-    },
-    {
-      title: "Role",
-      dataIndex: "role",
-      key: "role",
-      width: 88,
-      align: "center",
-      render: (role: string | undefined) =>
-        role ? (
-          <span className="mono-badge">{role}</span>
-        ) : (
-          <span className="mono-cell-subtitle">—</span>
-        ),
-    },
-    {
-      title: "Created",
-      dataIndex: "created_at",
-      key: "created",
-      width: 118,
-      render: (date: string) => (
-        <span className="console-cell-text">{getRelativeTime(date)}</span>
-      ),
-    },
-    {
-      title: "Unique ID",
-      dataIndex: "id",
-      key: "id",
-      width: 148,
-      render: (id: string) => (
-        <Tooltip title={id}>
-          <code className="console-id-code">{id}</code>
-        </Tooltip>
-      ),
+      priority: "detail",
+      render: (_, project) =>
+        project.project_type === 1 ? project.tenant_model_name || EMPTY_VALUE : EMPTY_VALUE,
     },
     {
       title: "Status",
-      dataIndex: "status",
       key: "status",
-      width: 96,
-      align: "center",
-      render: (status: string) => (
-        <span
-          className={`mono-badge${
-            status === "LIVE" ? " mono-badge--live" : ""
-          }`}
-        >
-          {status || "Active"}
-        </span>
-      ),
+      priority: "detail",
+      render: (_, project) => project.status || "Active",
+    },
+    {
+      title: "Description",
+      key: "description",
+      priority: "detail",
+      render: (_, project) => project.description || EMPTY_VALUE,
     },
     {
       title: "",
       key: "actions",
-      width: 52,
-      fixed: "right" as const,
-      render: (_, project) => (
-        <div onClick={(e) => e.stopPropagation()}>
-          {!isDemoSection ? (
-            <Dropdown
-              menu={{ items: getMenuItems(project, isDemoSection) }}
-              placement="bottomRight"
-              trigger={["click"]}
-            >
-              <Button
-                type="text"
-                icon={<Ellipsis size={16} strokeWidth={1.75} />}
-                size="small"
-                className="mono-icon-btn"
-              />
-            </Dropdown>
-          ) : (
-            <Tooltip title="Demo project - view only">
-              <Button
-                type="text"
-                icon={<Eye size={16} strokeWidth={1.75} />}
-                size="small"
-                className="mono-icon-btn"
-              />
-            </Tooltip>
-          )}
-        </div>
-      ),
+      width: 56,
+      render: (_, project) => <RowMenu label={project.name} items={rowMenu(project)} />,
     },
   ];
 
-  if (error) {
+  const roles = [...new Set(projects.map((project) => project.role).filter(Boolean))] as string[];
+  const needle = search.trim().toLowerCase();
+  const visible = projects.filter(
+    (project) =>
+      (!needle || `${project.name} ${project.id}`.toLowerCase().includes(needle)) &&
+      (!type || projectType(project) === type) &&
+      (!role || project.role === role),
+  );
+
+  if (projectsQuery.error) {
     return (
       <div className="console-loading-state">
         <Title level={3}>Error loading projects</Title>
-        <Text type="danger">{error}</Text>
+        <Text type="danger">{projectsQuery.error.message}</Text>
         <div className="console-loading-state-text">
-          <Button type="primary" onClick={refetch}>
+          <Button type="primary" onClick={() => projectsQuery.refetch()}>
             Retry
           </Button>
         </div>
@@ -415,94 +326,90 @@ const ProjectsPage: React.FC<{
     );
   }
 
+  const isEmpty = !isLoading && projects.length === 0;
+
   return (
     <div className="console-page">
       {quotaBanner}
-      <div className="console-page-toolbar">{headerActions}</div>
-      <MonoTableCard
-        className="mono-table-section"
-        tableProps={{
-          columns: getProjectColumns(),
-          dataSource: projects.length > 0 ? projects : [],
-          loading: isLoading,
-          rowKey: "id",
-          tableLayout: "fixed",
-          scroll: { x: 1280 },
-          size: "small",
-          pagination: {
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total, range) =>
-              `${range[0]}-${range[1]} of ${total} projects`,
-            pageSizeOptions: ["10", "20", "50", "100"],
-            defaultPageSize: 20,
-            size: "small",
-          },
-          locale: {
-            emptyText: (
-              <Empty
-                description={
-                  <span>
-                    You haven&apos;t started any projects yet. Click{" "}
-                    <a
-                      href="https://apito.io/docs/quick-start/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      here
-                    </a>{" "}
-                    to get started
-                  </span>
-                }
-              >
-                <Button type="primary" onClick={() => handleStartNewProject("general")}>
-                  Start Your First Project
-                </Button>
-              </Empty>
-            ),
-          },
-          onRow: (record) => ({
-            className: "console-table-clickable",
-            onClick: () => handleCardClick(record),
-          }),
+      <DataTable<Project>
+        columns={columns}
+        viewKey="projects"
+        dataSource={visible}
+        loading={isLoading}
+        rowKey="id"
+        toolbar={
+          isEmpty ? null : (
+            <FilterBar
+              search={{ value: search, onChange: setSearch, placeholder: "Search by name or ID" }}
+              filters={[
+                {
+                  key: "type",
+                  label: "Type",
+                  value: type,
+                  onChange: setType,
+                  options: [
+                    { value: "general", label: "General" },
+                    { value: "saas", label: "SaaS" },
+                  ],
+                },
+                {
+                  key: "role",
+                  label: "Role",
+                  value: role,
+                  onChange: setRole,
+                  options: roles.map((value) => ({ value, label: value })),
+                },
+              ]}
+              onClear={() => {
+                setSearch("");
+                setType(undefined);
+                setRole(undefined);
+              }}
+            />
+          )
+        }
+        pagination={{
+          hideOnSinglePage: true,
+          showSizeChanger: true,
+          pageSizeOptions: ["10", "20", "50", "100"],
+          defaultPageSize: 20,
+          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} projects`,
         }}
+        locale={{
+          emptyText: isEmpty ? (
+            <Empty
+              description={
+                <span>
+                  You haven&apos;t started any projects yet. Read the{" "}
+                  <a
+                    href="https://apito.io/docs/quick-start/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    quick start
+                  </a>
+                  .
+                </span>
+              }
+            >
+              <Button
+                type="primary"
+                onClick={() => navigate("/projects/new", { state: { project_type: "general" } })}
+              >
+                Start your first project
+              </Button>
+            </Empty>
+          ) : (
+            "No project matches these filters."
+          ),
+        }}
+        onRow={(project) => ({
+          className: "console-table-clickable",
+          onClick: () => void openProject(project),
+        })}
       />
 
-      <ProjectStartGuide />
-
-      <Drawer
-        title="Update project settings"
-        placement="right"
-        width={600}
-        open={settingsDrawerOpen}
-        onClose={() => setSettingsDrawerOpen(false)}
-        extra={
-          <Button type="link" onClick={() => setSettingsDrawerOpen(false)}>
-            {"< Back"}
-          </Button>
-        }
-      >
-        {settingsDrawerOpen ? (
-          <div>
-            <Text>Project settings for: {activeProjectId}</Text>
-            <div className="console-settings-stack">
-              <Text type="secondary">
-                User: {tokenData?.email || "Unknown"}
-              </Text>
-            </div>
-            <div className="console-settings-stack--sm">
-              <Text type="secondary">
-                Role: {tokenData?.project_role || "Unknown"}
-              </Text>
-            </div>
-            <div className="console-settings-stack--sm">
-              <Text type="secondary">
-                Current Project: {tokenData?.project_id || "None"}
-              </Text>
-            </div>
-          </div>
-        ) : null}
-      </Drawer>
+      {isEmpty ? <ProjectStartGuide /> : null}
 
       <Modal
         title="Delete Project"

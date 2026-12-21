@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Button, Checkbox, Popover, Table, type TableProps } from "antd";
-import { SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import ConsoleCard, { type ConsoleCardProps } from "../console/ConsoleCard";
 import { useCompactShell } from "../mobile/useCompactShell";
 import { EMPTY_VALUE } from "../../lib/format";
@@ -73,16 +73,27 @@ function Facts<T extends object>({
   );
 }
 
+/** A phone card shows this many facts. The rest open with the arrow. */
+const CARD_FACTS = 2;
+
 function RowCard<T extends object>({
   layout,
   row,
   index,
+  collapse,
 }: {
   layout: ColumnLayout<T>;
   row: T;
   index: number;
+  /** False when the table has its own way of opening a row. */
+  collapse: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   const [headline, ...badges] = layout.main;
+  const extra = collapse ? [...layout.secondary.slice(CARD_FACTS), ...layout.detail] : [];
+  const facts = collapse
+    ? [...layout.secondary.slice(0, CARD_FACTS), ...(open ? extra : [])]
+    : layout.secondary;
   return (
     <div className="data-card">
       <div className="data-card__head">
@@ -93,6 +104,18 @@ function RowCard<T extends object>({
           ))}
         </div>
         <div className="data-card__actions">
+          {extra.length > 0 ? (
+            <Button
+              type="text"
+              aria-expanded={open}
+              aria-label={open ? "Show less" : "Show more"}
+              icon={open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              onClick={(event) => {
+                event.stopPropagation();
+                setOpen(!open);
+              }}
+            />
+          ) : null}
           {layout.actions.map((column, i) => (
             <React.Fragment key={columnKey(column, i)}>
               {renderCell(column, row, index)}
@@ -100,8 +123,8 @@ function RowCard<T extends object>({
           ))}
         </div>
       </div>
-      {layout.secondary.length > 0 ? (
-        <Facts columns={layout.secondary} row={row} index={index} />
+      {facts.length > 0 ? (
+        <Facts columns={facts} row={row} index={index} />
       ) : null}
     </div>
   );
@@ -135,7 +158,9 @@ function DataTable<T extends object>({
     ? [
         {
           key: "card",
-          render: (_, row, index) => <RowCard layout={layout} row={row} index={index} />,
+          render: (_, row, index) => (
+            <RowCard layout={layout} row={row} index={index} collapse={!expandable} />
+          ),
         },
       ]
     : columns.filter((column) => !hidden.has(column));
@@ -143,7 +168,7 @@ function DataTable<T extends object>({
   // Columns that are not shown stay reachable by opening the row.
   const details: TableProps<T>["expandable"] =
     expandable ??
-    (layout.detail.length > 0
+    (layout.detail.length > 0 && !asCards
       ? {
           expandedRowRender: (row, index) => (
             <Facts columns={layout.detail} row={row} index={index} />

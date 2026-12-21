@@ -32,7 +32,7 @@ export const NAVIGATION_HEADERS: Record<string, NavigationConfig> = {
     },
     "support": {
         title: "Support",
-        subtitle: "Email, Discord, and live chat with the Apito team"
+        subtitle: "Email, Discord, docs, and bug reports"
     },
     "access-token": {
         title: "Access Tokens",

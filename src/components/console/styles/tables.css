@@ -85,19 +85,6 @@
   color: var(--console-primary);
 }
 
-.mono-section-title {
-  margin: 0 0 4px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--console-primary);
-}
-
-.mono-section-desc {
-  margin: 0 0 16px;
-  font-size: 13px;
-  color: var(--console-text-muted);
-}
-
 .mono-avatar {
   width: 28px;
   height: 28px;

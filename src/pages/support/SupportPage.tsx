@@ -1,160 +1,128 @@
 import React from "react";
-import { Alert, Button, Row, Col } from "antd";
-import {
-  BookOpen,
-  Bug,
-  Building2,
-  Mail,
-  MessageCircle,
-} from "lucide-react";
-import {
-  ConsoleCard,
-  ConsoleCardTitle,
-} from "../../components/console";
+import { Alert, Button } from "antd";
+import { BookOpen, Bug, Building2, Mail, MessageCircle, type LucideIcon } from "lucide-react";
+import { ConsoleCard } from "../../components/console";
+import { useCompactShell } from "../../components/mobile/useCompactShell";
+import { DISCORD_URL } from "../../constants/links";
 import {
   getEnterpriseEmail,
   getSupportEmail,
   isSqliteBuilderProduct,
 } from "../../utils/env";
 import "../../components/console/ConsoleShell.css";
+import "./SupportPage.css";
+
+interface Contact {
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  /** Shown under the text, so it can be copied. */
+  address?: string;
+  action: string;
+  href: string;
+}
 
 const SupportPage: React.FC = () => {
   const supportEmail = getSupportEmail();
   const enterpriseEmail = getEnterpriseEmail();
   const sqliteBuilder = isSqliteBuilderProduct();
+  const compact = useCompactShell();
+
+  const contacts: Contact[] = [
+    {
+      icon: Mail,
+      title: "Support",
+      detail: sqliteBuilder
+        ? "Product issues, billing questions, and account help for SQLite Builder. Same inbox as Apito."
+        : "Product issues, billing questions, and account help.",
+      address: supportEmail,
+      action: "Email support",
+      href: `mailto:${supportEmail}`,
+    },
+    {
+      icon: Building2,
+      title: "Enterprise sales",
+      detail: "Dedicated studio, custom limits, and procurement.",
+      address: enterpriseEmail,
+      action: "Email sales",
+      href: `mailto:${enterpriseEmail}`,
+    },
+    {
+      icon: MessageCircle,
+      title: "Discord",
+      detail: sqliteBuilder
+        ? "Release notes and peer help, for SQLite Builder and Apito together."
+        : "Release notes and peer help.",
+      action: "Join Discord",
+      href: DISCORD_URL,
+    },
+    {
+      icon: BookOpen,
+      title: "Docs",
+      detail: "Guides and reference for the console, CLI, and SDKs.",
+      action: "Open docs",
+      href: "https://apito.io/docs",
+    },
+    {
+      icon: Bug,
+      title: "Report a bug",
+      detail: "Opens a public GitHub issue. Email support if it contains private details.",
+      action: "Report a bug",
+      href: "https://github.com/apito-io/engine/issues/new",
+    },
+  ];
 
   return (
-    <div className="console-page console-support-page">
-      <div className="console-stack console-stack--lg">
-        {sqliteBuilder ? (
-          <Alert
-            type="info"
-            showIcon
-            message="SQLite Builder is powered by Apito"
-            description={
-              <div className="console-support-product-note">
-                <p>
-                  SQLite Builder has a dedicated product team. Apito loves
-                  SQLite — that is why we launched SQLite Builder as its own
-                  product instead of burying it inside the Apito console.
-                </p>
-                <p>
-                  The engine behind this console is still Apito, so{" "}
-                  <strong>support, enterprise sales, and Discord</strong> are
-                  the same people and the same inboxes. Use the addresses below.
-                </p>
-              </div>
-            }
-          />
-        ) : null}
+    <div className="console-page">
+      {sqliteBuilder ? (
+        <Alert
+          type="info"
+          showIcon
+          className="console-mb-md"
+          title="SQLite Builder is powered by Apito"
+          description="SQLite Builder has its own product team. The engine behind this console is Apito, so support, enterprise sales, and Discord are the same people and the same inboxes."
+        />
+      ) : null}
 
-        <Row gutter={[24, 24]}>
-          <Col xs={24} lg={14}>
-            <div className="console-stack">
-              <ConsoleCard
-                title={
-                  <ConsoleCardTitle icon={Mail} label="Official support" />
-                }
-              >
-                <p className="console-text-block">
-                  {sqliteBuilder
-                    ? "Product issues, billing questions, and account help for SQLite Builder. Same dedicated inbox as Apito."
-                    : "Product issues, billing questions, and account help. We reply on this inbox."}
-                </p>
-                <p className="console-support-email">
-                  <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
-                </p>
-                <Button
-                  type="primary"
-                  icon={<Mail size={16} strokeWidth={1.75} />}
-                  href={`mailto:${supportEmail}`}
-                >
-                  Email support
-                </Button>
-              </ConsoleCard>
-
-              <ConsoleCard
-                title={
-                  <ConsoleCardTitle
-                    icon={Building2}
-                    label="Enterprise sales"
-                  />
-                }
-              >
-                <p className="console-text-block">
-                  {sqliteBuilder
-                    ? "Dedicated limits, procurement, and SQLite-heavy studios. Same sales team as Apito — not a separate community inbox."
-                    : "Dedicated studio, custom limits, and procurement. Talk to sales — not the community inbox."}
-                </p>
-                <p className="console-support-email">
-                  <a href={`mailto:${enterpriseEmail}`}>{enterpriseEmail}</a>
-                </p>
-                <Button
-                  icon={<Building2 size={16} strokeWidth={1.75} />}
-                  href={`mailto:${enterpriseEmail}`}
-                >
-                  Email sales
-                </Button>
-              </ConsoleCard>
-
-              <ConsoleCard
-                title={
-                  <ConsoleCardTitle icon={BookOpen} label="Docs and bugs" />
-                }
-              >
-                <p className="console-text-block">
-                  Read the docs, report a bug on GitHub, or ask in Discord.
-                  Questions that need a private answer go to support.
-                </p>
-                <div className="console-inline-row">
+      <div className="support-layout">
+        <ConsoleCard styles={{ body: { padding: 0 } }}>
+          <ul className="support-list">
+            {contacts.map(({ icon: Icon, ...contact }) => {
+              const external = contact.href.startsWith("http");
+              return (
+                <li key={contact.title} className="support-list__item">
+                  <Icon size={18} strokeWidth={1.75} aria-hidden />
+                  <div className="support-list__text">
+                    <div className="support-list__title">{contact.title}</div>
+                    <div>{contact.detail}</div>
+                    {contact.address ? (
+                      <a href={contact.href}>{contact.address}</a>
+                    ) : null}
+                  </div>
                   <Button
-                    type="primary"
-                    icon={<BookOpen size={16} strokeWidth={1.75} />}
-                    href="https://apito.io/docs"
-                    target="_blank"
+                    href={contact.href}
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : null)}
                   >
-                    Docs
+                    {contact.action}
                   </Button>
-                  <Button
-                    icon={<Bug size={16} strokeWidth={1.75} />}
-                    href="https://github.com/apito-io/engine/issues/new"
-                    target="_blank"
-                  >
-                    Report a bug
-                  </Button>
-                </div>
-              </ConsoleCard>
-            </div>
-          </Col>
+                </li>
+              );
+            })}
+          </ul>
+        </ConsoleCard>
 
-          <Col xs={24} lg={10}>
-            <ConsoleCard
-              title={
-                <ConsoleCardTitle
-                  icon={MessageCircle}
-                  label="Discord community"
-                />
-              }
-            >
-              <p className="console-text-block console-mb-md">
-                {sqliteBuilder
-                  ? "Live community for SQLite Builder and Apito together. Same server as Join Discord in the sidebar."
-                  : "Live community, release notes, and peer help. Same server as Join Discord in the sidebar."}
-              </p>
-              <div className="console-discord-widget">
-                <iframe
-                  title="Apito Discord"
-                  src="https://discord.com/widget?id=794883412636467221&theme=dark"
-                  width="350"
-                  height="500"
-                  allowTransparency
-                  frameBorder={0}
-                  sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
-                />
-              </div>
-            </ConsoleCard>
-          </Col>
-        </Row>
+        {/* Phones get the "Join Discord" row; the live widget needs the room. */}
+        {compact ? null : (
+          <ConsoleCard title="Who is on Discord">
+            <iframe
+              className="support-discord"
+              title="Apito Discord"
+              src="https://discord.com/widget?id=794883412636467221&theme=light"
+              loading="lazy"
+              sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
+            />
+          </ConsoleCard>
+        )}
       </div>
     </div>
   );

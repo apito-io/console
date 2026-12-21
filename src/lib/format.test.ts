@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatDate, formatDateTime, shortId } from "./format";
+import { formatBytes, formatDate, formatDateTime, shortId, EMPTY_VALUE, formatRelative } from "./format";
 
 describe("formatBytes", () => {
   it("picks the unit and keeps numbers short", () => {
@@ -34,4 +34,12 @@ describe("dates", () => {
 it("shortId keeps both ends", () => {
   expect(shortId("01J8ZKABCDEFGH9QXT")).toBe("01J8ZK…9QXT");
   expect(shortId("short-id")).toBe("short-id");
+});
+
+describe("formatRelative", () => {
+  it("says how long ago, or the empty text", () => {
+    expect(formatRelative(new Date(Date.now() - 3 * 86_400_000).toISOString())).toBe("3 days ago");
+    expect(formatRelative(undefined, "Never")).toBe("Never");
+    expect(formatRelative("not a date")).toBe(EMPTY_VALUE);
+  });
 });

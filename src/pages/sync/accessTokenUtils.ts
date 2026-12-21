@@ -1,13 +1,10 @@
 import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
 import type {
   AccessTokenCatalog,
   AccessTokenPreset,
   AccessTokenPublic,
   CapabilityDescriptor,
 } from "./types";
-
-dayjs.extend(relativeTime);
 
 /** Client-side catalog so the create form stays usable if `/catalog` is down or engine is old. */
 export const FALLBACK_ACCESS_TOKEN_CATALOG: AccessTokenCatalog = {
@@ -279,13 +276,6 @@ export function resolveAccessTokenCatalog(
     };
   }
   return FALLBACK_ACCESS_TOKEN_CATALOG;
-}
-
-export function formatRelativeOrNever(value?: string, neverLabel = "Never"): string {
-  if (!value) return neverLabel;
-  const d = dayjs(value);
-  if (!d.isValid()) return neverLabel;
-  return d.fromNow();
 }
 
 export function isExpired(record: Pick<AccessTokenPublic, "expires_at">): boolean {

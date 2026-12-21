@@ -1,0 +1,64 @@
+.command-steps {
+  display: grid;
+  gap: 20px;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.command-steps__item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.command-steps__number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--console-border-muted);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.command-steps__title {
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.command-steps__detail {
+  font-size: 13px;
+  color: var(--console-text-secondary);
+}
+
+.command-steps__code {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px 4px 4px 12px;
+  background: var(--apito-color-bg-sidebar);
+  border: 1px solid var(--console-border-muted);
+  border-radius: 6px;
+}
+
+.command-steps__code pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0;
+  font-size: 12px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .command-steps__code .ant-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

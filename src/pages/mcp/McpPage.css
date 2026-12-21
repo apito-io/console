@@ -1,0 +1,27 @@
+.mcp-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 760px;
+}
+
+.mcp-page__list {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.mcp-page .console-code-block {
+  overflow-x: auto;
+}
+
+@media (max-width: 767px) {
+  .mcp-page .ant-alert {
+    flex-wrap: wrap;
+  }
+
+  .mcp-page .ant-alert-action,
+  .mcp-page .ant-alert-actions {
+    width: 100%;
+    margin: 12px 0 0;
+  }
+}
