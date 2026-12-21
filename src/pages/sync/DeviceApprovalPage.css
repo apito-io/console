@@ -1,0 +1,17 @@
+.approval-page__intro {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--console-text-secondary);
+}
+
+.approval-page__code {
+  display: block;
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: 0.08em;
+  color: var(--console-text);
+}

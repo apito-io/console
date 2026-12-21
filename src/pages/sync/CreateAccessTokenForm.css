@@ -1,0 +1,96 @@
+/* The form as a page: fields on the left, what they add up to on the right. */
+.token-page {
+  container-type: inline-size;
+}
+
+.token-page__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.token-page .form-section {
+  max-width: none;
+}
+
+.token-page__main > .ant-form-item {
+  margin-bottom: 0;
+}
+
+.token-page__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 16px;
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md);
+  background: var(--console-surface-muted);
+}
+
+.token-page__heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--console-text);
+}
+
+.token-page__facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.token-page__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.token-page__facts dt {
+  color: var(--console-text-secondary);
+}
+
+.token-page__facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+  color: var(--console-text);
+}
+
+.token-page__side .token-form-summary {
+  margin-top: 0;
+}
+
+.token-page__permissions {
+  padding-top: 12px;
+  border-top: 1px solid var(--console-border-muted);
+}
+
+.token-page__side .ant-alert {
+  padding: 10px 12px;
+}
+
+.token-page .token-page__side .ant-alert .ant-alert-title,
+.token-page__side .ant-alert-description,
+.token-page__side .ant-alert .ant-checkbox-wrapper {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+@container (min-width: 760px) {
+  .token-page__columns {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    gap: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  .token-page__side .ant-btn {
+    min-height: 44px;
+  }
+}

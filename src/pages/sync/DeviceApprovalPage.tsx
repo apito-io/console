@@ -10,6 +10,7 @@ import { CreateAccessTokenForm, type SimpleProjectOption } from "./CreateAccessT
 import { httpService } from "../../services/httpService";
 import type { CreateAccessTokenPayload } from "./types";
 import "../../components/console/ConsoleShell.css";
+import "./DeviceApprovalPage.css";
 
 export type DeviceApprovalAudience = "cli" | "mcp";
 
@@ -27,8 +28,7 @@ const copy: Record<
     successTitle: string;
     missingMessage: string;
     missingDescription: string;
-    confirmFallback: string;
-    scopeDescription: string;
+    intro: string;
     grantNote: string;
     namePrefix: string;
     errorFallback: string;
@@ -42,9 +42,7 @@ const copy: Record<
     successTitle: "CLI access granted",
     missingMessage: "This page was opened without a CLI device code.",
     missingDescription: "Run apito login again and open the link it prints.",
-    confirmFallback: "Approve this CLI login",
-    scopeDescription:
-      "Choose CLI login, CLI sync, CLI plugin, or Custom. Then choose the projects this token may use.",
+    intro: "Approve only if you just ran apito login.",
     grantNote: "",
     namePrefix: "CLI",
     errorFallback: "Could not approve the CLI",
@@ -57,9 +55,8 @@ const copy: Record<
     successTitle: "MCP access granted",
     missingMessage: "This page was opened without an MCP device code.",
     missingDescription: "Run apito mcp connect again and open the link it prints.",
-    confirmFallback: "Approve this MCP connection",
-    scopeDescription:
-      "Choose MCP assistant, MCP advanced, or Custom. Then choose the projects and tenants this token may use.",
+    intro:
+      "An AI app is asking to connect to Apito as you. It gets only what you choose here. If you did not start this, close the page.",
     grantNote: "",
     namePrefix: "MCP",
     errorFallback: "Could not approve MCP",
@@ -198,32 +195,32 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
 
   return (
     <div className="console-page">
-      <div className="console-stack">
-        <Alert
-          type="info"
-          showIcon
-          title={
-            userCode
-              ? `Confirm this code matches the terminal: ${userCode}`
-              : text.confirmFallback
-          }
-          description={text.scopeDescription}
-        />
-        <CreateAccessTokenForm
-          catalog={catalog}
-          catalogLoading={catalogLoading}
-          administrableProjects={administrableProjects}
-          projectOptions={projectOptions}
-          projectsLoading={administrableLoading || projectListLoading}
-          isSubmitting={submitting}
-          allowedPresets={text.allowedPresets}
-          grantNote={text.grantNote}
-          defaultName={userCode ? `${text.namePrefix} ${userCode}` : text.namePrefix}
-          cardLabel={text.cardLabel}
-          submitLabel={text.submitLabel}
-          onSubmit={approve}
-        />
-      </div>
+      <CreateAccessTokenForm
+        catalog={catalog}
+        catalogLoading={catalogLoading}
+        administrableProjects={administrableProjects}
+        projectOptions={projectOptions}
+        projectsLoading={administrableLoading || projectListLoading}
+        isSubmitting={submitting}
+        allowedPresets={text.allowedPresets}
+        grantNote={text.grantNote}
+        defaultName={userCode ? `${text.namePrefix} ${userCode}` : text.namePrefix}
+        cardLabel={text.cardLabel}
+        intro={
+          <p className="approval-page__intro">
+            {text.intro}
+            {userCode ? (
+              <>
+                {" "}
+                Check that this code matches the one in your terminal:
+                <strong className="approval-page__code">{userCode}</strong>
+              </>
+            ) : null}
+          </p>
+        }
+        submitLabel={text.submitLabel}
+        onSubmit={approve}
+      />
     </div>
   );
 };

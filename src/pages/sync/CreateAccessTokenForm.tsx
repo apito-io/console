@@ -35,6 +35,8 @@ import {
   resolveAccessTokenCatalog,
 } from "./accessTokenUtils";
 import { useProjectTenantsQuery } from "./tenantSearch";
+import TokenTemplatePicker from "./TokenTemplatePicker";
+import "./CreateAccessTokenForm.css";
 import "../../components/console/ConsoleShell.css";
 
 const { TextArea } = Input;
@@ -61,7 +63,9 @@ function ProjectTenantSelect({
     <Select
       mode="tags"
       className="console-flex-1"
-      placeholder={isLoading ? "Loading tenants…" : "Select or enter tenant IDs"}
+      placeholder={
+        isLoading ? "Loading tenants…" : "Select or enter tenant IDs"
+      }
       value={value}
       onChange={onChange}
       options={options}
@@ -106,6 +110,8 @@ export interface CreateAccessTokenFormProps {
   defaultName?: string;
   submitLabel?: string;
   cardLabel?: string;
+  /** Shown in the card above the fields. */
+  intro?: ReactNode;
   /** Puts the form somewhere other than a card, such as a drawer with its own buttons. */
   frame?: (form: AccessTokenFormFrame) => ReactNode;
   onSubmit: (payload: CreateAccessTokenPayload) => Promise<void> | void;
@@ -155,6 +161,7 @@ export function CreateAccessTokenForm({
   defaultName = "",
   submitLabel = "Generate access token",
   cardLabel = "Create access token",
+  intro,
   frame,
   onSubmit,
 }: CreateAccessTokenFormProps) {
@@ -190,7 +197,7 @@ export function CreateAccessTokenForm({
 
   const effectiveCapabilities = isCustomPreset
     ? draft.capabilities
-    : selectedPreset?.capabilities ?? [];
+    : (selectedPreset?.capabilities ?? []);
 
   const capabilityGroups = useMemo<Map<string, CapabilityDescriptor[]>>(
     () => groupCapabilitiesByGroup(resolvedCatalog.capabilities),
@@ -215,7 +222,8 @@ export function CreateAccessTokenForm({
   const projectNameLookup = useMemo(() => {
     const map = new Map<string, string>();
     for (const p of projectOptions) map.set(p.id, p.name);
-    for (const p of administrableProjects) if (!map.has(p.id)) map.set(p.id, p.name);
+    for (const p of administrableProjects)
+      if (!map.has(p.id)) map.set(p.id, p.name);
     return map;
   }, [projectOptions, administrableProjects]);
 
@@ -237,7 +245,9 @@ export function CreateAccessTokenForm({
         ? "Add at least one tenant, or choose a different option."
         : undefined,
     danger:
-      hasDanger && !draft.acknowledgeDanger ? "Tick the box to continue." : undefined,
+      hasDanger && !draft.acknowledgeDanger
+        ? "Tick the box to continue."
+        : undefined,
   };
   const canSubmit = Object.values(errors).every((error) => !error);
   /** Errors stay quiet until the first try. */
@@ -251,7 +261,8 @@ export function CreateAccessTokenForm({
       const set = new Set(prev.capabilities);
       if (checked) {
         set.add(id);
-        const implied = resolvedCatalog.capabilities.find((c) => c.id === id)?.implies ?? [];
+        const implied =
+          resolvedCatalog.capabilities.find((c) => c.id === id)?.implies ?? [];
         implied.forEach((i) => set.add(i));
       } else {
         set.delete(id);
@@ -271,7 +282,8 @@ export function CreateAccessTokenForm({
       duration: draft.duration ? draft.duration.format("YYYY-MM-DD") : "",
       preset: draft.preset,
       project_grant_mode: draft.projectGrantMode,
-      project_ids: draft.projectGrantMode === "selected" ? draft.projectIds : [],
+      project_ids:
+        draft.projectGrantMode === "selected" ? draft.projectIds : [],
       tenant_grant_mode: saasRelevant ? draft.tenantGrantMode : "none",
       tenant_ids:
         saasRelevant && draft.tenantGrantMode === "selected"
@@ -308,7 +320,11 @@ export function CreateAccessTokenForm({
   const allProjectsNote = projectsLoading ? (
     <Skeleton.Input active className="console-skeleton-full" />
   ) : administrableProjects.length > 0 ? (
-    <Tooltip title={administrableProjects.map((p) => `${p.name} (${p.role})`).join(", ")}>
+    <Tooltip
+      title={administrableProjects
+        .map((p) => `${p.name} (${p.role})`)
+        .join(", ")}
+    >
       <Text type="secondary" tabIndex={0}>
         {administrableProjects.length === 1
           ? "1 project now"
@@ -318,7 +334,8 @@ export function CreateAccessTokenForm({
     </Tooltip>
   ) : projectOptions.length > 0 ? (
     <Text type="secondary">
-      You are not an admin of any project. Switch to Selected projects and pick from yours.
+      You are not an admin of any project. Switch to Selected projects and pick
+      from yours.
     </Text>
   ) : (
     <Text type="secondary">No projects found for this account.</Text>
@@ -328,7 +345,9 @@ export function CreateAccessTokenForm({
     <Collapse
       size="small"
       items={Array.from(capabilityGroups.entries()).map(([group, caps]) => {
-        const selectedCount = caps.filter((c) => draft.capabilities.includes(c.id)).length;
+        const selectedCount = caps.filter((c) =>
+          draft.capabilities.includes(c.id),
+        ).length;
         return {
           key: group,
           label: (
@@ -349,16 +368,22 @@ export function CreateAccessTokenForm({
                   {cap.label}
                 </Checkbox>
                 {cap.description ? (
-                  <span className="token-capability-row-desc">{cap.description}</span>
+                  <span className="token-capability-row-desc">
+                    {cap.description}
+                  </span>
                 ) : null}
                 {cap.implies && cap.implies.length > 0 ? (
                   <span className="token-capability-row-implies">
                     Includes:{" "}
-                    {cap.implies.map((i) => capabilityLabel(i, resolvedCatalog)).join(", ")}
+                    {cap.implies
+                      .map((i) => capabilityLabel(i, resolvedCatalog))
+                      .join(", ")}
                   </span>
                 ) : null}
               </div>
-              {cap.risk ? <Tag className={riskTagClass(cap.risk)}>{cap.risk}</Tag> : null}
+              {cap.risk ? (
+                <Tag className={riskTagClass(cap.risk)}>{cap.risk}</Tag>
+              ) : null}
             </div>
           )),
         };
@@ -366,177 +391,180 @@ export function CreateAccessTokenForm({
     />
   );
 
-  const fields = (
-    <Form layout="vertical" component="div">
-      <FormSection>
-        <Form.Item label="Name" htmlFor="token-name" required {...problem("name")}>
-          <Input
-            id="token-name"
-            value={draft.name}
-            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            placeholder="e.g. CI deploy pipeline"
-            maxLength={120}
-          />
-        </Form.Item>
-        <Form.Item label="Expires" htmlFor="token-expiry">
-          <DatePicker
-            id="token-expiry"
-            className="console-control-full"
-            format="YYYY-MM-DD"
-            placeholder={
-              selectedPreset?.default_days
-                ? `In ${selectedPreset.default_days} days`
-                : "Preset default"
-            }
-            value={draft.duration}
-            onChange={(value) => setDraft((d) => ({ ...d, duration: value }))}
-            disabledDate={(current) => current != null && current < dayjs().endOf("day")}
-          />
-        </Form.Item>
-
-        {lockedPreset ? null : (
-          <FormSection.Wide>
-            <Form.Item
-              label="What is it for?"
-              htmlFor="token-preset"
-              required
-              extra={
-                isCustomPreset || !selectedPreset
-                  ? undefined
-                  : `${selectedPreset.description ?? ""} ${effectiveCapabilities.length} permissions.`.trim()
-              }
-              {...problem("preset")}
-            >
-              {catalogLoading ? (
-                <Skeleton.Input active className="console-skeleton-full" />
-              ) : (
-                <Select
-                  id="token-preset"
-                  value={draft.preset || undefined}
-                  onChange={(value) => setDraft((d) => ({ ...d, preset: value }))}
-                  listHeight={360}
-                  options={visiblePresets.map((preset) => ({
-                    value: preset.id,
-                    label: preset.label,
-                    preset,
-                  }))}
-                  optionRender={({ data }) => (
-                    <div className="token-preset-option">
-                      <div>
-                        {data.preset.label}
-                        {data.preset.danger ? (
-                          <Tag className="mono-badge--danger">Danger</Tag>
-                        ) : null}
-                      </div>
-                      <div className="token-preset-option__help">{data.preset.description}</div>
-                    </div>
-                  )}
-                />
-              )}
-            </Form.Item>
-            {usingFallbackCatalog && !catalogLoading ? (
-              <Alert
-                type="warning"
-                showIcon
-                className="console-mb-md"
-                title="Showing the built-in list. This engine did not return its own, so some choices may be missing."
-              />
-            ) : null}
-            {isCustomPreset ? (
-              <Form.Item label="Permissions" required {...problem("capabilities")}>
-                {capabilityPicker}
-              </Form.Item>
-            ) : null}
-          </FormSection.Wide>
-        )}
-
+  const mainFields = (
+    <FormSection>
+      {lockedPreset ? null : (
         <FormSection.Wide>
-          <Form.Item label="Projects" required {...problem("projects")}>
+          <Form.Item
+            label="Start from a template"
+            required
+            {...problem("preset")}
+          >
+            {catalogLoading ? (
+              <Skeleton active title={false} paragraph={{ rows: 3 }} />
+            ) : (
+              <TokenTemplatePicker
+                templates={visiblePresets}
+                value={draft.preset}
+                onChange={(preset) => setDraft((d) => ({ ...d, preset }))}
+              />
+            )}
+          </Form.Item>
+          {usingFallbackCatalog && !catalogLoading ? (
+            <Alert
+              type="warning"
+              showIcon
+              className="console-mb-md"
+              title="Showing the built-in list. This engine did not return its own, so some choices may be missing."
+            />
+          ) : null}
+          {isCustomPreset ? (
+            <Form.Item
+              label="Permissions"
+              required
+              {...problem("capabilities")}
+            >
+              {capabilityPicker}
+            </Form.Item>
+          ) : null}
+        </FormSection.Wide>
+      )}
+
+      <Form.Item
+        label="Name"
+        htmlFor="token-name"
+        required
+        {...problem("name")}
+      >
+        <Input
+          id="token-name"
+          value={draft.name}
+          onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+          placeholder="e.g. CI deploy pipeline"
+          maxLength={120}
+        />
+      </Form.Item>
+      <Form.Item label="Expires" htmlFor="token-expiry">
+        <DatePicker
+          id="token-expiry"
+          className="console-control-full"
+          format="YYYY-MM-DD"
+          placeholder={
+            selectedPreset?.default_days
+              ? `In ${selectedPreset.default_days} days`
+              : "Preset default"
+          }
+          value={draft.duration}
+          onChange={(value) => setDraft((d) => ({ ...d, duration: value }))}
+          disabledDate={(current) =>
+            current != null && current < dayjs().endOf("day")
+          }
+        />
+      </Form.Item>
+
+      <FormSection.Wide>
+        <Form.Item label="Projects" required {...problem("projects")}>
+          <Segmented
+            block
+            className="console-mb-sm"
+            value={draft.projectGrantMode}
+            onChange={(value) =>
+              setDraft((d) => ({
+                ...d,
+                projectGrantMode: value as ProjectGrantMode,
+              }))
+            }
+            options={[
+              { label: "Selected projects", value: "selected" },
+              { label: "All I administer", value: "all_admin_projects" },
+            ]}
+          />
+          {draft.projectGrantMode === "selected"
+            ? projectSelect
+            : allProjectsNote}
+        </Form.Item>
+      </FormSection.Wide>
+
+      {saasRelevant ? (
+        <FormSection.Wide>
+          <Form.Item
+            label="Tenants"
+            extra="A SaaS project is included. Choose which of its tenants this token may use."
+            {...problem("tenants")}
+          >
             <Segmented
               block
               className="console-mb-sm"
-              value={draft.projectGrantMode}
+              value={draft.tenantGrantMode}
               onChange={(value) =>
-                setDraft((d) => ({ ...d, projectGrantMode: value as ProjectGrantMode }))
+                setDraft((d) => ({
+                  ...d,
+                  tenantGrantMode: value as TenantGrantMode,
+                }))
               }
               options={[
-                { label: "Selected projects", value: "selected" },
-                { label: "All I administer", value: "all_admin_projects" },
+                { label: "None", value: "none" },
+                { label: "All", value: "all" },
+                { label: "Selected", value: "selected" },
               ]}
             />
-            {draft.projectGrantMode === "selected" ? projectSelect : allProjectsNote}
+            {draft.tenantGrantMode === "selected"
+              ? relevantProjectIds
+                  .filter(
+                    (id) => projectOptions.find((p) => p.id === id)?.isSaas,
+                  )
+                  .map((id) => (
+                    <div key={id} className="token-tenant-project-row">
+                      <span className="token-tenant-project-label">
+                        {projectNameLookup.get(id) ?? id}
+                      </span>
+                      <ProjectTenantSelect
+                        projectId={id}
+                        value={draft.tenantIdsByProject[id] ?? []}
+                        onChange={(value) =>
+                          setDraft((d) => ({
+                            ...d,
+                            tenantIdsByProject: {
+                              ...d.tenantIdsByProject,
+                              [id]: value,
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  ))
+              : null}
           </Form.Item>
         </FormSection.Wide>
+      ) : null}
+    </FormSection>
+  );
 
-        {saasRelevant ? (
-          <FormSection.Wide>
-            <Form.Item
-              label="Tenants"
-              extra="A SaaS project is included. Choose which of its tenants this token may use."
-              {...problem("tenants")}
-            >
-              <Segmented
-                block
-                className="console-mb-sm"
-                value={draft.tenantGrantMode}
-                onChange={(value) =>
-                  setDraft((d) => ({ ...d, tenantGrantMode: value as TenantGrantMode }))
-                }
-                options={[
-                  { label: "None", value: "none" },
-                  { label: "All", value: "all" },
-                  { label: "Selected", value: "selected" },
-                ]}
-              />
-              {draft.tenantGrantMode === "selected"
-                ? relevantProjectIds
-                    .filter((id) => projectOptions.find((p) => p.id === id)?.isSaas)
-                    .map((id) => (
-                      <div key={id} className="token-tenant-project-row">
-                        <span className="token-tenant-project-label">
-                          {projectNameLookup.get(id) ?? id}
-                        </span>
-                        <ProjectTenantSelect
-                          projectId={id}
-                          value={draft.tenantIdsByProject[id] ?? []}
-                          onChange={(value) =>
-                            setDraft((d) => ({
-                              ...d,
-                              tenantIdsByProject: { ...d.tenantIdsByProject, [id]: value },
-                            }))
-                          }
-                        />
-                      </div>
-                    ))
-                : null}
-            </Form.Item>
-          </FormSection.Wide>
-        ) : null}
-      </FormSection>
+  const noteField = (
+    <Form.Item label="Note" htmlFor="token-note">
+      <TextArea
+        id="token-note"
+        value={draft.description}
+        onChange={(e) =>
+          setDraft((d) => ({ ...d, description: e.target.value }))
+        }
+        placeholder="Where is this token used?"
+        autoSize={{ minRows: 2 }}
+        maxLength={500}
+      />
+    </Form.Item>
+  );
 
-      <FormSection advanced title="Note and permissions">
-        <FormSection.Wide>
-          <Form.Item label="Note" htmlFor="token-note">
-            <TextArea
-              id="token-note"
-              value={draft.description}
-              onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-              placeholder="Where is this token used?"
-              autoSize={{ minRows: 2 }}
-              maxLength={500}
-            />
-          </Form.Item>
-          <Form.Item label={`Permissions (${effectiveCapabilities.length})`}>
-            <div className="console-tag-stack">
-              {effectiveCapabilities.map((id) => (
-                <Tag key={id}>{capabilityLabel(id, resolvedCatalog)}</Tag>
-              ))}
-            </div>
-            {grantNote ? <Text className="console-help-text">{grantNote}</Text> : null}
-          </Form.Item>
-        </FormSection.Wide>
-      </FormSection>
+  const permissionTags = (
+    <div className="console-tag-stack">
+      {effectiveCapabilities.map((id) => (
+        <Tag key={id}>{capabilityLabel(id, resolvedCatalog)}</Tag>
+      ))}
+    </div>
+  );
 
+  const notices = (
+    <>
       {hasDanger ? (
         <Alert
           type="error"
@@ -547,39 +575,115 @@ export function CreateAccessTokenForm({
             <Form.Item className="console-mb-0" {...problem("danger")}>
               <Checkbox
                 checked={draft.acknowledgeDanger}
-                onChange={(e) => setDraft((d) => ({ ...d, acknowledgeDanger: e.target.checked }))}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    acknowledgeDanger: e.target.checked,
+                  }))
+                }
               >
-                I understand this token can delete data, publish schema, or make other changes that
-                cannot be undone.
+                I understand this token can delete data, publish schema, or make
+                other changes that cannot be undone.
               </Checkbox>
             </Form.Item>
           }
         />
       ) : null}
-
       {showErrors && !canSubmit ? (
         <div role="alert" className="token-form-summary">
           Check the fields marked in red.
         </div>
       ) : null}
-    </Form>
+    </>
   );
 
   if (frame) {
-    return frame({ fields, submit: () => void handleSubmit(), dirty: draft !== startDraft });
+    const fields = (
+      <Form layout="vertical" component="div">
+        {mainFields}
+        <FormSection advanced title="Note and permissions">
+          <FormSection.Wide>
+            {noteField}
+            <Form.Item label={`Permissions (${effectiveCapabilities.length})`}>
+              {permissionTags}
+              {grantNote ? (
+                <Text className="console-help-text">{grantNote}</Text>
+              ) : null}
+            </Form.Item>
+          </FormSection.Wide>
+        </FormSection>
+        {notices}
+      </Form>
+    );
+    return frame({
+      fields,
+      submit: () => void handleSubmit(),
+      dirty: draft !== startDraft,
+    });
   }
+
+  const projectCount = relevantProjectIds.length;
+  const summary = [
+    {
+      label: "Projects",
+      value:
+        draft.projectGrantMode === "all_admin_projects"
+          ? `All you administer (${projectCount})`
+          : projectCount === 0
+            ? "None chosen yet"
+            : projectCount === 1
+              ? (projectNameLookup.get(relevantProjectIds[0]) ??
+                relevantProjectIds[0])
+              : `${projectCount} projects`,
+    },
+    {
+      label: "Expires",
+      value: draft.duration
+        ? draft.duration.format("YYYY-MM-DD")
+        : selectedPreset?.default_days
+          ? `In ${selectedPreset.default_days} days`
+          : "Template default",
+    },
+    { label: "Permissions", value: String(effectiveCapabilities.length) },
+  ];
 
   return (
     <ConsoleCard title={cardLabel}>
-      {fields}
-      <Button
-        type="primary"
-        className="console-mt-md"
-        loading={isSubmitting}
-        onClick={handleSubmit}
-      >
-        {submitLabel}
-      </Button>
+      <Form layout="vertical" component="div" className="token-page">
+        <div className="token-page__columns">
+          <div className="token-page__main">
+            {intro}
+            {mainFields}
+            {noteField}
+          </div>
+          <aside className="token-page__side" aria-label="What this gives">
+            <h3 className="token-page__heading">What this gives</h3>
+            <dl className="token-page__facts">
+              {summary.map((row) => (
+                <div key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {grantNote ? (
+              <Text className="console-help-text">{grantNote}</Text>
+            ) : null}
+            {notices}
+            <Button
+              type="primary"
+              block
+              loading={isSubmitting}
+              onClick={handleSubmit}
+            >
+              {submitLabel}
+            </Button>
+            {effectiveCapabilities.length > 0 ? (
+              <div className="token-page__permissions">{permissionTags}</div>
+            ) : null}
+          </aside>
+        </div>
+      </Form>
     </ConsoleCard>
   );
 }

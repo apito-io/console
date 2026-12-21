@@ -1,0 +1,111 @@
+.token-templates {
+  container-type: inline-size;
+}
+
+.token-templates__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* Full rows only: three cards in one row, four in two rows or one. */
+@container (min-width: 368px) {
+  .token-templates__grid--many {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+
+  .token-templates__grid--2,
+  .token-templates__grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 440px) {
+  .token-templates__grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 760px) {
+  .token-templates__grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.token-template {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md, 8px);
+  background: var(--console-surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.token-template:hover {
+  border-color: var(--console-text-muted);
+}
+
+.token-template:has(input:checked) {
+  border-color: var(--console-primary);
+  box-shadow: inset 0 0 0 1px var(--console-primary);
+  background: var(--console-surface-muted);
+}
+
+.token-template:has(input:focus-visible) {
+  outline: 2px solid var(--console-primary);
+  outline-offset: 2px;
+}
+
+/* The whole card is the control; the radio itself stays for the keyboard. */
+.token-template input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.token-template__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--console-text);
+}
+
+.token-template__title .ant-tag {
+  margin: 0;
+}
+
+.token-template__help,
+.token-template__facts {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--console-text-secondary);
+}
+
+.token-template__facts {
+  margin-top: auto;
+}
+
+/* A long list in one column: only the chosen card opens up. */
+@container (max-width: 367px) {
+  .token-templates__grid--many
+    .token-template:not(:has(input:checked))
+    .token-template__help,
+  .token-templates__grid--many
+    .token-template:not(:has(input:checked))
+    .token-template__facts {
+    display: none;
+  }
+}

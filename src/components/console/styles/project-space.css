@@ -485,21 +485,6 @@
   margin-bottom: 8px;
 }
 
-.token-preset-option {
-  padding: 4px 0;
-  white-space: normal;
-}
-
-.token-preset-option .ant-tag {
-  margin-inline-start: 8px;
-}
-
-.token-preset-option__help {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--console-text-secondary);
-}
-
 .token-form-summary {
   margin-top: 12px;
   color: var(--ant-color-error, #dc2626);
