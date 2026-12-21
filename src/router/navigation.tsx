@@ -5,6 +5,7 @@ import {
   useLocation as useTanStackLocation,
   useNavigate as useTanStackNavigate,
   useParams as useTanStackParams,
+  type AnyRouter,
 } from "@tanstack/react-router";
 
 type NavigateOptions = {
@@ -42,7 +43,7 @@ export const useNavigate = () => {
 };
 
 export const useParams = <TParams extends Record<string, string> = Record<string, string>>() =>
-  useTanStackParams({ strict: false }) as TParams;
+  useTanStackParams<AnyRouter, undefined, false>({ strict: false }) as TParams;
 
 export const Navigate: React.FC<NavigateProps> = ({ to, replace, state }) => {
   const navigate = useTanStackNavigate();
