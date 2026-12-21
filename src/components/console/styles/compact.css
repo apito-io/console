@@ -1,0 +1,359 @@
+/* Keep the shared login panel readable before the compact shell breakpoint. */
+@media (max-width: 960px) {
+  .login-layout-illustration {
+    display: none;
+  }
+
+  .login-layout-inner {
+    flex-direction: column;
+  }
+
+  .login-layout-main {
+    flex: none;
+    width: 100%;
+    min-height: 100vh;
+    justify-content: flex-start;
+    padding: max(env(safe-area-inset-top, 0px), 24px) 16px
+      max(env(safe-area-inset-bottom, 0px), 24px);
+  }
+}
+
+/* Compact shell (<768px): overlay nav, full-width main, usable auth */
+@media (max-width: 767px) {
+  .console-shell--compact > .console-sidebar {
+    display: none;
+  }
+
+  .console-main {
+    margin-left: 0;
+    min-width: 0;
+  }
+
+  .console-topbar {
+    height: auto;
+    min-height: var(--console-header-height);
+    padding: env(safe-area-inset-top, 0) 12px 0;
+    gap: 8px;
+  }
+
+  .console-topbar-leading {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .console-breadcrumb {
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* Phones have room for the current page only; the menu covers the rest. */
+  .console-breadcrumb > :not(:last-child) {
+    display: none;
+  }
+
+  .console-breadcrumb-segment {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .console-topbar-action,
+  .console-topbar-divider,
+  .console-topbar-tour {
+    display: none;
+  }
+
+  .console-page-header,
+  .console-page-header--actions-only {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .console-page-header {
+    flex-wrap: wrap;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .console-page-body {
+    padding: var(--apito-space-md);
+  }
+
+  .console-content {
+    min-width: 0;
+  }
+
+  .login-layout-illustration {
+    display: none;
+  }
+
+  .login-layout-inner {
+    flex-direction: column;
+  }
+
+  .login-layout-main {
+    flex: none;
+    width: 100%;
+    min-height: 100vh;
+    justify-content: flex-start;
+    padding: max(env(safe-area-inset-top, 0px), 24px) 16px
+      max(env(safe-area-inset-bottom, 0px), 24px);
+  }
+
+  .login-form-shell {
+    max-width: 100%;
+    padding: var(--apito-space-lg) 0;
+  }
+
+  .login-recover-modal {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+.marketplace-toolbar {
+  margin-bottom: 16px;
+}
+
+.marketplace-toolbar__search {
+  width: 260px;
+}
+
+.marketplace-toolbar__select {
+  width: 180px;
+}
+
+.marketplace-toolbar__select--narrow {
+  width: 160px;
+}
+
+.marketplace-plugin-card.ant-card {
+  height: 100%;
+}
+
+.marketplace-plugin-card .ant-card-body {
+  height: 100%;
+  padding: 16px;
+}
+
+.marketplace-plugin-card--installed {
+  border-color: var(--apito-color-success);
+}
+
+.marketplace-plugin-card--stub {
+  opacity: 0.92;
+}
+
+.marketplace-plugin-card__layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  cursor: pointer;
+}
+
+.marketplace-plugin-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.marketplace-plugin-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--console-radius-md);
+  background: var(--console-surface-muted);
+  color: var(--console-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.marketplace-plugin-card__icon--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.plugin-glyph__img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.marketplace-plugin-card__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.marketplace-plugin-card__name {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--console-text);
+}
+
+.marketplace-plugin-card__name:hover,
+.marketplace-plugin-card__name:focus-visible {
+  text-decoration: underline;
+}
+
+.marketplace-plugin-card__name:focus-visible {
+  outline: 2px solid var(--console-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.marketplace-plugin-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--console-text-muted);
+}
+
+.marketplace-plugin-card__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--console-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.marketplace-plugin-card__warn {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--apito-color-warning);
+}
+
+.marketplace-plugin-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.marketplace-plugin-card__chip.ant-tag {
+  margin: 0;
+}
+
+.marketplace-plugin-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.marketplace-plugin-card__install.ant-btn-primary {
+  min-width: 96px;
+  font-weight: 600;
+}
+
+.marketplace-plugin-card__hint {
+  font-size: 12px;
+  color: var(--console-text-muted);
+}
+
+.marketplace-drawer__desc {
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.marketplace-details-drawer.ant-drawer .ant-drawer-content-wrapper {
+  max-width: min(800px, 100vw);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketplace-plugin-card.ant-card {
+    transition: none;
+  }
+}
+
+/* Desktop login: wider diagram, no page or column scroll. */
+@media (min-width: 961px) {
+  html:has(.login-layout),
+  body:has(.login-layout) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .login-layout {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .login-layout-main {
+    flex: 0 0 400px;
+    width: 400px;
+    max-width: 400px;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .login-layout-illustration {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    padding: 20px 28px;
+  }
+
+  .login-layout .login-form-shell {
+    padding: 4px 16px 8px;
+  }
+
+  .login-layout .login-form-header {
+    margin-bottom: 8px;
+  }
+
+  .login-layout .login-logo {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
+  }
+
+  .login-layout .login-title.ant-typography {
+    font-size: 28px;
+  }
+
+  .login-layout .ant-form-item,
+  .login-layout .login-forgot-row,
+  .login-layout .login-submit-item {
+    margin-bottom: 8px;
+  }
+
+  .login-layout .login-social-divider {
+    margin: 8px 0;
+  }
+
+  .login-layout .login-footer {
+    margin-top: 8px;
+  }
+
+  .login-layout .login-footer-legal {
+    margin-top: 4px;
+  }
+}

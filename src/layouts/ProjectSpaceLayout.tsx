@@ -3,14 +3,14 @@ import ProjectSpaceSidebar from "../components/project/ProjectSpaceSidebar";
 import ProjectSpaceTopBar from "../components/project/ProjectSpaceTopBar";
 import ConsolePageHeader from "../components/console/ConsolePageHeader";
 import ConsolePageBody from "../components/console/ConsolePageBody";
-import MobileMenuButton from "../components/mobile/MobileMenuButton";
-import MobileNavDrawer from "../components/mobile/MobileNavDrawer";
-import { useMobileShellNav } from "../components/mobile/useMobileShellNav";
+import ConsoleShellFrame from "../components/console/ConsoleShellFrame";
 import type { NavigationConfig } from "../constants/navigation";
-import type {
-  ProjectExtensionNavItem,
-  ProjectNavItem,
+import {
+  getProjectPageConfig,
+  type ProjectExtensionNavItem,
+  type ProjectNavItem,
 } from "../constants/projectNavigation";
+import { useLocation } from "../router/navigation";
 import {
   ProjectSpaceMetaProvider,
   useProjectSpaceMetaContext,
@@ -18,13 +18,11 @@ import {
 import { useProjectExtensionNavItems } from "../lib/projectExtensionNav";
 import { useAuth } from "../contexts/AuthContext";
 import { posthogClient } from "../lib/consoleAnalytics";
-import "../components/console/ConsoleShell.css";
 
 export interface ProjectSpaceLayoutProps {
   navigationOverride?: NavigationConfig;
+  /** The host app's own items. Each one names its sidebar group. */
   extraNavItems?: ProjectNavItem[];
-  databaseNavItems?: ProjectNavItem[];
-  adminNavItems?: ProjectNavItem[];
   extensionNavItems?: ProjectExtensionNavItem[];
   topBarTrailing?: React.ReactNode;
   children: React.ReactNode;
@@ -33,8 +31,6 @@ export interface ProjectSpaceLayoutProps {
 const ProjectSpaceChrome: React.FC<ProjectSpaceLayoutProps> = ({
   navigationOverride,
   extraNavItems,
-  databaseNavItems,
-  adminNavItems,
   extensionNavItems,
   topBarTrailing,
   children,
@@ -60,61 +56,43 @@ const ProjectSpaceChrome: React.FC<ProjectSpaceLayoutProps> = ({
     }
   }, [projectId]);
 
-  const showPageHeader = Boolean(
-    meta.title || meta.description || meta.actions,
-  );
-  const { compact, navOpen, setNavOpen } = useMobileShellNav();
-
-  const sidebar = (
-    <ProjectSpaceSidebar
-      extraNavItems={extraNavItems}
-      databaseNavItems={databaseNavItems}
-      adminNavItems={adminNavItems}
-      extensionNavItems={mergedExtensions}
-    />
-  );
+  const { pathname } = useLocation();
+  const page = getProjectPageConfig(pathname, navigationOverride);
+  const title = meta.title ?? page?.title;
+  // A page that names itself also describes itself.
+  const description =
+    meta.description ?? (meta.title ? undefined : page?.subtitle);
+  const showPageHeader =
+    !meta.hideHeader && Boolean(title || description || meta.actions);
 
   return (
-    <div
-      className={
-        compact ? "console-shell console-shell--compact" : "console-shell"
+    <ConsoleShellFrame
+      sidebar={
+        <ProjectSpaceSidebar
+          extraNavItems={extraNavItems}
+          extensionNavItems={mergedExtensions}
+        />
       }
-    >
-      {compact ? (
-        <MobileNavDrawer open={navOpen} onClose={() => setNavOpen(false)}>
-          {sidebar}
-        </MobileNavDrawer>
-      ) : (
-        sidebar
-      )}
-
-      <div className="console-main">
+      renderTopBar={(navButton) => (
         <ProjectSpaceTopBar
           navigationOverride={navigationOverride}
-          leading={
-            compact ? (
-              <MobileMenuButton onClick={() => setNavOpen(true)} />
-            ) : undefined
-          }
+          leading={navButton}
           trailing={topBarTrailing}
         />
+      )}
+    >
+      {showPageHeader ? (
+        <ConsolePageHeader
+          title={title}
+          description={description}
+          actions={meta.actions}
+        />
+      ) : null}
 
-        {showPageHeader ? (
-          <ConsolePageHeader
-            title={meta.title}
-            description={meta.description}
-            actions={meta.actions}
-          />
-        ) : null}
-
-        <ConsolePageBody
-          variant="project-space"
-          fullWidth={meta.fullWidth}
-        >
-          {children}
-        </ConsolePageBody>
-      </div>
-    </div>
+      <ConsolePageBody variant="project-space" fullWidth={meta.fullWidth}>
+        {children}
+      </ConsolePageBody>
+    </ConsoleShellFrame>
   );
 };
 

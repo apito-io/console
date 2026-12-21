@@ -14,6 +14,7 @@ import {
 import type { MenuProps } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import React, { useMemo, useState } from "react";
+import { CLI_DOCS_URL } from "../../constants/links";
 import { useNavigate } from "../../router/navigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
@@ -126,7 +127,7 @@ const ProjectsPage: React.FC<{
         )}
         <Button
           icon={<Download size={16} strokeWidth={1.75} />}
-          href="https://apito.io/docs/sdk/cli/"
+          href={CLI_DOCS_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="mono-icon-btn"

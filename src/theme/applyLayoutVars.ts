@@ -28,11 +28,14 @@ export function applyLayoutVars(): void {
 
   setVar(root, "--apito-color-primary", palette.primary);
   setVar(root, "--apito-color-bg-layout", palette.bgLayout);
+  setVar(root, "--apito-color-bg-sidebar", palette.bgSidebar);
   setVar(root, "--apito-color-bg-container", palette.surface);
   setVar(root, "--apito-color-fill-tertiary", palette.surfaceMuted);
   setVar(root, "--apito-color-border-secondary", palette.border);
   setVar(root, "--apito-color-border", palette.borderMuted);
   setVar(root, "--apito-color-text", palette.text);
+  setVar(root, "--apito-color-text-heading", palette.textHeading);
+  setVar(root, "--apito-color-fill-active", palette.fillActive);
   setVar(root, "--apito-color-text-secondary", palette.textSecondary);
   setVar(root, "--apito-color-text-light-solid", semantic.textLightSolid);
   setVar(root, "--apito-color-info", palette.info);

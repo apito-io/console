@@ -3,7 +3,7 @@ import { theme } from "antd";
 import { apitoTokens } from "./tokens";
 
 /** Shared layout surfaces — keep ConsoleLayout in sync via this constant. */
-export const apitoSidebarBg = apitoTokens.palette.bgLayout;
+export const apitoSidebarBg = apitoTokens.palette.bgSidebar;
 
 // Centralized monotone theme for open-core + pro (single ConfigProvider source).
 export const apitoTheme: ThemeConfig = {
@@ -184,8 +184,8 @@ export const apitoTheme: ThemeConfig = {
       itemColor: apitoTokens.palette.text,
       itemHoverBg: apitoTokens.palette.surfaceMuted,
       itemHoverColor: apitoTokens.palette.text,
-      itemSelectedBg: apitoTokens.palette.primary,
-      itemSelectedColor: apitoTokens.palette.surface,
+      itemSelectedBg: apitoTokens.palette.surface,
+      itemSelectedColor: apitoTokens.palette.text,
       itemActiveBg: apitoTokens.palette.surfaceMuted,
     },
     Breadcrumb: {

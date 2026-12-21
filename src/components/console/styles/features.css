@@ -1,0 +1,1176 @@
+/* API explorer (legacy class names — keep in sync with .api-page-* below) */
+.api-page-shell {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Plugin card */
+.plugin-card.ant-card {
+  height: 100%;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.plugin-card .ant-card-body {
+  padding: 20px;
+}
+
+.plugin-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--apito-space-sm);
+}
+
+.plugin-card-avatar.ant-avatar {
+  flex-shrink: 0;
+  background: var(--console-surface-muted);
+}
+
+.plugin-card-avatar--default.ant-avatar {
+  background: var(--console-primary);
+  color: var(--console-surface);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.plugin-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--apito-space-xs);
+  margin-bottom: 4px;
+}
+
+.plugin-card-title.ant-typography {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.plugin-card-version {
+  font-size: 13px;
+  display: block;
+  line-height: 1.4;
+}
+
+.plugin-card-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--console-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plugin-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.plugin-card-tag.ant-tag {
+  margin: 0;
+}
+
+/* Database picker */
+.db-picker-icon {
+  font-size: 22px;
+}
+
+.db-picker-icon--lg {
+  font-size: 24px;
+}
+
+.db-brand-svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.db-picker-card {
+  cursor: pointer;
+  border: 1px solid var(--console-border-muted);
+  background: var(--console-surface);
+}
+
+.db-picker-card--selected {
+  border: 2px solid var(--console-primary);
+  background: var(--console-surface-muted);
+}
+
+.db-picker-card-body {
+  text-align: center;
+}
+
+.db-picker-card-icon {
+  font-size: 22px;
+  margin-bottom: var(--apito-space-xs);
+}
+
+.db-picker-card-label {
+  font-weight: 500;
+}
+
+.db-config-header {
+  display: flex;
+  align-items: center;
+  gap: var(--apito-space-sm);
+  margin-top: var(--apito-space-xs);
+}
+
+.db-config-header-title {
+  font-weight: 600;
+  color: var(--console-text);
+}
+
+.db-config-divider {
+  flex: 1;
+  height: 1px;
+  background: var(--console-border);
+}
+
+.db-test-btn--success {
+  border-color: var(--apito-color-success);
+  color: var(--apito-color-success);
+}
+
+.db-test-btn--error {
+  border-color: var(--apito-color-error);
+  color: var(--apito-color-error);
+}
+
+/* Tier / dedicated DB */
+
+/* SaaS tenant strategy */
+.saas-strategy-card.console-surface-card .ant-card-head-title {
+  padding-top: 20px;
+}
+
+.saas-strategy-subtitle {
+  font-size: 13px;
+  padding-bottom: 20px;
+  color: var(--console-text-muted);
+}
+
+.saas-radio-group {
+  width: 100%;
+}
+
+.saas-radio-option.ant-radio-wrapper {
+  width: 100%;
+  margin: 0;
+  align-items: flex-start;
+  height: 100%;
+}
+
+.saas-option {
+  border-radius: var(--console-radius-md);
+  border: 1px solid var(--console-border-muted);
+  background: var(--console-surface);
+  padding: 14px 12px;
+  height: 100%;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.saas-option--selected-shared {
+  border: 2px solid var(--console-primary);
+  background: var(--apito-color-info-bg);
+}
+
+.saas-option--selected-silo {
+  border: 2px solid var(--apito-color-success);
+  background: var(--apito-color-success-bg);
+}
+
+.saas-option-title {
+  font-size: 15px;
+  color: var(--console-text);
+}
+
+.saas-option-diagram {
+  margin-top: var(--apito-space-xs);
+}
+
+.saas-option-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--console-text-muted);
+  display: block;
+  margin-top: 10px;
+}
+
+.saas-diagram-svg {
+  max-width: 100%;
+}
+
+/* Model page */
+.model-drop-indicator {
+  height: 6px;
+  background: var(--console-primary);
+  border-radius: 3px;
+  margin: 6px 4px;
+  opacity: 0.35;
+}
+
+.model-drag-overlay {
+  padding: var(--apito-space-xs) var(--apito-space-sm);
+  background: var(--console-surface);
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md);
+  font-size: 14px;
+}
+
+/* Relation form */
+.relation-header-card {
+  margin-bottom: var(--apito-space-md);
+}
+
+.relation-header-title.ant-typography {
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Spacing & layout utilities */
+.console-scroll-fill {
+  height: 100%;
+  overflow: auto;
+}
+
+.console-center-pad--lg {
+  padding: 40px;
+  text-align: center;
+}
+
+.console-pad-md {
+  padding: var(--apito-padding-md);
+}
+
+.console-mb-0 {
+  margin-bottom: 0;
+}
+
+.console-mb-xs {
+  margin-bottom: var(--apito-margin-xs);
+}
+
+.console-mb-sm {
+  margin-bottom: var(--apito-margin-sm);
+}
+
+.console-mb-md {
+  margin-bottom: var(--apito-margin-md);
+}
+
+.console-mb-lg {
+  margin-bottom: var(--apito-margin-lg);
+}
+
+.console-mb-xl {
+  margin-bottom: 32px;
+}
+
+.console-mt-xs {
+  margin-top: var(--apito-margin-xs);
+}
+
+.console-mt-sm {
+  margin-top: var(--apito-margin-sm);
+}
+
+.console-mt-md {
+  margin-top: var(--apito-margin-md);
+}
+
+.console-mt-lg {
+  margin-top: var(--apito-margin-lg);
+}
+
+.console-mt-xl {
+  margin-top: 40px;
+}
+
+.console-mx-inset {
+  margin: 20px;
+}
+
+.console-capitalize {
+  text-transform: capitalize;
+}
+
+.console-text-center {
+  text-align: center;
+}
+
+.console-w-full {
+  width: 100%;
+}
+
+.console-w-input-sm {
+  width: 200px;
+}
+
+.console-flex-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.console-flex-between-start {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.console-title-flush.ant-typography {
+  margin: 0;
+}
+
+.console-empty-title {
+  margin-bottom: var(--apito-margin-xs);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.console-empty-desc {
+  color: var(--console-text-secondary);
+  font-size: 14px;
+}
+
+.console-empty-state-card.ant-card {
+  text-align: center;
+  padding: 48px var(--apito-padding-lg);
+}
+
+.console-text-danger {
+  color: var(--apito-color-error);
+  font-size: 14px;
+  margin-bottom: var(--apito-margin-md);
+}
+
+.console-text-disabled.ant-input[disabled] {
+  color: var(--console-text-secondary);
+}
+
+.console-help-text {
+  font-size: 12px;
+  color: var(--console-text-secondary);
+  margin-top: 4px;
+}
+
+.console-form-footer {
+  margin-top: var(--apito-margin-lg);
+  text-align: right;
+}
+
+.console-font-italic {
+  font-style: italic;
+}
+
+.console-text-xs {
+  font-size: 12px;
+}
+
+.console-icon-muted {
+  color: var(--console-text-secondary);
+}
+
+/* Model builder */
+.model-drop-indicator {
+  height: 6px;
+  background: var(--console-primary);
+  border-radius: 3px;
+  margin: 6px 4px;
+  opacity: 0.35;
+}
+
+.model-drag-overlay {
+  padding: var(--apito-padding-xs) var(--apito-padding-sm);
+  background: var(--console-surface);
+  border: 1px solid var(--console-border);
+  border-radius: var(--console-radius-md);
+  box-shadow: var(--apito-box-shadow-secondary);
+  font-size: 14px;
+}
+
+.model-nested-add-btn.ant-btn-primary {
+  background: var(--apito-color-error);
+  border-color: var(--apito-color-error);
+  margin-top: var(--apito-margin-sm);
+  width: 100%;
+}
+
+/* Content editor forms */
+.content-form-layout {
+  min-height: 100%;
+  background: var(--console-surface);
+}
+
+.content-form-layout__main {
+  padding: var(--apito-padding-lg);
+}
+
+.content-form-layout__sider {
+  margin-left: 25px;
+  background: var(--console-surface);
+}
+
+.content-form-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+}
+
+.content-form-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+.content-form-meta .ant-descriptions-item-label {
+  font-weight: 700;
+}
+
+.content-form-meta-label {
+  display: flex;
+  align-items: center;
+}
+
+.content-form-meta-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: var(--apito-margin-xs);
+}
+
+.content-form-meta-dot--created {
+  background: var(--console-primary);
+}
+
+.content-form-meta-dot--edited {
+  background: var(--apito-color-warning);
+}
+
+/* API explorer */
+
+/* Login */
+.login-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--console-surface);
+  padding: 0;
+}
+
+/* Database picker (BYOD / cloud) */
+.db-picker-card {
+  cursor: pointer;
+}
+
+.db-picker-card--selected.ant-card {
+  border: 2px solid var(--console-primary);
+  background: var(--apito-color-info-bg);
+}
+
+.db-picker-card__body {
+  text-align: center;
+}
+
+.db-picker-card__icon {
+  font-size: 22px;
+  margin-bottom: var(--apito-margin-xs);
+}
+
+.db-picker-card__label {
+  font-weight: 500;
+}
+
+.db-config-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--apito-margin-xs);
+}
+
+.db-config-header__title {
+  font-weight: 600;
+  color: var(--console-text);
+}
+
+.db-config-header__divider {
+  flex: 1;
+  height: 1px;
+  background: var(--console-border);
+}
+
+.db-config-header__btn--success.ant-btn {
+  border-color: var(--apito-color-success);
+  color: var(--apito-color-success);
+}
+
+.db-config-header__btn--error.ant-btn {
+  border-color: var(--apito-color-error);
+  color: var(--apito-color-error);
+}
+
+/* Tier plan summary (free dedicated DB) */
+
+/* SaaS tenant data strategy */
+.saas-strategy-card.ant-card {
+  background: var(--console-surface);
+  border: 1px solid var(--console-border);
+  border-radius: var(--console-radius-md);
+}
+
+/* Plugin marketplace card */
+.plugin-card.ant-card {
+  height: 100%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.plugin-card .ant-card-body {
+  padding: 20px;
+}
+
+.plugin-card__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plugin-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.plugin-card__avatar {
+  flex-shrink: 0;
+}
+
+.plugin-card__avatar--fallback {
+  background: var(--console-primary);
+  color: var(--console-surface);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.plugin-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.plugin-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--apito-margin-xs);
+  margin-bottom: 4px;
+}
+
+.plugin-card__title.ant-typography {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.plugin-card__version {
+  font-size: 13px;
+  display: block;
+  line-height: 1.4;
+}
+
+.plugin-card__description {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--console-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plugin-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.plugin-card__tag {
+  margin: 0;
+}
+
+/* Relation manager */
+.relation-drawer {
+  z-index: 1000;
+}
+
+/* Spacing utilities */
+
+.console-mt-xs {
+  margin-top: var(--apito-space-xs);
+}
+
+.console-mt-sm {
+  margin-top: var(--apito-space-sm);
+}
+
+.console-mt-md {
+  margin-top: var(--apito-space-md);
+}
+
+.console-mt-lg {
+  margin-top: var(--apito-space-lg);
+}
+
+.console-mb-xs {
+  margin-bottom: var(--apito-space-xs);
+}
+
+.console-mb-sm {
+  margin-bottom: var(--apito-space-sm);
+}
+
+.console-mb-md {
+  margin-bottom: var(--apito-space-md);
+}
+
+.console-mb-lg {
+  margin-bottom: var(--apito-space-lg);
+}
+
+.console-mb-xl {
+  margin-bottom: var(--apito-space-xl);
+}
+
+.console-pad-md {
+  padding: var(--apito-space-md);
+}
+
+.console-text-center {
+  text-align: center;
+}
+
+.console-w-full {
+  width: 100%;
+}
+
+.console-loading-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.console-spin-block {
+  padding: var(--apito-space-lg);
+  text-align: center;
+}
+
+.console-empty-state-card.ant-card {
+  text-align: center;
+  padding: var(--apito-space-xl) var(--apito-space-lg);
+}
+
+.console-empty-title {
+  margin-bottom: var(--apito-space-xs);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--console-text);
+}
+
+.console-empty-desc {
+  color: var(--console-text-secondary);
+  font-size: 14px;
+}
+
+.console-text-danger {
+  color: var(--apito-color-error);
+  font-size: 14px;
+  margin-bottom: var(--apito-space-md);
+}
+
+.console-form-item-flush {
+  margin-bottom: 0;
+}
+
+.console-tag-stack {
+  margin-bottom: 4px;
+}
+
+/* API explorer */
+.api-page-shell {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Ant Design 5: content-holder. Ant Design 6: body-holder > body > content. */
+
+.api-embed-root {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+
+.api-embed-full {
+  height: 100%;
+  width: 100%;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.api-rest-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.api-rest-auth-hint {
+  flex: 0 0 auto;
+  margin: 8px 16px;
+  color: var(--console-text-muted, #666);
+}
+
+.api-rest-scalar {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.api-rest-scalar > *,
+.api-rest-scalar > * > * {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Scalar sizes itself to the viewport. Inside the console pane that hides
+   the tag menu and clips the document. Pin it to this pane and scroll inside. */
+.api-rest-scalar .scalar-api-reference.references-layout {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden;
+  --full-height: 100%;
+  --refs-sidebar-height: 100%;
+  grid-template-rows: var(--scalar-header-height, 0px) minmax(0, 1fr) auto !important;
+}
+
+.api-rest-scalar .t-doc__sidebar {
+  position: relative;
+  top: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: auto;
+}
+
+.api-rest-scalar .references-rendered {
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: auto;
+}
+
+/* Console Send uses the login cookie. Bearer stays in the copied snippet. */
+.api-rest-scalar .scalar-reference-intro-auth {
+  display: none !important;
+}
+
+.api-graphiql-embed {
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+/* Login */
+.login-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--console-surface);
+  padding: 0;
+}
+
+.login-form-header {
+  text-align: center;
+  margin-bottom: var(--apito-space-lg);
+}
+
+.login-logo {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 20px;
+}
+
+.login-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--console-text);
+  letter-spacing: -0.5px;
+}
+
+.login-subtitle {
+  display: block;
+  margin-top: var(--apito-space-xs);
+  color: var(--console-text-muted);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.login-alert-error {
+  margin-bottom: var(--apito-space-lg);
+}
+
+.login-label {
+  color: var(--console-text);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.login-input-lg.ant-input,
+.login-input-lg.ant-input-affix-wrapper,
+.login-input-lg.ant-input-password {
+  height: 44px;
+  font-size: 16px;
+}
+
+.login-forgot-row {
+  text-align: right;
+  margin-bottom: var(--apito-space-lg);
+}
+
+.login-submit-item {
+  margin-bottom: var(--apito-space-lg);
+}
+
+.login-submit-btn {
+  width: 100%;
+  height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.login-footer {
+  text-align: center;
+  margin-top: var(--apito-space-lg);
+}
+
+.login-footer-text {
+  color: var(--console-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.login-footer-link {
+  font-weight: 500;
+}
+
+.login-modal-title {
+  text-align: center;
+}
+
+.login-modal-title-text {
+  margin: 0;
+  color: var(--console-primary);
+}
+
+.login-modal-body {
+  padding: var(--apito-space-md) 0;
+}
+
+.login-modal-label {
+  color: var(--console-primary);
+  font-weight: 500;
+}
+
+.login-modal-input-lg.ant-input-affix-wrapper {
+  height: 48px;
+}
+
+.login-modal-prefix-icon {
+  color: var(--apito-color-error);
+}
+
+.login-modal-actions.ant-space {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.login-modal-btn {
+  height: 48px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.login-modal-btn-primary {
+  height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.login-icon-muted {
+  color: var(--console-text-muted);
+}
+
+/* Content editor */
+.content-form-layout.ant-layout {
+  min-height: 100%;
+  background: var(--console-surface);
+}
+
+.content-form-toolbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+/* Plugin card */
+.plugin-card.ant-card {
+  height: 100%;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plugin-card .ant-card-body {
+  padding: 20px;
+}
+
+.plugin-card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plugin-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.plugin-card-avatar {
+  flex-shrink: 0;
+  background: var(--console-surface-muted);
+}
+
+.plugin-card-avatar--fallback {
+  flex-shrink: 0;
+  background: var(--console-primary);
+  color: var(--apito-color-text-light-solid);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.plugin-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.plugin-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--apito-space-xs);
+  margin-bottom: 4px;
+}
+
+.plugin-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.plugin-card-version {
+  font-size: 13px;
+  display: block;
+  line-height: 1.4;
+}
+
+.plugin-card-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--console-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plugin-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.plugin-card-tag {
+  margin: 0;
+}
+
+/* Database picker (BYOD / cloud) */
+.db-provider-icon {
+  font-size: 20px;
+  color: var(--console-text-muted);
+}
+
+.db-provider-icon--lg {
+  font-size: 24px;
+}
+
+.db-provider-icon--block {
+  display: block;
+  margin: 0 auto;
+}
+
+.db-picker-card.ant-card {
+  cursor: pointer;
+  border: 1px solid var(--console-border-muted);
+  background: var(--console-surface);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.db-picker-card--selected.ant-card {
+  border: 2px solid var(--console-primary);
+  background: var(--console-surface-muted);
+}
+
+.db-picker-card-body {
+  text-align: center;
+}
+
+.db-picker-card-icon {
+  font-size: 22px;
+  margin-bottom: var(--apito-space-xs);
+}
+
+.db-picker-card-label {
+  font-weight: 500;
+}
+
+.db-config-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--apito-space-xs);
+}
+
+.db-config-header-label {
+  font-weight: 600;
+  color: var(--console-text);
+}
+
+.db-config-header-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--console-border);
+}
+
+.db-test-btn--success.ant-btn {
+  border-color: var(--apito-color-success);
+  color: var(--apito-color-success);
+}
+
+.db-test-btn--error.ant-btn {
+  border-color: var(--apito-color-error);
+  color: var(--apito-color-error);
+}
+
+.db-section {
+  margin-top: var(--apito-space-xs);
+}
+
+.db-section--md {
+  margin-top: var(--apito-space-md);
+}
+
+.db-section--lg {
+  margin-top: 20px;
+}
+
+.db-note {
+  color: var(--console-text-muted);
+  margin-bottom: 12px;
+}
+
+/* Tier plan (dedicated-db-free) */
+
+/* SaaS tenant data strategy */
+
+.saas-radio-group {
+  width: 100%;
+}
+
+.saas-radio-option.ant-radio-wrapper {
+  width: 100%;
+  margin: 0;
+  align-items: flex-start;
+  height: 100%;
+}
+
+.saas-option {
+  border-radius: var(--console-radius-md);
+  border: 1px solid var(--console-border-muted);
+  background: var(--console-surface);
+  padding: 14px 12px;
+  height: 100%;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.saas-option--selected-shared {
+  border: 2px solid var(--console-primary);
+  background: var(--console-surface-muted);
+}
+
+.saas-option--selected-silo {
+  border: 2px solid var(--apito-color-success);
+  background: var(--console-surface-muted);
+}
+
+.saas-option-title {
+  font-size: 15px;
+  color: var(--console-text);
+}
+
+.saas-option-diagram {
+  margin-top: var(--apito-space-xs);
+}
+
+.saas-option-desc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--console-text);
+  display: block;
+  margin-top: 10px;
+}

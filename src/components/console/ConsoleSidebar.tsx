@@ -390,8 +390,6 @@ const ConsoleSidebar: React.FC<ConsoleSidebarProps> = ({
             data-tour="add-model-button"
             block
             style={{
-              background: "#000",
-              borderColor: "#000",
               fontSize: 12,
               height: 32,
             }}

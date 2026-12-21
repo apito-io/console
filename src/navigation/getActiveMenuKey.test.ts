@@ -11,6 +11,10 @@ describe("getActiveMenuKey", () => {
   it("maps administrator plugins catalog", () => {
     expect(getActiveMenuKey("/administrator/plugins")).toBe("administrator-plugins");
   });
+  it("maps /cli without catching /clients", () => {
+    expect(getActiveMenuKey("/cli")).toBe("cli");
+    expect(getActiveMenuKey("/clients")).toBe("clients");
+  });
   it("maps support", () => {
     expect(getActiveMenuKey("/support")).toBe("support");
   });

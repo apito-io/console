@@ -1,23 +1,28 @@
 export const apitoTokens = {
   palette: {
-    primary: "#000000",
-    bgLayout: "#f9f9f9",
+    primary: "#0f172a",
+    /** Page background. */
+    bgLayout: "#ffffff",
+    /** Sidebar background: a shade off the page. */
+    bgSidebar: "#f8fafc",
     surface: "#ffffff",
-    surfaceMuted: "#f3f3f3",
-    border: "#e4e4e7",
-    borderMuted: "#cfc4c5",
-    text: "#1a1c1c",
-    textMuted: "#4c4546",
-    textSecondary: "#71717a",
-    textHeading: "#000000",
-    info: "#595959",
+    surfaceMuted: "#f1f5f9",
+    /** Open sidebar item. Must stay visible on bgSidebar. */
+    fillActive: "#e9eef5",
+    border: "#e2e8f0",
+    borderMuted: "#e2e8f0",
+    text: "#0f172a",
+    textMuted: "#475569",
+    textSecondary: "#64748b",
+    textHeading: "#020817",
+    info: "#475569",
     success: "#16a34a",
     warning: "#f59e0b",
     error: "#dc2626",
   },
   typography: {
     fontFamily:
-      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif",
+      "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif",
     fontSize: 14,
     headings: {
       h1: 28,
@@ -60,8 +65,8 @@ export const apitoTokens = {
     settingsMaxWidth: 1200,
   },
   semantic: {
-    link: "#000000",
-    infoBg: "#f3f3f3",
+    link: "#0f172a",
+    infoBg: "#f1f5f9",
     successBg: "#f0fdf4",
     errorBg: "#fef2f2",
     warningBg: "#fffbeb",

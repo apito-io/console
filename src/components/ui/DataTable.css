@@ -1,0 +1,84 @@
+.data-table__toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--console-border-muted);
+}
+
+.data-table__filters {
+  flex: 1;
+  min-width: 0;
+}
+
+.data-table__view.ant-checkbox-group {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.data-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.data-facts__row {
+  display: grid;
+  grid-template-columns: minmax(96px, 32%) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.data-facts dt {
+  color: var(--console-text-secondary);
+}
+
+.data-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.data-card {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.data-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.data-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.data-card__actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.data-table--cards .ant-table-tbody > tr > td {
+  padding: 14px 12px !important;
+  vertical-align: top;
+}
+
+/* Fingers need bigger targets than a mouse. */
+@media (max-width: 767px) {
+  .data-card__actions .ant-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

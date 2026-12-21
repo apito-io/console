@@ -9,9 +9,9 @@ import {
 } from "antd";
 import type { MenuProps } from "antd";
 import type { ProjectFile } from "../../types/projectFile";
+import { formatBytes } from "../../lib/format";
 import {
   displayFileName,
-  formatBytes,
   formatRelativeTime,
   isImageFile,
 } from "./storageUtils";

@@ -1,0 +1,55 @@
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-bar__search.ant-input-affix-wrapper {
+  width: 260px;
+}
+
+.filter-bar__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filter-chip.ant-btn {
+  border-style: dashed;
+}
+
+.filter-chip--on.ant-btn {
+  border-style: solid;
+}
+
+.filter-chip__value {
+  margin-left: 2px;
+  padding: 0 6px;
+  font-size: 12px;
+  background: var(--console-surface-muted);
+  border-radius: var(--console-radius-sm);
+}
+
+.filter-bar__more {
+  display: grid;
+  gap: 12px;
+}
+
+.filter-bar--compact .filter-bar__search.ant-input-affix-wrapper {
+  width: 100%;
+}
+
+/* On phones the chips stay on one line and scroll sideways inside their own row. */
+.filter-bar--compact .filter-bar__chips {
+  flex-wrap: nowrap;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.filter-bar--compact .ant-btn,
+.filter-bar--compact .ant-input-affix-wrapper {
+  min-height: 40px;
+  flex-shrink: 0;
+}

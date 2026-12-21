@@ -1,0 +1,26 @@
+.form-drawer__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.form-drawer__description {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--console-text-secondary);
+}
+
+.form-drawer__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.form-drawer--compact .form-drawer__footer {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.form-drawer--compact .form-drawer__footer .ant-btn {
+  flex: 1;
+  min-height: 40px;
+}

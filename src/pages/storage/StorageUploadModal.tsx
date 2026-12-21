@@ -10,7 +10,8 @@ import {
 } from "antd";
 import type { UploadFile } from "antd";
 import { useUploadProjectFileMutation } from "../../hooks/useProjectFiles";
-import { formatBytes, UPLOAD_FILE_TYPE_OPTIONS } from "./storageUtils";
+import { formatBytes } from "../../lib/format";
+import { UPLOAD_FILE_TYPE_OPTIONS } from "./storageUtils";
 import { Inbox } from "lucide-react";
 import "../../components/console/ConsoleShell.css";
 

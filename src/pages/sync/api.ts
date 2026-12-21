@@ -47,5 +47,7 @@ export async function fetchAccessTokenCatalog(): Promise<AccessTokenCatalog> {
 
 export async function fetchAdministrableProjects(): Promise<AdministrableProjectsResponse> {
   const response = await httpService.get(ACCESS_TOKENS_ADMINISTRABLE_PROJECTS);
-  return response.data as AdministrableProjectsResponse;
+  const data = response.data as AdministrableProjectsResponse;
+  // The engine sends null, not [], when the user administers no projects.
+  return { ...data, projects: data?.projects ?? [] };
 }

@@ -13,6 +13,8 @@ export interface ProjectSpaceMeta {
   description?: ReactNode;
   actions?: ReactNode;
   fullWidth?: boolean;
+  /** For tools that need the whole height, such as a query editor. */
+  hideHeader?: boolean;
 }
 
 interface ProjectSpaceMetaContextValue {
@@ -58,5 +60,5 @@ export function useProjectSpaceMeta(meta: ProjectSpaceMeta): void {
   useEffect(() => {
     setMeta(meta);
     return () => setMeta({});
-  }, [setMeta, meta.title, meta.description, meta.actions, meta.fullWidth]);
+  }, [setMeta, meta.title, meta.description, meta.actions, meta.fullWidth, meta.hideHeader]);
 }

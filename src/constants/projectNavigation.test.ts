@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isProjectNavChildActive } from "./projectNavigation";
+import { User } from "lucide-react";
+import {
+  buildProjectNavGroups,
+  getProjectPageConfig,
+  isProjectNavActive,
+  isProjectNavChildActive,
+  type ProjectNavItem,
+} from "./projectNavigation";
 
 describe("isProjectNavChildActive", () => {
   const overview = { key: "o", label: "Overview", path: "/administrator/backups", exact: true };
@@ -15,5 +22,70 @@ describe("isProjectNavChildActive", () => {
     expect(isProjectNavChildActive(targets, "/administrator/backups/targets")).toBe(true);
     expect(isProjectNavChildActive(targets, "/administrator/backups/targets/abc")).toBe(true);
     expect(isProjectNavChildActive(targets, "/administrator/backups/targetsx")).toBe(false);
+  });
+});
+
+describe("isProjectNavActive", () => {
+  const nav = (key: string, path: string): ProjectNavItem => ({ key, label: key, path, icon: User });
+
+  it("covers the page and its sub-pages only", () => {
+    const system = nav("system-monitor", "/administrator/system");
+    expect(isProjectNavActive(system, "/administrator/system")).toBe(true);
+    expect(isProjectNavActive(system, "/administrator/system-db")).toBe(false);
+    expect(isProjectNavActive(nav("projects", "/projects"), "/projects/new")).toBe(true);
+  });
+
+  it("does not light up Projects on an unknown page", () => {
+    expect(isProjectNavActive(nav("projects", "/projects"), "/somewhere")).toBe(false);
+  });
+
+  it("still matches older URLs", () => {
+    expect(isProjectNavActive(nav("access-token", "/access-token"), "/sync")).toBe(true);
+  });
+});
+
+describe("buildProjectNavGroups", () => {
+  const item = (key: string, group?: ProjectNavItem["group"]): ProjectNavItem => ({
+    key,
+    label: key,
+    path: `/${key}`,
+    icon: User,
+    group,
+  });
+  const shape = (extra?: ProjectNavItem[]) =>
+    buildProjectNavGroups(extra).map((g) => [g.key, g.items.map((i) => i.key)]);
+
+  it("shows only the groups that have items", () => {
+    expect(shape()).toEqual([
+      ["main", ["projects"]],
+      ["developers", ["access-token", "mcp", "cli"]],
+    ]);
+  });
+
+  it("places host items in the fixed group order", () => {
+    expect(shape([item("logs", "platform"), item("plans", "billing"), item("teams", "people"), item("home")])).toEqual([
+      ["main", ["projects", "home"]],
+      ["people", ["teams"]],
+      ["developers", ["access-token", "mcp", "cli"]],
+      ["billing", ["plans"]],
+      ["platform", ["logs"]],
+    ]);
+  });
+
+  it("keeps one item per key", () => {
+    expect(shape([item("mcp", "build")])).toEqual(shape());
+  });
+});
+
+describe("getProjectPageConfig", () => {
+  it("names known pages and leaves unknown ones alone", () => {
+    expect(getProjectPageConfig("/projects")?.title).toBeTruthy();
+    expect(getProjectPageConfig("/projects/new")?.title).not.toBe(
+      getProjectPageConfig("/projects")?.title,
+    );
+    expect(getProjectPageConfig("/plugin/some-plugin")).toBeUndefined();
+  });
+  it("prefers the host app's title", () => {
+    expect(getProjectPageConfig("/plans", { title: "Plans" })?.title).toBe("Plans");
   });
 });

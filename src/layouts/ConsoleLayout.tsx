@@ -9,9 +9,7 @@ import { useModelDocumentCountsQuery } from "../hooks/useModelDocumentCounts";
 import ConsoleTopBar from "../components/console/ConsoleTopBar";
 import ConsoleSidebar from "../components/console/ConsoleSidebar";
 import ConsoleMainOutlet from "../components/console/ConsoleMainOutlet";
-import MobileMenuButton from "../components/mobile/MobileMenuButton";
-import MobileNavDrawer from "../components/mobile/MobileNavDrawer";
-import { useMobileShellNav } from "../components/mobile/useMobileShellNav";
+import ConsoleShellFrame from "../components/console/ConsoleShellFrame";
 import { ContentContext, ContentReducer } from "../contexts/ContentContext";
 import { ConsoleRouteProvider } from "../contexts/ConsoleRouteContext";
 import { useConsoleExtensions } from "../contexts/ConsoleExtensionsContext";
@@ -229,8 +227,6 @@ const ConsoleLayout: React.FC = () => {
     await onSchemaMutationCompleted?.();
   };
 
-  const { compact, navOpen, setNavOpen } = useMobileShellNav();
-
   const sidebar = (
     <ConsoleSidebar
       contentModels={contentModels}
@@ -260,55 +256,42 @@ const ConsoleLayout: React.FC = () => {
           dispatch: contentDispatch,
         }}
       >
-        <div
-          className={
-            compact ? "console-shell console-shell--compact" : "console-shell"
-          }
-        >
-          {compact ? (
-            <MobileNavDrawer open={navOpen} onClose={() => setNavOpen(false)}>
-              {sidebar}
-            </MobileNavDrawer>
-          ) : (
-            sidebar
-          )}
-
-          <div className="console-main">
+        <ConsoleShellFrame
+          sidebar={sidebar}
+          renderTopBar={(navButton) => (
             <ConsoleTopBar
               selectedModel={selectedModel}
-              leading={
-                compact ? (
-                  <MobileMenuButton onClick={() => setNavOpen(true)} />
-                ) : undefined
-              }
+              leading={navButton}
               trailing={topBarTrailing}
             />
-            {consoleTopBarExtra}
-
-            <div className="console-route-outlet">
-              <Content className="console-content">
-                <ConsoleRouteProvider
-                  selectedModel={selectedModel}
-                  models={models}
-                  contentState={contentState}
-                >
-                  <ConsoleMainOutlet />
-                </ConsoleRouteProvider>
-              </Content>
-            </div>
+          )}
+          overlays={
+            <>
+              <CreateModelModal
+                visible={isCreateModelModalVisible}
+                onCancel={() => setIsCreateModelModalVisible(false)}
+                onSuccess={async () => {
+                  setIsCreateModelModalVisible(false);
+                  await handleModelUpdated();
+                }}
+              />
+              <Tour />
+            </>
+          }
+        >
+          {consoleTopBarExtra}
+          <div className="console-route-outlet">
+            <Content className="console-content">
+              <ConsoleRouteProvider
+                selectedModel={selectedModel}
+                models={models}
+                contentState={contentState}
+              >
+                <ConsoleMainOutlet />
+              </ConsoleRouteProvider>
+            </Content>
           </div>
-
-          <CreateModelModal
-            visible={isCreateModelModalVisible}
-            onCancel={() => setIsCreateModelModalVisible(false)}
-            onSuccess={async () => {
-              setIsCreateModelModalVisible(false);
-              await handleModelUpdated();
-            }}
-          />
-
-          <Tour />
-        </div>
+        </ConsoleShellFrame>
       </ContentContext.Provider>
     </TourProvider>
   );

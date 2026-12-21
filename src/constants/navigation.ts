@@ -11,15 +11,15 @@ export const NAVIGATION_HEADERS: Record<string, NavigationConfig> = {
         subtitle: "Manage your projects and their settings"
     },
     "active-projects": {
-        title: "Active Projects",
-        subtitle: "Manage your active projects and their settings"
+        title: "Projects",
+        subtitle: "Open a project or create a new one"
     },
     "new-project": {
         title: "New Project",
         subtitle: "Create a new project"
     },
     "accounts": {
-        title: "Account Settings",
+        title: "Account",
         subtitle: "Manage your profile and security settings"
     },
     "teams": {
@@ -37,6 +37,10 @@ export const NAVIGATION_HEADERS: Record<string, NavigationConfig> = {
     "access-token": {
         title: "Access Tokens",
         subtitle: "Create scoped, revocable tokens for CLI, SDK, and MCP integrations"
+    },
+    "cli": {
+        title: "CLI",
+        subtitle: "Sign in to the command line tool and sync projects",
     },
     "mcp": {
         title: "MCP",

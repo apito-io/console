@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ConfigProvider, message } from "antd";
+import { App as AntApp, ConfigProvider, message } from "antd";
 import { CookiesProvider } from "react-cookie";
 import { queryClient } from "./lib/queryClient";
 import CoreRouter from "./router/CoreRouter";
@@ -22,7 +22,9 @@ function App() {
     <CookiesProvider>
       <ConfigProvider theme={{ ...apitoTheme, cssVar: { key: "apito" } }}>
         <QueryClientProvider client={queryClient}>
-          <CoreRouter />
+          <AntApp>
+            <CoreRouter />
+          </AntApp>
         </QueryClientProvider>
       </ConfigProvider>
     </CookiesProvider>

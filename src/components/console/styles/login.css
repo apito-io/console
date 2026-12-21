@@ -1,0 +1,157 @@
+/* Login — equal columns, locked to the viewport so the diagram is not clipped. */
+.login-layout {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--console-surface);
+  padding: 0;
+}
+
+.login-layout-inner {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+}
+
+.login-layout-main {
+  flex: 0 0 400px;
+  width: 400px;
+  max-width: 400px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--console-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.login-layout-illustration {
+  flex: 1 1 50%;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  background-image: radial-gradient(var(--console-border) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--console-border-muted);
+  padding: var(--apito-space-lg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.login-form-shell {
+  width: 100%;
+  max-width: 380px;
+  padding: var(--apito-space-xl) var(--apito-space-lg);
+}
+
+.login-form-header {
+  text-align: center;
+  margin-bottom: var(--apito-space-lg);
+}
+
+.login-logo {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 20px;
+}
+
+.login-title.ant-typography {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--console-text);
+  letter-spacing: -0.5px;
+}
+
+.login-subtitle {
+  display: block;
+  margin-top: var(--apito-space-xs);
+  color: var(--console-text-secondary);
+  font-size: 16px;
+}
+
+.login-label {
+  color: var(--console-text-muted);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.login-forgot-row {
+  text-align: right;
+  margin-bottom: var(--apito-space-lg);
+}
+
+.login-link {
+  color: var(--apito-color-link);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.login-footer {
+  text-align: center;
+  margin-top: var(--apito-space-lg);
+}
+
+.login-footer-text {
+  color: var(--console-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.login-footer-legal {
+  color: var(--console-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: var(--apito-space-md);
+  display: block;
+}
+
+.login-footer-link {
+  color: var(--console-text-muted);
+  text-decoration: underline;
+}
+
+.login-modal-title.ant-typography {
+  margin: 0;
+  color: var(--console-primary);
+}
+
+.login-modal-body {
+  padding: var(--apito-space-md) 0;
+}
+
+.login-modal-info {
+  background: var(--console-surface-muted);
+  padding: var(--apito-space-md);
+  border-radius: var(--console-radius-md);
+  margin-bottom: var(--apito-space-lg);
+  border: 1px solid var(--console-border-muted);
+}
+
+.login-modal-info-icon {
+  color: var(--apito-color-info);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.login-modal-actions.ant-space {
+  width: 100%;
+  justify-content: space-between;
+}

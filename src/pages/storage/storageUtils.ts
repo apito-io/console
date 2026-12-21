@@ -1,19 +1,5 @@
 import type { ProjectFile } from "../../types/projectFile";
-
-export function formatBytes(size: number): string {
-  if (!Number.isFinite(size) || size <= 0) {
-    return "0 B";
-  }
-  const units = ["B", "KB", "MB", "GB"];
-  let value = size;
-  let unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex += 1;
-  }
-  const precision = unitIndex === 0 ? 0 : 1;
-  return `${value.toFixed(precision)} ${units[unitIndex]}`;
-}
+import { formatBytes } from "../../lib/format";
 
 export function formatStorageLimit(bytes: number): string {
   const gb = bytes / (1024 * 1024 * 1024);

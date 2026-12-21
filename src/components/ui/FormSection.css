@@ -1,0 +1,56 @@
+.form-section {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 640px;
+}
+
+.form-section + .form-section {
+  margin-top: 8px;
+}
+
+.form-section__title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--console-text);
+}
+
+.form-section__description {
+  margin: -8px 0 12px;
+  font-size: 13px;
+  color: var(--console-text-secondary);
+}
+
+.form-section--advanced .form-section__description {
+  margin-top: 0;
+}
+
+.form-section__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+/* Depends on the room the form has, so it also works inside a narrow drawer. */
+@container (min-width: 440px) {
+  .form-section__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-section__wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.form-section__fields .ant-form-item {
+  margin-bottom: 16px;
+}
+
+.form-section--advanced.ant-collapse > .ant-collapse-item > .ant-collapse-header {
+  padding-inline: 0;
+  font-weight: 500;
+}
+
+.form-section--advanced.ant-collapse .ant-collapse-body {
+  padding-inline: 0;
+}
