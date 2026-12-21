@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Form, Input, Space, Tabs, Tag, Typography } from "antd";
-import { Database } from "lucide-react";
-import { ConsoleCard, ConsoleCardTitle } from "../../../components/console";
+import { ConsoleCard } from "../../../components/console";
+import FormSection from "../../../components/ui/FormSection";
 import {
   fetchDatabaseConnections,
   saveDatabaseConnection,
@@ -11,6 +11,7 @@ import {
   type DatabaseConnectionInput,
   type DatabaseEngine,
 } from "./api";
+import "./DatabaseConnectionsPage.css";
 
 const { Text } = Typography;
 
@@ -160,11 +161,10 @@ const ConnectionPanel: React.FC<PanelProps> = ({ engine, label, row, onChanged }
   };
 
   return (
-    <div>
+    <div className="db-connection">
       <StatusLine row={row} />
       {fromEnv ? (
         <Alert
-          style={{ marginTop: 12 }}
           type="info"
           showIcon
           title="This connection comes from the engine's environment (MANAGED_PROJECT_* variables). Change it there; you can still test it here."
@@ -174,68 +174,73 @@ const ConnectionPanel: React.FC<PanelProps> = ({ engine, label, row, onChanged }
         form={form}
         name={`connection-${engine}`}
         layout="vertical"
-        style={{ marginTop: 12 }}
         disabled={fromEnv}
         onValuesChange={() => setResult(null)}
       >
-        {engine === "mongodb" ? (
+        <FormSection>
+          {engine === "mongodb" ? (
+            <FormSection.Wide>
+              <Form.Item
+                name="uri"
+                label="Connection string (optional)"
+                extra="Overrides the fields below. Leave blank to keep the stored one."
+              >
+                <Input placeholder="mongodb://user:pass@localhost:27017/apito" autoComplete="off" />
+              </Form.Item>
+            </FormSection.Wide>
+          ) : null}
           <Form.Item
-            name="uri"
-            label="Connection string (optional)"
-            extra="Overrides the fields below. Leave blank to keep the stored one."
+            name="host"
+            label="Host"
+            rules={[
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (
+                    String(value ?? "").trim() ||
+                    (engine === "mongodb" && String(getFieldValue("uri") ?? "").trim())
+                  ) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("Host is required"));
+                },
+              }),
+            ]}
           >
-            <Input placeholder="mongodb://user:pass@localhost:27017/apito" autoComplete="off" />
+            <Input autoComplete="off" placeholder="localhost" />
           </Form.Item>
-        ) : null}
-        <Form.Item
-          name="host"
-          label="Host"
-          rules={[
-            ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (String(value ?? "").trim() || (engine === "mongodb" && String(getFieldValue("uri") ?? "").trim())) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(new Error("Host is required"));
-              },
-            }),
-          ]}
-        >
-          <Input autoComplete="off" placeholder="localhost" />
-        </Form.Item>
-        <Form.Item name="port" label="Port">
-          <Input autoComplete="off" />
-        </Form.Item>
-        <Form.Item
-          name="database"
-          label="Database"
-          rules={[
-            ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (engine === "mongodb" && String(getFieldValue("uri") ?? "").trim()) return Promise.resolve();
-                return String(value ?? "").trim()
-                  ? Promise.resolve()
-                  : Promise.reject(new Error("Database is required"));
-              },
-            }),
-          ]}
-        >
-          <Input autoComplete="off" />
-        </Form.Item>
-        <Form.Item name="username" label="User">
-          <Input autoComplete="off" />
-        </Form.Item>
-        <Form.Item name="password" label="Password">
-          <Input.Password
-            autoComplete="new-password"
-            placeholder={row?.has_password ? "Stored — leave blank to keep it" : ""}
-          />
-        </Form.Item>
+          <Form.Item name="port" label="Port">
+            <Input autoComplete="off" />
+          </Form.Item>
+          <Form.Item
+            name="database"
+            label="Database"
+            rules={[
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (engine === "mongodb" && String(getFieldValue("uri") ?? "").trim())
+                    return Promise.resolve();
+                  return String(value ?? "").trim()
+                    ? Promise.resolve()
+                    : Promise.reject(new Error("Database is required"));
+                },
+              }),
+            ]}
+          >
+            <Input autoComplete="off" />
+          </Form.Item>
+          <Form.Item name="username" label="User">
+            <Input autoComplete="off" />
+          </Form.Item>
+          <Form.Item name="password" label="Password">
+            <Input.Password
+              autoComplete="new-password"
+              placeholder={row?.has_password ? "Leave blank to keep the stored one" : ""}
+            />
+          </Form.Item>
+        </FormSection>
       </Form>
-      {result ? (
-        <Alert style={{ marginBottom: 12 }} type={result.type} showIcon title={result.text} />
-      ) : null}
-      <Space>
+      {result ? <Alert type={result.type} showIcon title={result.text} /> : null}
+      <Space wrap>
         <Button onClick={() => void onTest()} loading={testing}>
           Test connection
         </Button>
@@ -277,41 +282,56 @@ const DatabaseConnectionsPage: React.FC<DatabaseConnectionsPageProps> = ({ foote
   }, [load]);
 
   return (
-    <ConsoleCard title={<ConsoleCardTitle icon={Database} label="Connections" />}>
-      <Text type="secondary">
-        SQLite is always available. Test a PostgreSQL, MySQL or MongoDB server, save it, and it
-        appears when you create a project. Tests run on the server, through the same driver the
-        project will use.
-      </Text>
-      {error ? <Alert type="error" showIcon title={error} style={{ marginTop: 12 }} /> : null}
-      <Tabs
-        activeKey={engine}
-        onChange={(key) => setEngine(key as DatabaseEngine)}
-        style={{ marginTop: 12 }}
-        items={TABS.map((tab) => {
-          const row = connections.find((item) => item.engine === tab.key);
-          return {
-            key: tab.key,
-            label: (
-              <Space size={6}>
-                {tab.label}
-                {row?.connected ? <Tag color="green" style={{ marginInlineEnd: 0 }}>Active</Tag> : null}
-              </Space>
-            ),
-            children:
-              tab.key === "sqlite" ? (
-                <Space orientation="vertical">
-                  <StatusLine row={row ?? { engine: "sqlite", label: "SQLite", connected: true, source: "embedded" }} />
-                  <Text>Embedded SQLite. Nothing to configure.</Text>
+    <div className="console-stack">
+      {error ? <Alert type="error" showIcon title={error} /> : null}
+      <ConsoleCard>
+        <Text type="secondary">
+          SQLite is always available. Test a PostgreSQL, MySQL or MongoDB server, save it, and it
+          appears when you create a project. Tests run on the server, through the same driver the
+          project will use.
+        </Text>
+        <Tabs
+          className="db-connection-tabs"
+          activeKey={engine}
+          onChange={(key) => setEngine(key as DatabaseEngine)}
+          items={TABS.map((tab) => {
+            const row = connections.find((item) => item.engine === tab.key);
+            return {
+              key: tab.key,
+              label: (
+                <Space size={6}>
+                  {tab.label}
+                  {row?.connected ? (
+                    <Tag color="green" className="db-connection-tabs__tag">
+                      Active
+                    </Tag>
+                  ) : null}
                 </Space>
-              ) : (
-                <ConnectionPanel engine={tab.key} label={tab.label} row={row} onChanged={load} />
               ),
-          };
-        })}
-      />
-      {footer ? <div style={{ marginTop: 16 }}>{footer}</div> : null}
-    </ConsoleCard>
+              children:
+                tab.key === "sqlite" ? (
+                  <Space orientation="vertical">
+                    <StatusLine
+                      row={
+                        row ?? {
+                          engine: "sqlite",
+                          label: "SQLite",
+                          connected: true,
+                          source: "embedded",
+                        }
+                      }
+                    />
+                    <Text>Embedded SQLite. Nothing to configure.</Text>
+                  </Space>
+                ) : (
+                  <ConnectionPanel engine={tab.key} label={tab.label} row={row} onChanged={load} />
+                ),
+            };
+          })}
+        />
+      </ConsoleCard>
+      {footer}
+    </div>
   );
 };
 

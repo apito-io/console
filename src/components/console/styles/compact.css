@@ -78,6 +78,12 @@
     padding-bottom: 12px;
   }
 
+  .console-page-header-actions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    gap: 8px;
+  }
+
   .console-page-body {
     padding: var(--apito-space-md);
   }

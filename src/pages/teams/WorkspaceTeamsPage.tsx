@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Alert, App, AutoComplete, Avatar, Button, Form, Popover, message } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, User } from "lucide-react";
 import { useSearchSystemUsersQuery } from "../../generated_gql/tanstack-query";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { CONSOLE_SECTIONS } from "../../constants/consoleSections";
 import DataTable from "../../components/ui/DataTable";
 import FormDrawer from "../../components/ui/FormDrawer";
@@ -84,12 +85,7 @@ const WorkspaceTeamsPage: React.FC = () => {
   const [editMember, setEditMember] = useState<WorkspaceMember | null>(null);
   const queryClient = useQueryClient();
   const [emailQ, setEmailQ] = useState("");
-  const [debouncedEmail, setDebouncedEmail] = useState("");
-
-  useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedEmail(emailQ), 300);
-    return () => window.clearTimeout(t);
-  }, [emailQ]);
+  const debouncedEmail = useDebouncedValue(emailQ);
 
   const membersQuery = useQuery({
     queryKey: settingsKeys.teams(),

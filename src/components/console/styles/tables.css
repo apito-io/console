@@ -40,6 +40,12 @@
   background: var(--console-surface) !important;
 }
 
+/* antd measures column widths with this hidden row; padding would make it show. */
+:is(.mono-table, .mono-table-card) .ant-table-tbody > tr.ant-table-measure-row > td {
+  padding-block: 0 !important;
+  border-bottom: 0 !important;
+}
+
 :is(.mono-table, .mono-table-card) .ant-table-tbody > tr:hover > td {
   background: var(--console-sidebar-bg) !important;
 }

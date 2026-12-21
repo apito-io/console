@@ -25,6 +25,8 @@ export interface DataTableProps<T extends object>
   phone?: "cards" | "scroll";
   /** Turns on the "View" button for `detail` columns and remembers the choice. */
   viewKey?: string;
+  /** Shown under the `detail` columns in an opened row. Return null for none. */
+  rowDetails?: (row: T) => React.ReactNode;
   /** Extra props for the card around the table. */
   cardProps?: Omit<ConsoleCardProps, "title" | "extra" | "children">;
 }
@@ -81,12 +83,14 @@ function RowCard<T extends object>({
   row,
   index,
   collapse,
+  rowDetails,
 }: {
   layout: ColumnLayout<T>;
   row: T;
   index: number;
   /** False when the table has its own way of opening a row. */
   collapse: boolean;
+  rowDetails?: (row: T) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [headline, ...badges] = layout.main;
@@ -94,6 +98,7 @@ function RowCard<T extends object>({
   const facts = collapse
     ? [...layout.secondary.slice(0, CARD_FACTS), ...(open ? extra : [])]
     : layout.secondary;
+  const details = collapse ? rowDetails?.(row) : null;
   return (
     <div className="data-card">
       <div className="data-card__head">
@@ -104,7 +109,7 @@ function RowCard<T extends object>({
           ))}
         </div>
         <div className="data-card__actions">
-          {extra.length > 0 ? (
+          {extra.length > 0 || !isBlank(details) ? (
             <Button
               type="text"
               aria-expanded={open}
@@ -126,6 +131,10 @@ function RowCard<T extends object>({
       {facts.length > 0 ? (
         <Facts columns={facts} row={row} index={index} />
       ) : null}
+      {open && !isBlank(details) ? (
+        // Clicks inside the details must not count as a click on the row.
+        <div onClick={(event) => event.stopPropagation()}>{details}</div>
+      ) : null}
     </div>
   );
 }
@@ -138,6 +147,7 @@ function DataTable<T extends object>({
   toolbar,
   phone = "cards",
   viewKey,
+  rowDetails,
   cardProps,
   className,
   expandable,
@@ -159,7 +169,13 @@ function DataTable<T extends object>({
         {
           key: "card",
           render: (_, row, index) => (
-            <RowCard layout={layout} row={row} index={index} collapse={!expandable} />
+            <RowCard
+              layout={layout}
+              row={row}
+              index={index}
+              collapse={!expandable}
+              rowDetails={rowDetails}
+            />
           ),
         },
       ]
@@ -168,16 +184,22 @@ function DataTable<T extends object>({
   // Columns that are not shown stay reachable by opening the row.
   const details: TableProps<T>["expandable"] =
     expandable ??
-    (layout.detail.length > 0 && !asCards
+    ((layout.detail.length > 0 || rowDetails) && !asCards
       ? {
+          rowExpandable: (row) => layout.detail.length > 0 || !isBlank(rowDetails?.(row)),
           expandedRowRender: (row, index) => (
-            <Facts columns={layout.detail} row={row} index={index} />
+            <>
+              {layout.detail.length > 0 ? (
+                <Facts columns={layout.detail} row={row} index={index} />
+              ) : null}
+              {rowDetails?.(row)}
+            </>
           ),
         }
       : undefined);
 
   const viewButton =
-    viewKey && optional.length > 0 && !asCards ? (
+    viewKey && optional.length > 0 && !compact ? (
       <Popover
         trigger="click"
         placement="bottomRight"

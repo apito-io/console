@@ -1,24 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Button,
-  Col,
-  Drawer,
-  Empty,
-  Input,
-  Row,
-  Select,
-  Space,
-  Spin,
-  Tabs,
-  Typography,
-  message,
-} from "antd";
-import { Puzzle } from "lucide-react";
+import React, { useState } from "react";
+import { Alert, Button, Col, Empty, Pagination, Row, Space, Spin, Tabs, message } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../contexts/AuthContext";
 import { isSuperAdminFromToken } from "../../utils/superAdmin";
-import { ConsoleCard, ConsoleCardTitle } from "../../components/console";
+import { useProjectSpaceMeta } from "../../contexts/ProjectSpaceMetaContext";
+import FilterBar from "../../components/ui/FilterBar";
+import FormDrawer from "../../components/ui/FormDrawer";
 import MarketplacePluginCard from "../../components/plugins/MarketplacePluginCard";
 import PluginDetailsDrawerBody from "../../components/plugins/PluginDetailsDrawerBody";
 import { PluginGlyph } from "../../components/plugins/pluginIcons";
@@ -34,7 +21,8 @@ import {
 } from "../../services/pluginCatalog";
 import "../../components/console/ConsoleShell.css";
 
-const { Text } = Typography;
+/** Full rows at one, two and three cards wide. */
+const PAGE_SIZE = 12;
 
 const SystemPluginsPage: React.FC = () => {
   const { decodeTokenData } = useAuth();
@@ -46,26 +34,39 @@ const SystemPluginsPage: React.FC = () => {
   });
   const [tab, setTab] = useState<MarketplaceTab>("browse");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("category");
-    if (requested) setCategory(requested);
-  }, []);
-  const [trust, setTrust] = useState("all");
+  const [category, setCategory] = useState<string | undefined>(
+    () => new URLSearchParams(window.location.search).get("category") ?? undefined,
+  );
+  const [trust, setTrust] = useState<string>();
+  const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CatalogPlugin | null>(null);
 
   const plugins = catalogQuery.data?.plugins ?? [];
-  const categories = useMemo(() => {
-    const set = new Set(plugins.map((p) => p.category).filter(Boolean) as string[]);
-    if (category && category !== "all") set.add(category);
-    return ["all", ...Array.from(set).sort()];
-  }, [plugins, category]);
-  const visible = filterMarketplace(plugins, tab, query, category, trust);
+  const categories = [
+    ...new Set(
+      [category, ...plugins.map((p) => p.category)].filter((c): c is string => Boolean(c)),
+    ),
+  ].sort();
+  const visible = filterMarketplace(plugins, tab, query, category ?? "all", trust ?? "all");
+  /** A new filter starts at the first page. */
+  const withReset =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      setPage(1);
+    };
+  useProjectSpaceMeta({
+    description:
+      "Install signed plugins on this engine. Project admins then turn them on in Project Settings → Plugins.",
+  });
   const installedCount = plugins.filter((p) => p.installed).length;
   const updateCount = plugins.filter((p) => p.update_available).length;
 
-  const run = async (id: string, fn: () => Promise<{ success?: boolean; message?: string; error?: string }>) => {
+  const run = async (
+    id: string,
+    fn: () => Promise<{ success?: boolean; message?: string; error?: string }>,
+  ) => {
     setBusyId(id);
     try {
       const res = await fn();
@@ -88,114 +89,108 @@ const SystemPluginsPage: React.FC = () => {
   };
 
   return (
-    <div className="console-page">
-      <ConsoleCard title={<ConsoleCardTitle icon={Puzzle} label="Plugin marketplace" />}>
-        <Text type="secondary" className="console-text-block">
-          Signed registry catalog. Super-admin installs on this Engine. Project
-          admins activate from Project Settings → Plugins.
-        </Text>
-        {catalogQuery.data?.registry_enabled === false ? (
-          <Alert
-            type="info"
-            showIcon
-            message="Remote registry flag is off"
-            description="PLUGIN_REMOTE_REGISTRY_ENABLED=false. Showing locally installed plugins only."
-          />
-        ) : null}
+    <div className="console-page console-stack">
+      {catalogQuery.data?.registry_enabled === false ? (
+        <Alert
+          type="info"
+          showIcon
+          title="Remote registry flag is off"
+          description="PLUGIN_REMOTE_REGISTRY_ENABLED=false. Showing locally installed plugins only."
+        />
+      ) : null}
 
-        {catalogQuery.data?.message &&
-        catalogQuery.data.message !== "ok" &&
-        catalogQuery.data.registry_enabled !== false ? (
-          <Alert
-            type="warning"
-            showIcon
-            message="Signed catalog not loaded"
-            description={
-              catalogQuery.data.registry_error
-                ? `${catalogQuery.data.message} (${catalogQuery.data.registry_error})`
-                : catalogQuery.data.message
-            }
-          />
-        ) : null}
+      {catalogQuery.data?.message &&
+      catalogQuery.data.message !== "ok" &&
+      catalogQuery.data.registry_enabled !== false ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="Signed catalog not loaded"
+          description={
+            catalogQuery.data.registry_error
+              ? `${catalogQuery.data.message} (${catalogQuery.data.registry_error})`
+              : catalogQuery.data.message
+          }
+        />
+      ) : null}
 
-        {catalogQuery.error ? (
-          <Alert
-            message="Failed to load catalog"
-            description={
-              catalogQuery.error instanceof Error
-                ? catalogQuery.error.message
-                : "Unknown error"
-            }
-            type="error"
-            showIcon
-            action={
-              <Button size="small" onClick={() => void catalogQuery.refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        ) : null}
+      {catalogQuery.error ? (
+        <Alert
+          title="Failed to load catalog"
+          description={
+            catalogQuery.error instanceof Error ? catalogQuery.error.message : "Unknown error"
+          }
+          type="error"
+          showIcon
+          action={
+            <Button size="small" onClick={() => void catalogQuery.refetch()}>
+              Retry
+            </Button>
+          }
+        />
+      ) : null}
 
-        <Space wrap align="center" className="marketplace-toolbar" size={8}>
-          <Input.Search
-            allowClear
-            placeholder="Search plugins"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="marketplace-toolbar__search"
-            aria-label="Search plugins"
-          />
-          <Select
-            value={category}
-            onChange={setCategory}
-            options={categories.map((c) => ({
-              value: c,
-              label: c === "all" ? "All categories" : c,
-            }))}
-            className="marketplace-toolbar__select"
-            aria-label="Filter by category"
-          />
-          <Select
-            value={trust}
-            onChange={setTrust}
-            options={[
-              { value: "all", label: "All publishers" },
+      <FilterBar
+        search={{ value: query, onChange: withReset(setQuery), placeholder: "Search plugins" }}
+        filters={[
+          {
+            key: "category",
+            label: "Category",
+            options: categories.map((value) => ({ value, label: value })),
+            value: category,
+            onChange: withReset(setCategory),
+          },
+          {
+            key: "trust",
+            label: "Publisher",
+            options: [
               { value: "official", label: "Official" },
               { value: "community", label: "Community" },
-            ]}
-            className="marketplace-toolbar__select marketplace-toolbar__select--narrow"
-            aria-label="Filter by publisher"
-          />
-        </Space>
+            ],
+            value: trust,
+            onChange: withReset(setTrust),
+          },
+        ]}
+        onClear={() => {
+          setQuery("");
+          setCategory(undefined);
+          setTrust(undefined);
+          setPage(1);
+        }}
+      />
 
-        <Tabs
-          activeKey={tab}
-          onChange={(k) => setTab(k as MarketplaceTab)}
-          items={[
-            { key: "browse", label: "Browse" },
-            { key: "installed", label: `Installed (${installedCount})` },
-            { key: "updates", label: `Updates available (${updateCount})` },
-          ]}
+      <Tabs
+        activeKey={tab}
+        onChange={(k) => {
+          setTab(k as MarketplaceTab);
+          setPage(1);
+        }}
+        items={[
+          { key: "browse", label: "Browse" },
+          { key: "installed", label: `Installed (${installedCount})` },
+          { key: "updates", label: `Updates (${updateCount})` },
+        ]}
+      />
+
+      {catalogQuery.isLoading ? (
+        <div className="console-drawer-loading">
+          <Spin />
+        </div>
+      ) : visible.length === 0 ? (
+        <Empty
+          description={
+            query
+              ? "No plugins match that search"
+              : tab === "updates"
+                ? "No updates available"
+                : "No plugins match"
+          }
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
         />
-
-        {catalogQuery.isLoading ? (
-          <div className="console-drawer-loading">
-            <Spin />
-          </div>
-        ) : visible.length === 0 ? (
-          <Empty
-            description={
-              query
-                ? "No plugins match that search"
-                : tab === "updates"
-                  ? "No updates available"
-                  : "No plugins match"
-            }
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-          />
-        ) : (
+      ) : (
+        <>
           <Row gutter={[16, 16]}>
-            {visible.map((plugin) => (
+            {visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((plugin) => (
               <Col xs={24} md={12} xl={8} key={plugin.id}>
                 <MarketplacePluginCard
                   plugin={plugin}
@@ -212,27 +207,38 @@ const SystemPluginsPage: React.FC = () => {
               </Col>
             ))}
           </Row>
-        )}
-      </ConsoleCard>
+          <Pagination
+            align="end"
+            hideOnSinglePage
+            showSizeChanger={false}
+            current={page}
+            pageSize={PAGE_SIZE}
+            total={visible.length}
+            onChange={setPage}
+          />
+        </>
+      )}
 
-      <Drawer
+      <FormDrawer
+        open={Boolean(detail)}
+        onClose={() => setDetail(null)}
+        width={760}
         title={
           detail ? (
             <Space align="center">
-              <span className="marketplace-plugin-card__icon marketplace-plugin-card__icon--sm" aria-hidden>
+              <span
+                className="marketplace-plugin-card__icon marketplace-plugin-card__icon--sm"
+                aria-hidden
+              >
                 <PluginGlyph plugin={detail} size={18} />
               </span>
               <span>{detail.name || detail.id}</span>
             </Space>
           ) : null
         }
-        open={!!detail}
-        onClose={() => setDetail(null)}
-        width={760}
-        className="marketplace-details-drawer"
       >
         {detail ? <PluginDetailsDrawerBody plugin={detail} /> : null}
-      </Drawer>
+      </FormDrawer>
     </div>
   );
 };

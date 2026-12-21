@@ -1,0 +1,13 @@
+.db-connection {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+
+.db-connection-tabs {
+  margin-top: 8px;
+}
+
+.db-connection-tabs__tag.ant-tag {
+  margin-inline-end: 0;
+}
