@@ -119,11 +119,7 @@ const ConsoleLayout: React.FC = () => {
 
   const { data: modelCountsData } = useModelDocumentCountsQuery(
     { models: visibleModelNames },
-    {
-      enabled: visibleModelNames.length > 0,
-      staleTime: 60_000,
-      refetchOnWindowFocus: false,
-    },
+    { enabled: visibleModelNames.length > 0 },
   );
 
   const documentCountByModel = React.useMemo(() => {

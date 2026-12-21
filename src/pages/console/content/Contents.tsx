@@ -23,7 +23,10 @@ import EditAndCreateContentForm from "./EditAndCreateContentForm";
 import FakeContentForm from "./FakeContentForm";
 import TableGenerator from "../../../components/common/TableGenerator";
 import TagRelationForm from "./TagRelationForm";
-import { invalidateContentQueries } from "../../../lib/schemaCache";
+import {
+  invalidateContentQueries,
+  invalidateContentRows,
+} from "../../../lib/schemaCache";
 import ConsolePageHeader from "../../../components/console/ConsolePageHeader";
 import ConsoleCard from "../../../components/console/ConsoleCard";
 import "../../../components/console/ConsoleShell.css";
@@ -178,7 +181,7 @@ const Contents: React.FC<ContentsProps> = ({
         contentData={{ model: currentModel, id: record.id, action: "edit" }}
         formType="edit"
         onContentEdited={async () => {
-          await refreshContentQueries();
+          await invalidateContentRows(queryClient);
           setDrawerVisible(false);
         }}
       />
@@ -337,7 +340,7 @@ const Contents: React.FC<ContentsProps> = ({
             }}
             onContentEdited={async () => {
               message.success(`${currentModel} updated successfully`);
-              await refreshContentQueries();
+              await invalidateContentRows(queryClient);
             }}
           />
         </ConsoleCard>
