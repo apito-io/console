@@ -77,7 +77,7 @@ export function isEmailLoginHidden(): boolean {
 
 /** Public console is Apito. A host build may brand itself separately. */
 export function isSqliteBuilderProduct(): boolean {
-    return false;
+    return ENV.VITE_PRODUCT === 'sqlitebuilder';
 }
 
 export function isApitoProduct(): boolean {
@@ -96,12 +96,12 @@ export function isEmailSignupDisabled(): boolean {
 }
 
 export function getProductName(): string {
-    return 'Apito';
+    return isSqliteBuilderProduct() ? 'SQLite Builder' : 'Apito';
 }
 
 /** public/ filename for the product mark. */
 export function getLogoPath(): string {
-    return 'logo.svg';
+    return isSqliteBuilderProduct() ? 'sqlitebuilder-logo.svg' : 'logo.svg';
 }
 
 export function getConsoleDomain(): string {

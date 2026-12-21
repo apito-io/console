@@ -14,7 +14,7 @@ const LoginLayout = ({ children }: LoginLayoutProps) => {
         <div className="login-layout-main">
           {children}
           {isSqliteBuilderProduct() ? (
-            <p className="login-powered-by" style={{ textAlign: "center", marginTop: 16 }}>
+            <p className="login-powered-by">
               <a href="https://apito.io" target="_blank" rel="noopener noreferrer">
                 Powered by Apito
               </a>

@@ -71,6 +71,16 @@
   margin-bottom: 20px;
 }
 
+.login-powered-by {
+  text-align: center;
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+
+.login-powered-by a {
+  color: var(--console-text-muted, #667085);
+}
+
 .login-title.ant-typography {
   margin: 0;
   font-size: 32px;
