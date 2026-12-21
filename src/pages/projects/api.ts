@@ -1,4 +1,5 @@
 import { httpService } from "../../services/httpService";
+import { queryClient } from "../../lib/queryClient";
 import {
   PROJECT_LIST,
   PROJECT_SWITCH,
@@ -67,8 +68,16 @@ export async function fetchProjectList(): Promise<ProjectListResponse> {
   return normalizeProjectListResponse(response.data);
 }
 
+/**
+ * Switch the session to another project. Most query keys do not name their project, so everything
+ * cached for the previous one is dropped here. Queries on the current page are left alone.
+ */
 export async function switchProjectApi(projectId: string) {
-  return httpService.post(PROJECT_SWITCH, { id: projectId });
+  const response = await httpService.post(PROJECT_SWITCH, { id: projectId });
+  if (response.data?.code === 200) {
+    queryClient.removeQueries({ type: "inactive" });
+  }
+  return response;
 }
 
 export async function deleteProjectApi(payload: ProjectDeleteRequest) {
