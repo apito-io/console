@@ -14,6 +14,8 @@ export type SaasTenantDataStrategyProps = {
   compact?: boolean;
   /** When false, separate-database-per-tenant stays visible but cannot be selected. */
   perTenantAllowed?: boolean;
+  /** Shown in place of the default text when `perTenantAllowed` is false. */
+  perTenantUnavailableText?: React.ReactNode;
 };
 
 function DiagramSharedDb({ uid }: { uid: string }) {
@@ -182,6 +184,7 @@ const SaasTenantDataStrategy: React.FC<SaasTenantDataStrategyProps> = ({
   visible,
   compact = false,
   perTenantAllowed = false,
+  perTenantUnavailableText,
 }) => {
   const uid = useId().replace(/:/g, "");
   const selected = Form.useWatch("per_tenant_separate_database", form);
@@ -259,7 +262,8 @@ const SaasTenantDataStrategy: React.FC<SaasTenantDataStrategyProps> = ({
                 <Text type="secondary" className="saas-strategy-compact__desc">
                   {perTenantAllowed
                     ? "Stronger isolation; more ops for connections and migrations."
-                    : "Separate database per tenant is not available for this project."}
+                    : (perTenantUnavailableText ??
+                      "Separate database per tenant is not available for this project.")}
                 </Text>
               </div>
             </label>
@@ -346,10 +350,8 @@ const SaasTenantDataStrategy: React.FC<SaasTenantDataStrategyProps> = ({
                     (connections, provisioning, migrations).
                       </>
                     ) : (
-                      <>
-                        Separate database per tenant is not available for this
-                        project. Use shared tables with a tenant id.
-                      </>
+                      (perTenantUnavailableText ??
+                      "Separate database per tenant is not available for this project. Use shared tables with a tenant id.")
                     )}
                   </span>
                 </div>

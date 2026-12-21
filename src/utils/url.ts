@@ -28,3 +28,9 @@ export function spaUrl(path: string): string {
   const clean = path.replace(/^\/+/, "");
   return `${BASE}${clean}`;
 }
+
+/** The `token` query parameter of the current page, or "" when there is none. */
+export function tokenFromLocation(): string {
+  if (typeof window === "undefined") return "";
+  return new URLSearchParams(window.location.search).get("token") || "";
+}

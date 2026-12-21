@@ -21,7 +21,6 @@ export default defineConfig({
     ],
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@apito-console-pro': path.resolve(__dirname, '../apito-console-pro/src'),
       '@components': path.resolve(__dirname, './src/components'),
       '@pages': path.resolve(__dirname, './src/pages'),
       '@layouts': path.resolve(__dirname, './src/layouts'),

@@ -115,8 +115,11 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     }));
   }, [tourSteps.length]);
 
-  const { data: modelsData, refetch: refetchModels } =
-    useGetOnlyModelsInfoQuery();
+  const {
+    data: modelsData,
+    isFetched: modelsFetched,
+    refetch: refetchModels,
+  } = useGetOnlyModelsInfoQuery();
 
   /** Same cache entry as `useProjectsQuery` — `select` avoids re-renders on unrelated list fields. */
   const projectsCacheGeneration = useQuery({
@@ -125,95 +128,89 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     select: selectProjectCompletionCacheGeneration,
   });
 
-  const checkProjectStatus = useCallback(async () => {
-    try {
-      const result = await refetchModels();
-      const models = result.data?.projectModelsInfo || [];
+  const applyProjectStatus = useCallback((data: typeof modelsData) => {
+    const models = data?.projectModelsInfo || [];
 
-      const hasModel = models.length > 0;
-      const hasUserModel = models.some((m) => m && !m.system_generated);
-      const catalogCount =
-        onboardingExt.stepSignals?.["create-tenant"] ?? 0;
-      const hasTenant = catalogCount > 0;
+    const hasModel = models.length > 0;
+    const hasUserModel = models.some((m) => m && !m.system_generated);
+    const catalogCount =
+      onboardingExt.stepSignals?.["create-tenant"] ?? 0;
+    const hasTenant = catalogCount > 0;
 
-      let modelHasFields = false;
-      let modelHasContent = false;
+    let modelHasFields = false;
+    let modelHasContent = false;
 
-      if (hasModel && models[0]) {
-        modelHasFields = localStorage.getItem("project-has-fields") === "true";
-        modelHasContent =
-          localStorage.getItem("project-has-content") === "true";
+    if (hasModel && models[0]) {
+      modelHasFields = localStorage.getItem("project-has-fields") === "true";
+      modelHasContent =
+        localStorage.getItem("project-has-content") === "true";
+    }
+
+    const hasRunQuery =
+      localStorage.getItem("project-has-run-query") === "true";
+
+    const newStatus: ProjectCompletionStatus = {
+      hasModel,
+      modelHasFields,
+      modelHasContent,
+      hasRunQuery,
+    };
+
+    setProjectStatus(newStatus);
+
+    const milestoneCtx = {
+      hasTenant,
+      hasModel,
+      hasUserModel,
+      useUserModelForCreateModel,
+      modelHasFields,
+      modelHasContent,
+      hasRunQuery,
+    };
+
+    const completedSteps: string[] = [];
+    for (const step of tourSteps) {
+      if (stepMilestoneMet(step.id, milestoneCtx)) {
+        completedSteps.push(step.id);
       }
+    }
 
-      const hasRunQuery =
-        localStorage.getItem("project-has-run-query") === "true";
+    const totalSteps = tourSteps.length;
 
-      const newStatus: ProjectCompletionStatus = {
-        hasModel,
-        modelHasFields,
-        modelHasContent,
-        hasRunQuery,
-      };
+    setTourProgress((prev) => ({
+      ...prev,
+      totalSteps,
+      completedSteps,
+      isCompleted: completedSteps.length >= totalSteps,
+    }));
 
-      setProjectStatus(newStatus);
+    if (isTourActive) {
+      const currentStepId = tourSteps[tourProgress.currentStep]?.id;
+      const curIdx = tourProgress.currentStep;
 
-      const milestoneCtx = {
-        hasTenant,
-        hasModel,
-        hasUserModel,
-        useUserModelForCreateModel,
-        modelHasFields,
-        modelHasContent,
-        hasRunQuery,
-      };
-
-      const completedSteps: string[] = [];
-      for (const step of tourSteps) {
-        if (stepMilestoneMet(step.id, milestoneCtx)) {
-          completedSteps.push(step.id);
-        }
-      }
-
-      const totalSteps = tourSteps.length;
-
-      setTourProgress((prev) => ({
-        ...prev,
-        totalSteps,
-        completedSteps,
-        isCompleted: completedSteps.length >= totalSteps,
-      }));
-
-      if (isTourActive) {
-        const currentStepId = tourSteps[tourProgress.currentStep]?.id;
-        const curIdx = tourProgress.currentStep;
-
-        if (
-          stepMilestoneMet(currentStepId, milestoneCtx) &&
-          curIdx < totalSteps - 1
-        ) {
-          setTourProgress((prev) => ({
-            ...prev,
-            currentStep: prev.currentStep + 1,
-          }));
-        } else if (
-          currentStepId === "run-query" &&
-          hasRunQuery &&
-          curIdx === totalSteps - 1
-        ) {
-          setIsTourActive(false);
-          localStorage.setItem("tour-completed", "true");
-        }
-      }
-
-      if (completedSteps.length >= totalSteps && totalSteps > 0) {
+      if (
+        stepMilestoneMet(currentStepId, milestoneCtx) &&
+        curIdx < totalSteps - 1
+      ) {
+        setTourProgress((prev) => ({
+          ...prev,
+          currentStep: prev.currentStep + 1,
+        }));
+      } else if (
+        currentStepId === "run-query" &&
+        hasRunQuery &&
+        curIdx === totalSteps - 1
+      ) {
         setIsTourActive(false);
         localStorage.setItem("tour-completed", "true");
       }
-    } catch (error) {
-      console.error("Error checking project status:", error);
+    }
+
+    if (completedSteps.length >= totalSteps && totalSteps > 0) {
+      setIsTourActive(false);
+      localStorage.setItem("tour-completed", "true");
     }
   }, [
-    refetchModels,
     isTourActive,
     tourProgress.currentStep,
     tourSteps,
@@ -221,9 +218,26 @@ export const TourProvider: React.FC<TourProviderProps> = ({ children }) => {
     onboardingExt.stepSignals,
   ]);
 
+  /** Asks the server again; for callers that have just changed the project. */
+  const checkProjectStatus = useCallback(async () => {
+    try {
+      const result = await refetchModels();
+      applyProjectStatus(result.data);
+    } catch (error) {
+      console.error("Error checking project status:", error);
+    }
+  }, [refetchModels, applyProjectStatus]);
+
+  // Reads the cached model list, so opening the console asks for it only once.
   useEffect(() => {
-    void checkProjectStatus();
-  }, [modelsData, projectsCacheGeneration.data, checkProjectStatus]); // `data` here is the select output (fingerprint string)
+    if (!modelsFetched) return;
+    applyProjectStatus(modelsData);
+  }, [
+    modelsData,
+    modelsFetched,
+    projectsCacheGeneration.data, // the select output (fingerprint string)
+    applyProjectStatus,
+  ]);
 
   const startTour = useCallback(() => {
     // Manual Setup from the header always wins over a prior Skip/dismiss.

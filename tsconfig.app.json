@@ -23,8 +23,7 @@
     /* Path mapping - simplified */
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@apito-console-pro/*": ["../apito-console-pro/src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"]

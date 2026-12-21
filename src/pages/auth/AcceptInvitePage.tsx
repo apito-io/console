@@ -2,7 +2,7 @@ import { Alert, Button, Form, Input, Typography } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink } from "../../router/navigation";
 import { httpService } from "../../services/httpService";
-import { assetUrl } from "../../utils/url";
+import { assetUrl, tokenFromLocation } from "../../utils/url";
 import { getLogoPath, getProductName } from "../../utils/env";
 import LoginLayout from "./LoginLayout";
 import "../../components/console/ConsoleShell.css";
@@ -22,11 +22,6 @@ interface InvitePayload {
   needs_password?: boolean;
   message?: string;
   projects?: InviteProject[];
-}
-
-function tokenFromLocation(): string {
-  if (typeof window === "undefined") return "";
-  return new URLSearchParams(window.location.search).get("token") || "";
 }
 
 const AcceptInvitePage = () => {
