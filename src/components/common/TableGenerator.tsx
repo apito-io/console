@@ -1,297 +1,195 @@
 import React, { useMemo } from "react";
-import { Button, Dropdown, Table, Tag, Popconfirm } from "antd";
-import type { ColumnsType } from "antd/es/table";
-import type { MenuProps } from "antd";
-import type { TableProps } from "antd";
+import { Modal, Tag, type TableProps } from "antd";
+import DataTable, { type DataTableProps } from "../ui/DataTable";
+import type { DataColumn } from "../ui/columns";
+import RowMenu from "../ui/RowMenu";
 import ExpandedRowContent from "./ExpandedRowContent";
-import { Copy, Ellipsis, Link, Maximize2, Pencil, Trash2 } from "lucide-react";
-import {
-  classifyFields,
-  formatFieldName,
-  getSimpleDisplayValue,
-  splitTitle,
-  shouldWrapTitle,
-} from "../../utils/dataTypes";
+import { EMPTY_VALUE, formatDate } from "../../lib/format";
+import { classifyFields, formatFieldName, getSimpleDisplayValue } from "../../utils/dataTypes";
 
-interface TableGeneratorProps {
-  data: Record<string, unknown>[];
-  loading?: boolean;
-  selectedRowKeys?: React.Key[];
-  onSelectionChange?: (keys: React.Key[]) => void;
-  onEdit?: (record: Record<string, unknown>) => void;
-  onDelete?: (record: Record<string, unknown>) => void;
-  onDuplicate?: (record: Record<string, unknown>) => void;
-  onRelation?: (record: Record<string, unknown>) => void;
-  showRelationButton?: boolean;
-  showSelection?: boolean;
-  showMetaColumns?: boolean;
-  pagination?: TableProps<Record<string, unknown>>["pagination"];
+type RecordRow = Record<string, unknown>;
+
+export interface RecordField {
+  identifier?: string | null;
+  label?: string | null;
+  serial?: number | null;
 }
 
+interface TableGeneratorProps extends Pick<
+  DataTableProps<RecordRow>,
+  "title" | "extra" | "viewKey" | "loading"
+> {
+  data: RecordRow[];
+  /** The model's fields, for their labels and order. */
+  fields?: RecordField[];
+  emptyText?: string;
+  /** Leave out when nothing can be done with a selection. */
+  selection?: {
+    keys: React.Key[];
+    onChange: (keys: React.Key[]) => void;
+    /** Use `radio` when only one record may be chosen. */
+    type?: "checkbox" | "radio";
+  };
+  onEdit?: (record: RecordRow) => void;
+  onDelete?: (record: RecordRow) => void;
+  onDuplicate?: (record: RecordRow) => void;
+  onRelation?: (record: RecordRow) => void;
+  pagination?: TableProps<RecordRow>["pagination"];
+}
+
+/** Columns beside the first one, the status and the date. The rest open with the row. */
+const SIDE_COLUMNS = 2;
+const TITLE_FIELDS = ["name", "title", "label", "email", "phone"];
+
+/** The records of any model. Columns come from the model's fields. */
 const TableGenerator: React.FC<TableGeneratorProps> = ({
   data,
-  loading = false,
-  selectedRowKeys = [],
-  onSelectionChange,
+  fields,
+  emptyText = "No records yet.",
+  selection,
   onEdit,
   onDelete,
   onDuplicate,
   onRelation,
-  showRelationButton = false,
-  showSelection = true,
-  showMetaColumns = true,
   pagination,
+  ...table
 }) => {
-  // Classify fields into simple and complex types
-  const { simpleFields, complexFields } = useMemo(() => {
-    return classifyFields(data);
-  }, [data]);
+  const [modal, modalHolder] = Modal.useModal();
+  const { simpleFields, complexFields } = useMemo(() => classifyFields(data), [data]);
 
-  // Generate dynamic columns based on simple data types only
-  const columns: ColumnsType<Record<string, unknown>> = useMemo(() => {
-    if (data.length === 0) return [];
+  const labels = new Map(fields?.map((field) => [field.identifier, field.label]));
+  const serials = new Map(fields?.map((field) => [field.identifier, field.serial ?? 0]));
+  const labelOf = (key: string) => labels.get(key) || formatFieldName(key);
+  const position = (key: string) => serials.get(key) ?? Number.MAX_SAFE_INTEGER;
 
-    // Create columns only for simple data types
-    const dynamicColumns: ColumnsType<Record<string, unknown>> =
-      simpleFields.map((key) => {
-        const formattedTitle = formatFieldName(key);
-        const titleLines = shouldWrapTitle(formattedTitle)
-          ? splitTitle(formattedTitle)
-          : [formattedTitle];
+  const ordered = [...simpleFields].sort((a, b) => position(a) - position(b));
+  const titleField = TITLE_FIELDS.find((key) => ordered.includes(key)) ?? ordered[0];
+  const others = ordered.filter((key) => key !== titleField);
+  const nameOf = (record: RecordRow) =>
+    String((titleField && record[titleField]) || record.id || "this record");
 
-        return {
-          title:
-            titleLines.length > 1 ? (
-              <div style={{ lineHeight: "1.2" }}>
-                {titleLines.map((line, index) => (
-                  <div key={index}>{line}</div>
-                ))}
-              </div>
-            ) : (
-              formattedTitle
-            ),
-          dataIndex: key,
-          key: key,
-          ellipsis: true,
-          render: (value: unknown) => {
-            const displayValue = getSimpleDisplayValue(value);
-
-            // Add visual indicators for boolean values
-            if (typeof value === "boolean") {
-              return <Tag color={value ? "green" : "red"}>{displayValue}</Tag>;
-            }
-
-            return displayValue;
-          },
-        };
-      });
-
-    // Add meta columns (fixed position) if enabled
-    const metaColumns: ColumnsType<Record<string, unknown>> = showMetaColumns
-      ? [
-          {
-            title: "Created At",
-            dataIndex: ["meta", "created_at"],
-            key: "created_at",
-            fixed: "right",
-            render: (value: string) =>
-              value ? new Date(value).toLocaleDateString() : "-",
-          },
-          {
-            title: "Status",
-            dataIndex: ["meta", "status"],
-            key: "status",
-            fixed: "right",
-            render: (value: string) => (
-              <Tag color={value === "published" ? "green" : "orange"}>
-                {value || "draft"}
-              </Tag>
-            ),
-          },
-        ]
-      : [];
-
-    // Build action menu items
-    const actionItems: MenuProps["items"] = [];
-
-    // Add actions column (fixed position)
-    const actionsColumn: ColumnsType<Record<string, unknown>> = [
-      {
-        title: "Actions",
-        key: "actions",
-        fixed: "right",
-        render: (_: unknown, record: Record<string, unknown>) => (
-          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-            {/* Relation Button */}
-            {showRelationButton && onRelation && (
-              <Button
-                type="text"
-                size="small"
-                icon={<Link size={16} strokeWidth={1.75} />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRelation(record);
-                }}
-                title="View Relations"
-              />
-            )}
-
-            {/* Edit Button */}
-            {onEdit && (
-              <Button
-                type="text"
-                size="small"
-                icon={<Pencil size={16} strokeWidth={1.75} />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(record);
-                }}
-                title="Edit"
-              />
-            )}
-
-            {/* Action Menu */}
-            {(actionItems.length > 0 || onDelete || onDuplicate) && (
-              <Dropdown
-                menu={{
-                  items: [
-                    ...actionItems,
-                    ...(onDuplicate
-                      ? [
-                          {
-                            key: "duplicate",
-                            label: (
-                              <Popconfirm
-                                title="Duplicate Content"
-                                description="Are you sure you want to duplicate this item?"
-                                onConfirm={() => onDuplicate?.(record)}
-                                okText="Duplicate"
-                                cancelText="Cancel"
-                              >
-                                <span
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "8px",
-                                  }}
-                                >
-                                  <Copy size={16} strokeWidth={1.75} />
-                                  Duplicate
-                                </span>
-                              </Popconfirm>
-                            ),
-                          },
-                        ]
-                      : []),
-                    ...(onDelete
-                      ? [
-                          {
-                            key: "delete",
-                            label: (
-                              <Popconfirm
-                                title="Delete Content"
-                                description="Are you sure you want to delete this item?"
-                                onConfirm={() => onDelete?.(record)}
-                                okText="Delete"
-                                cancelText="Cancel"
-                                okButtonProps={{ danger: true }}
-                              >
-                                <span
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "8px",
-                                  }}
-                                >
-                                  <Trash2 size={16} strokeWidth={1.75} />
-                                  Delete
-                                </span>
-                              </Popconfirm>
-                            ),
-                            danger: true,
-                          },
-                        ]
-                      : []),
-                  ],
-                  onClick: ({ key, domEvent }) => {
-                    domEvent?.stopPropagation();
-
-                    switch (key) {
-                      default: {
-                        // Handle custom actions
-                        break;
-                      }
-                    }
-                  },
-                }}
-                trigger={["click"]}
-              >
-                <Button
-                  type="text"
-                  icon={<Ellipsis size={16} strokeWidth={1.75} />}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </Dropdown>
-            )}
-          </div>
-        ),
+  const columns: DataColumn<RecordRow>[] = [
+    {
+      title: titleField ? labelOf(titleField) : "Record",
+      key: titleField ?? "id",
+      priority: "main",
+      render: (_, record) => <span className="mono-cell-title">{nameOf(record)}</span>,
+    },
+    ...others.map((key, index): DataColumn<RecordRow> => ({
+      title: labelOf(key),
+      key,
+      ellipsis: true,
+      priority: index < SIDE_COLUMNS ? "secondary" : "detail",
+      render: (_, record) =>
+        record[key] == null || record[key] === ""
+          ? EMPTY_VALUE
+          : getSimpleDisplayValue(record[key]),
+    })),
+    {
+      // "meta." keeps these apart from fields of the model with the same name.
+      title: "Status",
+      key: "meta.status",
+      priority: "main",
+      width: 120,
+      render: (_, record) => {
+        const status = (record.meta as { status?: string } | undefined)?.status || "draft";
+        return (
+          <Tag color={status === "published" ? "green" : "orange"} className="console-capitalize">
+            {status}
+          </Tag>
+        );
       },
-    ];
+    },
+    {
+      title: "Created",
+      key: "meta.created_at",
+      width: 140,
+      render: (_, record) =>
+        formatDate((record.meta as { created_at?: string } | undefined)?.created_at),
+    },
+    {
+      title: "ID",
+      key: "meta.id",
+      priority: "detail",
+      render: (_, record) => String(record.id),
+    },
+  ];
 
-    return [...dynamicColumns, ...metaColumns, ...actionsColumn];
-  }, [
-    data,
-    simpleFields,
-    showMetaColumns,
-    onEdit,
-    onDelete,
-    onDuplicate,
-    onRelation,
-    showRelationButton,
-  ]);
-
-  const rowSelection = showSelection
-    ? {
-        selectedRowKeys,
-        onChange: (newSelectedRowKeys: React.Key[]) => {
-          onSelectionChange?.(newSelectedRowKeys);
-        },
-      }
-    : undefined;
+  if (onEdit || onDelete || onDuplicate || onRelation) {
+    columns.push({
+      title: "",
+      key: "actions",
+      width: 56,
+      align: "right",
+      render: (_, record) => (
+        <RowMenu
+          label={nameOf(record)}
+          items={[
+            ...(onEdit ? [{ key: "edit", label: "Edit", onClick: () => onEdit(record) }] : []),
+            ...(onRelation
+              ? [{ key: "relations", label: "Relations", onClick: () => onRelation(record) }]
+              : []),
+            ...(onDuplicate
+              ? [{ key: "duplicate", label: "Duplicate", onClick: () => onDuplicate(record) }]
+              : []),
+            ...(onDelete
+              ? [
+                  { type: "divider" as const },
+                  {
+                    key: "delete",
+                    label: "Delete",
+                    danger: true,
+                    onClick: () => {
+                      modal.confirm({
+                        title: `Delete “${nameOf(record)}”?`,
+                        content: "This can't be undone.",
+                        okText: "Delete",
+                        okButtonProps: { danger: true },
+                        onOk: () => onDelete(record),
+                      });
+                    },
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ),
+    });
+  }
 
   return (
-    <Table
-      columns={columns}
-      dataSource={data}
-      rowKey="id"
-      loading={loading}
-      rowSelection={rowSelection}
-      scroll={{ x: "max-content" }}
-      expandable={{
-        expandedRowRender: (record) => (
-          <ExpandedRowContent record={record} complexFields={complexFields} />
-        ),
-        rowExpandable: () => complexFields.length > 0,
-        expandIcon: ({ expanded, onExpand, record }) =>
-          complexFields.length > 0 ? (
-            <Button
-              type="text"
-              size="small"
-              icon={<Maximize2 size={16} strokeWidth={1.75} style={{ transform: `rotate(${expanded ? 90 : 0}deg)` }} />}
-              onClick={(e) => onExpand(record, e)}
-              title={expanded ? "Collapse details" : "Expand details"}
-            />
-          ) : null,
-      }}
-      pagination={
-        pagination ?? {
-          showSizeChanger: true,
-          showQuickJumper: true,
-          showTotal: (total, range) =>
-            `${range[0]}-${range[1]} of ${total} items`,
+    <>
+      {modalHolder}
+      <DataTable<RecordRow>
+        {...table}
+        columns={columns}
+        dataSource={data}
+        rowKey={(record) => String(record.id)}
+        locale={{ emptyText }}
+        rowSelection={
+          selection
+            ? {
+                type: selection.type,
+                selectedRowKeys: selection.keys,
+                onChange: selection.onChange,
+              }
+            : undefined
         }
-      }
-    />
+        onRow={onEdit ? (record) => ({ onClick: () => onEdit(record) }) : undefined}
+        rowDetails={
+          complexFields.length > 0
+            ? (record) => (
+                <ExpandedRowContent
+                  record={record}
+                  complexFields={complexFields}
+                  labelOf={labelOf}
+                />
+              )
+            : undefined
+        }
+        pagination={pagination ?? { pageSize: 20, showSizeChanger: false, hideOnSinglePage: true }}
+      />
+    </>
   );
 };
 

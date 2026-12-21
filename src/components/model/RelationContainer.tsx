@@ -1,18 +1,14 @@
 import React, { useState } from "react";
-import { Card, Button, Typography, theme, Tag, Dropdown, message } from "antd";
+import { Tag, message } from "antd";
 import { capitalize } from "lodash";
 import pluralize from "pluralize";
 import type { ConnectionInfo } from "../../types/model";
 import type { SchemaOverlayChangeKind } from "../../types/schemaDraftOverlay";
-import SchemaOverlayBadge, {
-  schemaOverlaySurfaceStyle,
-  schemaOverlayTextStyle,
-} from "./SchemaOverlayBadge";
+import RowMenu from "../ui/RowMenu";
+import SchemaRow from "./SchemaRow";
 import { useDeleteConnectionFromModelMutation } from "../../generated_gql/tanstack-query";
 import DeleteConfirmModal from "../common/DeleteConfirmModal";
 import { Database, Settings, Trash2 } from "lucide-react";
-
-const { Text } = Typography;
 
 interface RelationContainerProps {
   connection: ConnectionInfo;
@@ -33,8 +29,6 @@ const RelationContainer: React.FC<RelationContainerProps> = ({
   draftVersionLabel,
   onMutationCompleted,
 }) => {
-  const { token } = theme.useToken();
-
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [isDeleteLoader, setIsDeleteLoader] = useState(false);
 
@@ -63,26 +57,9 @@ const RelationContainer: React.FC<RelationContainerProps> = ({
     }
   };
 
-  const getRelationTypeColor = (type?: string) => {
-    switch (type) {
-      case "hasOne":
-        return "blue";
-      case "hasMany":
-        return "green";
-      case "belongsTo":
-        return "orange";
-      case "belongsToMany":
-        return "purple";
-      default:
-        return "default";
-    }
-  };
-
   const _replace = (str: string) => str.replace(/_/g, " ");
 
   const isRemoved = overlayKind === "removed";
-  const surfaceStyle = schemaOverlaySurfaceStyle(overlayKind, token);
-  const textStyle = schemaOverlayTextStyle(overlayKind);
 
   const menuItems = [
     {
@@ -104,88 +81,26 @@ const RelationContainer: React.FC<RelationContainerProps> = ({
 
   return (
     <>
-      <Card
-        style={{
-          marginBottom: "12px",
-          background: token.colorBgContainer,
-          border: `1px solid ${token.colorBorder}`,
-          borderRadius: "8px",
-          ...surfaceStyle,
-        }}
-        bodyStyle={{ padding: "16px" }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              flex: 1,
-            }}
-          >
-            <Database size={16} strokeWidth={1.75}
-              style={{ color: token.colorPrimary, fontSize: "18px" }}
-            />
-            <div style={{ flex: 1 }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  marginBottom: "4px",
-                }}
-              >
-                <Text strong style={{ fontSize: "14px", ...textStyle }}>
-                  {capitalize(model)}
-                </Text>
-                {known_as?.trim() ? (
-                  <Tag color="default">known_as: {known_as}</Tag>
-                ) : null}
-                <SchemaOverlayBadge
-                  kind={overlayKind}
-                  draftVersionLabel={draftVersionLabel}
-                />
-                <Tag color={getRelationTypeColor(connection.type)}>
-                  {connection.type || "unknown"}
-                </Tag>
-              </div>
-              <Text
-                style={{ fontSize: "12px", color: token.colorTextSecondary }}
-              >
-                {capitalize(modelName)}{" "}
-                {_replace(relation || "")}{" "}
-                {relation === "has_many"
-                  ? pluralize(model || "")
-                  : capitalize(model || "")}
-                {known_as?.trim() ? (
-                  <>
-                    {" "}
-                    · GraphQL field: <Text code>{known_as}</Text>
-                  </>
-                ) : null}
-              </Text>
-            </div>
-          </div>
-          <Dropdown
-            menu={{ items: menuItems }}
-            trigger={["click"]}
-            placement="bottomRight"
-          >
-            <Button
-              type="text"
-              icon={<Settings size={16} strokeWidth={1.75} />}
-              size="small"
-              style={{ color: token.colorTextSecondary }}
-            />
-          </Dropdown>
-        </div>
-      </Card>
+      <SchemaRow
+        name={capitalize(model)}
+        overlayKind={overlayKind}
+        draftVersionLabel={draftVersionLabel}
+        icon={<Database size={16} strokeWidth={1.75} />}
+        tags={
+          <>
+            {known_as?.trim() ? <span className="schema-row__code">{known_as}</span> : null}
+            <Tag>{connection.type || "unknown"}</Tag>
+          </>
+        }
+        meta={
+          <>
+            {capitalize(modelName)} {_replace(relation || "")}{" "}
+            {relation === "has_many" ? pluralize(model || "") : capitalize(model || "")}
+            {known_as?.trim() ? ` · GraphQL field: ${known_as}` : null}
+          </>
+        }
+        actions={<RowMenu label={`${model || "relation"} relation`} items={menuItems} />}
+      />
 
       <DeleteConfirmModal
         loader={isDeleteLoader}

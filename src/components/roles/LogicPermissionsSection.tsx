@@ -1,83 +1,77 @@
-import React, { useMemo, useState } from 'react';
-import { Checkbox, Input, Space, Typography } from 'antd';
-import type { LogicPermissionsSectionProps } from '../../types/roles';
+import React, { useMemo, useState } from "react";
+import { Checkbox, Input, Typography } from "antd";
+import type { LogicPermissionsSectionProps } from "../../types/roles";
+import { ALL_FUNCTIONS, mergeFunctionChoice } from "../../lib/apiPermissions";
+import "./roles.css";
 
 const { Text } = Typography;
 
 const SEARCH_THRESHOLD = 8;
+const NONE: string[] = [];
 
+/** Which functions may be called. Use inside `<Form.Item name="logic_executions" noStyle>`. */
 const LogicPermissionsSection: React.FC<LogicPermissionsSectionProps> = ({
   functions,
-  value = [],
+  value = NONE,
   onChange,
   disabled = false,
+  emptyMeansAll = false,
 }) => {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
+  const all = value.includes(ALL_FUNCTIONS);
 
-  const filteredFunctions = useMemo(() => {
+  const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return functions;
-    return functions.filter((fn) => fn.toLowerCase().includes(q));
+    return q ? functions.filter((name) => name.toLowerCase().includes(q)) : functions;
   }, [functions, search]);
 
-  const handleChange = (checkedValues: string[]) => {
-    // Preserve selections that are hidden by the current filter
-    if (!search.trim()) {
-      onChange?.(checkedValues);
-      return;
-    }
-    const hiddenSelected = value.filter(
-      (fn) => !filteredFunctions.includes(fn)
-    );
-    onChange?.([...new Set([...hiddenSelected, ...checkedValues])]);
-  };
-
-  const showSearch = functions.length >= SEARCH_THRESHOLD;
+  const chosen = value.filter((name) => name !== ALL_FUNCTIONS).length;
 
   return (
-    <div style={{ marginBottom: 8 }}>
-      <Text strong style={{ display: 'block', marginBottom: 8 }}>
-        Logic Executions
-      </Text>
-      <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
-        {functions.length === 0
-          ? 'No functions available'
-          : `${value.length} of ${functions.length} functions allowed`}
-      </Text>
-
-      {showSearch ? (
-        <Input.Search
-          allowClear
-          placeholder="Filter functions"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ marginBottom: 12, maxWidth: 320 }}
-          disabled={disabled}
-        />
-      ) : null}
-
-      {functions.length > 0 ? (
-        <Checkbox.Group
-          value={value}
-          onChange={handleChange}
-          disabled={disabled}
-          style={{ width: '100%' }}
-        >
-          <Space direction="vertical" style={{ width: '100%' }}>
-            {filteredFunctions.map((func) => (
-              <Checkbox key={func} value={func}>
-                {func}
-              </Checkbox>
-            ))}
-            {filteredFunctions.length === 0 ? (
-              <Text type="secondary">No functions match this filter</Text>
-            ) : null}
-          </Space>
-        </Checkbox.Group>
-      ) : (
-        <Text type="secondary">
-          No functions available for permission assignment
-        </Text>
+    <div className="permission-editor">
+      <Checkbox
+        checked={all}
+        disabled={disabled}
+        onChange={(event) => onChange?.(event.target.checked ? [ALL_FUNCTIONS] : [])}
+      >
+        All functions, including new ones
+      </Checkbox>
+      {all ? null : (
+        <>
+          <Text type="secondary">
+            {functions.length === 0
+              ? "This project has no functions yet."
+              : chosen === 0 && emptyMeansAll
+                ? "None ticked: every function is allowed."
+                : `${chosen} of ${functions.length} functions allowed`}
+          </Text>
+          {functions.length >= SEARCH_THRESHOLD ? (
+            <div className="permission-editor__tools">
+              <Input
+                allowClear
+                placeholder="Search functions"
+                aria-label="Search functions"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+          ) : null}
+          {functions.length > 0 ? (
+            <Checkbox.Group
+              className="function-list"
+              value={value}
+              disabled={disabled}
+              onChange={(checked) => onChange?.(mergeFunctionChoice(value, shown, checked))}
+            >
+              {shown.map((name) => (
+                <Checkbox key={name} value={name}>
+                  {name}
+                </Checkbox>
+              ))}
+              {shown.length === 0 ? <Text type="secondary">No functions match.</Text> : null}
+            </Checkbox.Group>
+          ) : null}
+        </>
       )}
     </div>
   );

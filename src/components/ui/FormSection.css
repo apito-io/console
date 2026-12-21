@@ -4,6 +4,10 @@
   max-width: 640px;
 }
 
+.form-section--full {
+  max-width: none;
+}
+
 .form-section + .form-section {
   margin-top: 8px;
 }
@@ -53,4 +57,47 @@
 
 .form-section--advanced.ant-collapse .ant-collapse-body {
   padding-inline: 0;
+}
+
+/* Numbers and dates fill their column like every other field. */
+.form-section .ant-input-number,
+.form-section .ant-picker {
+  width: 100%;
+}
+
+/* A settings page made of several cards. */
+.settings-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* One line of text with its button. */
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+}
+
+.settings-row:first-child {
+  padding-top: 0;
+}
+
+.settings-row:last-child {
+  padding-bottom: 0;
+}
+
+.settings-row + .settings-row {
+  border-top: 1px solid var(--console-border-muted);
+}
+
+.settings-logo {
+  display: block;
+  max-width: 160px;
+  max-height: 64px;
+  margin-top: 8px;
+  object-fit: contain;
 }

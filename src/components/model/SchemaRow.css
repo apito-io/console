@@ -1,0 +1,139 @@
+.schema-row {
+  margin-bottom: 8px;
+  padding: 8px 8px 8px 12px;
+  background: var(--console-surface);
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md);
+}
+
+/* Draft changes that are not live yet. */
+.schema-row--added,
+.schema-row--modified {
+  background: var(--apito-color-warning-bg);
+  border-color: var(--apito-color-warning);
+}
+
+.schema-row--removed {
+  background: var(--apito-color-error-bg);
+  border-color: var(--apito-color-error);
+}
+
+.schema-row--removed .schema-row__name {
+  text-decoration: line-through;
+}
+
+.schema-row__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.schema-row__handle,
+.schema-row__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--console-text-secondary);
+}
+
+.schema-row__handle {
+  width: 20px;
+  height: 32px;
+}
+
+.schema-row__handle--active {
+  cursor: grab;
+  touch-action: none;
+}
+
+.schema-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.schema-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+/* Long names break inside the word only when the whole row is too narrow for them. */
+.schema-row__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--console-text);
+}
+
+.schema-row__code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--console-text-secondary);
+}
+
+.schema-row__meta {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--console-text-secondary);
+}
+
+.schema-row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.schema-row__children {
+  margin: 8px 0 4px 10px;
+  padding: 4px 0 0 16px;
+  border-left: 2px solid var(--console-border-muted);
+}
+
+.schema-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 24px;
+}
+
+.schema-columns__head {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 1100px) {
+  .schema-columns--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .schema-row {
+    padding: 6px 4px 6px 8px;
+  }
+
+  .schema-row__line {
+    gap: 8px;
+  }
+
+  .schema-row__handle {
+    width: 32px;
+    height: 40px;
+  }
+
+  .schema-row__actions .ant-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* Nested fields keep their width: a thinner indent for each level. */
+  .schema-row__children {
+    margin-left: 4px;
+    padding-left: 8px;
+  }
+}

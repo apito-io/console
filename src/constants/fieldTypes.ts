@@ -22,8 +22,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         },
         root_json_name: 'book',
         field_type: 'relation',
-        label: 'Model Relationships',
-        description: 'Create Relations Between Models',
+        label: 'Relation',
+        description: 'Link this model to another one',
     },
     {
         example_json: {
@@ -35,8 +35,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'book',
         field_type: Field_Type_Enum.Object,
         input_type: Input_Type_Enum.Object,
-        label: 'Ojbect Schema',
-        description: 'Single Object With Multiple Fields',
+        label: 'Object',
+        description: 'One group of fields',
     },
     {
         example_json: [
@@ -56,8 +56,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'books',
         field_type: Field_Type_Enum.Repeated,
         input_type: Input_Type_Enum.Repeated,
-        label: 'Array Schema',
-        description: 'List of Objects with Multiple Fields',
+        label: 'List of objects',
+        description: 'A repeating group of fields',
     },
     {
         example_json: {
@@ -66,8 +66,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: null,
         field_type: Field_Type_Enum.Text,
         input_type: Input_Type_Enum.String,
-        label: 'Text Field',
-        description: 'Single line text Input',
+        label: 'Text',
+        description: 'A short line of text',
     },
     {
         example_json: {
@@ -76,8 +76,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'product',
         field_type: Field_Type_Enum.Multiline,
         input_type: Input_Type_Enum.String,
-        label: 'Rich Text Field',
-        description: 'Multiline editor with formatting options',
+        label: 'Rich text',
+        description: 'Long text with formatting',
     },
     {
         example_json: {
@@ -86,8 +86,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: null,
         field_type: Field_Type_Enum.Date,
         input_type: Input_Type_Enum.String,
-        label: 'DateTime Field',
-        description: 'Date & Time input field',
+        label: 'Date and time',
+        description: 'A date, with or without a time',
     },
     {
         example_json: ['list item 1', 'list item 2', 'list item 3'],
@@ -95,8 +95,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         field_type: Field_Type_Enum.List,
         field_sub_type: Field_Sub_Type_Enum.DynamicList,
         input_type: Input_Type_Enum.String,
-        label: 'Dynamic Array',
-        description: 'Flexible list allowing multiple items',
+        label: 'List of texts',
+        description: 'People add as many entries as they like',
     },
     {
         example_json: ['peach', 'apple', 'orange'],
@@ -104,8 +104,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         field_type: Field_Type_Enum.List,
         field_sub_type: Field_Sub_Type_Enum.Dropdown,
         input_type: Input_Type_Enum.String,
-        label: 'Dropdown Menu',
-        description: 'Predefined list for single selection',
+        label: 'Dropdown',
+        description: 'One choice from a fixed list',
     },
     {
         example_json: ['peach', 'apple', 'orange'],
@@ -113,8 +113,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         field_type: Field_Type_Enum.List,
         field_sub_type: Field_Sub_Type_Enum.MultiSelect,
         input_type: Input_Type_Enum.String,
-        label: 'Multi-Checkbox Selector',
-        description: 'Allows selecting multiple options from list',
+        label: 'Multi-select',
+        description: 'Several choices from a fixed list',
     },
     {
         example_json: {
@@ -123,8 +123,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'product',
         field_type: Field_Type_Enum.Boolean,
         input_type: Input_Type_Enum.Bool,
-        label: 'Boolean Field',
-        description: 'True or False togget input',
+        label: 'Yes or no',
+        description: 'A switch',
     },
     {
         example_json: {
@@ -135,8 +135,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'image',
         field_type: Field_Type_Enum.Media,
         input_type: Input_Type_Enum.String,
-        label: 'File Upload',
-        description: 'Upload and Tag images or files',
+        label: 'File',
+        description: 'Pictures and documents',
     },
     {
         example_json: {
@@ -145,8 +145,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'product',
         field_type: Field_Type_Enum.Number,
         input_type: Input_Type_Enum.Int,
-        label: 'Integer Field',
-        description: 'Input for whole numbers only',
+        label: 'Whole number',
+        description: 'Such as 5 or 120',
     },
     {
         example_json: {
@@ -155,8 +155,8 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'product',
         field_type: Field_Type_Enum.Number,
         input_type: Input_Type_Enum.Double,
-        label: 'Decimal Field',
-        description: 'Input for decimal numbers',
+        label: 'Decimal number',
+        description: 'Such as 4.75',
     },
     {
         example_json: {
@@ -166,7 +166,7 @@ export const fieldTypeOptions: FieldTypeOption[] = [
         root_json_name: 'shop_location',
         field_type: Field_Type_Enum.Geo,
         input_type: Input_Type_Enum.Geo,
-        label: 'GeoPoint Field',
-        description: 'Latitute & Longitute input',
+        label: 'Location',
+        description: 'Latitude and longitude',
     },
 ]; 

@@ -9,6 +9,8 @@ import {
 } from "../../generated_gql/tanstack-query";
 import type { MenuProps } from "antd";
 import ModelNamePreview from "./ModelNamePreview";
+import { modelNameRules } from "./modelNameRules";
+import DeleteConfirmModal from "../common/DeleteConfirmModal";
 import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
 import { invalidateModelQueries } from "../../lib/schemaCache";
 import { Copy, Ellipsis, Pencil, Trash2 } from "lucide-react";
@@ -27,10 +29,6 @@ interface DuplicateFormData {
   duplicateName: string;
 }
 
-interface DeleteConfirmData {
-  confirmText: string;
-}
-
 const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
   modelName,
   onModelUpdated,
@@ -41,7 +39,6 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
   const [loading, setLoading] = useState(false);
   const [renameForm] = Form.useForm<RenameFormData>();
   const [duplicateForm] = Form.useForm<DuplicateFormData>();
-  const [deleteForm] = Form.useForm<DeleteConfirmData>();
 
   const queryClient = useQueryClient();
   const { onSchemaMutationCompleted } = useConsoleExtensions();
@@ -58,9 +55,7 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
       });
 
       if (result.updateModel) {
-        message.success(
-          `Model "${modelName}" renamed to "${canonicalNew}" successfully`
-        );
+        message.success(`Model "${modelName}" renamed to "${canonicalNew}" successfully`);
         setIsRenameModalVisible(false);
         renameForm.resetFields();
         await invalidateModelQueries(queryClient, canonicalNew);
@@ -68,15 +63,14 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
         await onSchemaMutationCompleted?.();
       }
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to rename model";
+      const errorMessage = error instanceof Error ? error.message : "Failed to rename model";
       message.error(errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDeleteSubmit = async (_values: DeleteConfirmData) => {
+  const handleDeleteSubmit = async () => {
     setLoading(true);
     try {
       const result = await updateModelMutation({
@@ -87,14 +81,12 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
       if (result.updateModel) {
         message.success(`Model "${modelName}" deleted successfully`);
         setIsDeleteModalVisible(false);
-        deleteForm.resetFields();
         await invalidateModelQueries(queryClient);
         onModelUpdated();
         await onSchemaMutationCompleted?.();
       }
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete model";
+      const errorMessage = error instanceof Error ? error.message : "Failed to delete model";
       message.error(errorMessage);
     } finally {
       setLoading(false);
@@ -126,9 +118,7 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
       });
 
       if (result.updateModel) {
-        message.success(
-          `Model "${modelName}" duplicated as "${dupCanonical}" successfully`
-        );
+        message.success(`Model "${modelName}" duplicated as "${dupCanonical}" successfully`);
         setIsDuplicateModalVisible(false);
         duplicateForm.resetFields();
         await invalidateModelQueries(queryClient, dupCanonical);
@@ -136,8 +126,7 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
         await onSchemaMutationCompleted?.();
       }
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to duplicate model";
+      const errorMessage = error instanceof Error ? error.message : "Failed to duplicate model";
       message.error(errorMessage);
     } finally {
       setLoading(false);
@@ -184,26 +173,19 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
 
   return (
     <>
-      <Dropdown
-        menu={{ items: menuItems }}
-        trigger={["click"]}
-        placement="bottomRight"
-      >
+      <Dropdown menu={{ items: menuItems }} trigger={["click"]} placement="bottomRight">
         <Button
           type="text"
           icon={<Ellipsis size={16} strokeWidth={1.75} />}
-          size="small"
-          style={{
-            border: "none",
-            boxShadow: "none",
-            padding: "4px",
-          }}
+          aria-label={`Actions for ${modelName}`}
           onClick={(e) => e.stopPropagation()}
         />
       </Dropdown>
 
       <Modal
-        title={`Rename Model: ${modelName}`}
+        title={`Rename “${modelName}”`}
+        okText="Rename"
+        width={440}
         open={isRenameModalVisible}
         onCancel={() => {
           setIsRenameModalVisible(false);
@@ -211,7 +193,7 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
         }}
         onOk={() => renameForm.submit()}
         confirmLoading={loading}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={renameForm}
@@ -220,34 +202,12 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
           preserve={false}
           initialValues={{ newName: modelName }}
         >
-          <Form.Item
-            name="newName"
-            label="New Model Name"
-            rules={[
-              { required: true, message: "Please enter a new model name" },
-              { min: 2, message: "Model name must be at least 2 characters" },
-              { max: 50, message: "Model name must be at most 50 characters" },
-              {
-                validator: async (_, value) => {
-                  if (!value || typeof value !== "string") return;
-                  try {
-                    canonicalizeModelName(value);
-                  } catch (e) {
-                    throw new Error(
-                      e instanceof Error ? e.message : "Invalid model name"
-                    );
-                  }
-                },
-              },
-            ]}
-          >
-            <Input placeholder="e.g. food_order or foodOrder" autoFocus />
+          <Form.Item name="newName" label="New name" rules={modelNameRules}>
+            <Input autoFocus />
           </Form.Item>
           <Form.Item shouldUpdate noStyle>
             {() => {
-              const raw = renameForm.getFieldValue("newName") as
-                | string
-                | undefined;
+              const raw = renameForm.getFieldValue("newName") as string | undefined;
               return <ModelNamePreview rawName={raw} />;
             }}
           </Form.Item>
@@ -255,7 +215,9 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
       </Modal>
 
       <Modal
-        title={`Duplicate Model: ${modelName}`}
+        title={`Duplicate “${modelName}”`}
+        okText="Duplicate"
+        width={440}
         open={isDuplicateModalVisible}
         onCancel={() => {
           setIsDuplicateModalVisible(false);
@@ -263,7 +225,7 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
         }}
         onOk={() => duplicateForm.submit()}
         confirmLoading={loading}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form
           form={duplicateForm}
@@ -275,86 +237,24 @@ const ModelOperationsDropdown: React.FC<ModelOperationsDropdownProps> = ({
             duplicateName: `${modelName}_copy`,
           }}
         >
-          <Form.Item name="sourceModel" label="Source Model">
-            <Input disabled />
+          <Form.Item name="sourceModel" hidden>
+            <Input />
           </Form.Item>
 
-          <Form.Item
-            name="duplicateName"
-            label="Duplicate Model Name"
-            rules={[
-              {
-                required: true,
-                message: "Please enter a duplicate model name",
-              },
-              { min: 2, message: "Model name must be at least 2 characters" },
-              { max: 50, message: "Model name must be at most 50 characters" },
-              {
-                validator: async (_, value) => {
-                  if (!value || typeof value !== "string") return;
-                  try {
-                    canonicalizeModelName(value);
-                  } catch (e) {
-                    throw new Error(
-                      e instanceof Error ? e.message : "Invalid model name"
-                    );
-                  }
-                },
-              },
-            ]}
-          >
-            <Input placeholder="Enter duplicate model name" autoFocus />
+          <Form.Item name="duplicateName" label="Name of the copy" rules={modelNameRules}>
+            <Input autoFocus />
           </Form.Item>
         </Form>
       </Modal>
 
-      <Modal
-        title="Delete Model"
-        open={isDeleteModalVisible}
-        onCancel={() => {
-          setIsDeleteModalVisible(false);
-          deleteForm.resetFields();
-        }}
-        onOk={() => deleteForm.submit()}
-        confirmLoading={loading}
-        okType="danger"
-        okText="Delete"
-        destroyOnClose
-      >
-        <Form
-          form={deleteForm}
-          layout="vertical"
-          onFinish={handleDeleteSubmit}
-          preserve={false}
-        >
-          <p>
-            Are you sure you want to delete the model{" "}
-            <strong>"{modelName}"</strong>?
-          </p>
-          <p
-            style={{ color: "#ff4d4f", fontSize: "14px", marginBottom: "16px" }}
-          >
-            This action cannot be undone and will permanently delete all data
-            associated with this model.
-          </p>
-
-          <Form.Item
-            name="confirmText"
-            label={`Type "DELETE" to confirm deletion`}
-            rules={[
-              { required: true, message: "Please type DELETE to confirm" },
-              {
-                validator: (_, value) =>
-                  value === "DELETE"
-                    ? Promise.resolve()
-                    : Promise.reject(new Error("You must type DELETE exactly")),
-              },
-            ]}
-          >
-            <Input placeholder="Type DELETE to confirm" autoFocus />
-          </Form.Item>
-        </Form>
-      </Modal>
+      <DeleteConfirmModal
+        isVisible={isDeleteModalVisible}
+        setIsVisible={setIsDeleteModalVisible}
+        loader={loading}
+        title={`Delete “${modelName}”?`}
+        description="The model and all of its records are removed. This can't be undone."
+        handleModelConfirm={() => void handleDeleteSubmit()}
+      />
     </>
   );
 };

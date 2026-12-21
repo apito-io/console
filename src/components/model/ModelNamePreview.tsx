@@ -1,40 +1,36 @@
 import React from "react";
-import { Space, Tag, Typography } from "antd";
 import {
   camelFromCanonical,
   canonicalizeModelName,
   pascalFromCanonical,
 } from "../../utils/apitoNaming";
+import "./model.css";
 
 interface ModelNamePreviewProps {
   rawName?: string;
 }
 
+/** Shows what the typed name becomes in the API. */
 const ModelNamePreview: React.FC<ModelNamePreviewProps> = ({ rawName }) => {
   if (!rawName || typeof rawName !== "string") return null;
 
   try {
     const canonical = canonicalizeModelName(rawName);
-    const singularQuery = camelFromCanonical(canonical);
-    const listQuery = `${singularQuery}List`;
-    const pascalName = pascalFromCanonical(canonical);
-    const createMutation = `create${pascalName}`;
-    const updateMutation = `update${pascalName}`;
-    const deleteMutation = `delete${pascalName}`;
-
+    const single = camelFromCanonical(canonical);
+    const pascal = pascalFromCanonical(canonical);
     return (
-      <Space direction="vertical" size={8} style={{ width: "100%" }}>
-        <Space size={8} wrap>
-          <Typography.Text strong>Canonical id</Typography.Text>
-          <Tag>{canonical}</Tag>
-        </Space>
-
-        <Space size={8} wrap>
-          <Typography.Text strong>GraphQL</Typography.Text>
-          <Tag>{`Query: ${singularQuery}, ${listQuery}`}</Tag>
-          <Tag>{`Mutation: ${createMutation}, ${updateMutation}, ${deleteMutation}`}</Tag>
-        </Space>
-      </Space>
+      <dl className="model-name-preview">
+        <dt>Saved as</dt>
+        <dd>{canonical}</dd>
+        <dt>Queries</dt>
+        <dd>
+          {single}, {single}List
+        </dd>
+        <dt>Mutations</dt>
+        <dd>
+          create{pascal}, update{pascal}, delete{pascal}
+        </dd>
+      </dl>
     );
   } catch {
     return null;

@@ -1,0 +1,32 @@
+.repeat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 12px 8px 4px 12px;
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md);
+}
+
+.repeat-item__fields {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 12px;
+  min-width: 0;
+}
+
+.repeat-item .ant-form-item {
+  margin-bottom: 8px;
+}
+
+.repeat-item .ant-input-number {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .repeat-item > .ant-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

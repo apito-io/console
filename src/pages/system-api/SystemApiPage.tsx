@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Button, Tabs, Typography } from "antd";
+import "../../lib/editorWorkers";
 import { GraphiQL } from "graphiql";
 import { createGraphiQLFetcher } from "@graphiql/toolkit";
 import { explorerPlugin } from "@graphiql/plugin-explorer";

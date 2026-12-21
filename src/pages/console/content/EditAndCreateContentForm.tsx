@@ -1,17 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Form,
-  Button,
-  Space,
-  message,
-  Typography,
-  Spin,
-  Alert,
-  Tabs,
-  Layout,
-  Descriptions,
-  Tag,
-} from "antd";
+import { Alert, Button, Form, Skeleton, Tabs, Tag, Typography, message } from "antd";
 import {
   useGetModelDetailsQuery,
   useGetSingleDataQuery,
@@ -20,12 +8,10 @@ import {
 } from "../../../generated_gql/tanstack-query";
 import DynamicFormGenerator from "../../../components/forms/DynamicFormGenerator";
 import { useTourTracking } from "../../../hooks/useTourTracking";
-import { CloudUpload, Pencil } from "lucide-react";
+import FormDrawer from "../../../components/ui/FormDrawer";
+import ConsoleCard from "../../../components/console/ConsoleCard";
+import { formatDate } from "../../../lib/format";
 import "../../../components/console/ConsoleShell.css";
-
-const { Text } = Typography;
-const { TabPane } = Tabs;
-const { Content, Sider } = Layout;
 
 interface EditAndCreateContentFormProps {
   contentData?: {
@@ -37,6 +23,8 @@ interface EditAndCreateContentFormProps {
   formType: "create" | "edit";
   onContentCreated?: () => void;
   onContentEdited?: () => void;
+  /** Shows the form in a side panel. Without it the form is part of the page. */
+  drawer?: { open: boolean; onClose: () => void };
 }
 
 const EditAndCreateContentForm: React.FC<EditAndCreateContentFormProps> = ({
@@ -44,6 +32,7 @@ const EditAndCreateContentForm: React.FC<EditAndCreateContentFormProps> = ({
   formType,
   onContentCreated,
   onContentEdited,
+  drawer,
 }) => {
   const [form] = Form.useForm();
   const [activeLocale, setActiveLocale] = useState<string>("en");
@@ -59,10 +48,7 @@ const EditAndCreateContentForm: React.FC<EditAndCreateContentFormProps> = ({
     data: formGenerationData,
     isLoading: formGenerationLoading,
     error: formGenerationError,
-  } = useGetModelDetailsQuery(
-    { model_name: modelName },
-    { enabled: Boolean(modelName) }
-  );
+  } = useGetModelDetailsQuery({ model_name: modelName }, { enabled: Boolean(modelName) });
 
   const {
     data: formData,
@@ -76,43 +62,37 @@ const EditAndCreateContentForm: React.FC<EditAndCreateContentFormProps> = ({
       revision: false,
       single_page_data: false,
     },
-    { enabled: Boolean(isEdit && contentId && modelName) }
+    { enabled: Boolean(isEdit && contentId && modelName) },
   );
 
-  const { mutateAsync: createData, isPending: createLoading } =
-    useCreateModelDataMutation({
-      onSuccess: () => {
-        message.success(`New ${modelName} created successfully!`);
-        trackContentAdded();
-        onContentCreated?.();
-      },
-      onError: (error) => {
-        message.error(
-          `Failed to create ${modelName}: ${
-            error instanceof Error ? error.message : "Create failed"
-          }`
-        );
-      },
-    });
+  const { mutateAsync: createData, isPending: createLoading } = useCreateModelDataMutation({
+    onSuccess: () => {
+      message.success("Record created");
+      trackContentAdded();
+      onContentCreated?.();
+    },
+    onError: (error) => {
+      message.error(
+        `Failed to create ${modelName}: ${
+          error instanceof Error ? error.message : "Create failed"
+        }`,
+      );
+    },
+  });
 
-  const { mutateAsync: updateData, isPending: updateLoading } =
-    useUpdateSingleDataMutation({
-      onSuccess: () => {
-        message.success(
-          `${modelName} ${
-            submitType === "draft" ? "saved as draft" : "published"
-          } successfully!`
-        );
-        onContentEdited?.();
-      },
-      onError: (error) => {
-        message.error(
-          `Failed to update ${modelName}: ${
-            error instanceof Error ? error.message : "Update failed"
-          }`
-        );
-      },
-    });
+  const { mutateAsync: updateData, isPending: updateLoading } = useUpdateSingleDataMutation({
+    onSuccess: () => {
+      message.success(submitType === "draft" ? "Draft saved" : "Record published");
+      onContentEdited?.();
+    },
+    onError: (error) => {
+      message.error(
+        `Failed to update ${modelName}: ${
+          error instanceof Error ? error.message : "Update failed"
+        }`,
+      );
+    },
+  });
 
   useEffect(() => {
     if (formData?.getSingleData?.data && isEdit) {
@@ -157,6 +137,7 @@ const EditAndCreateContentForm: React.FC<EditAndCreateContentFormProps> = ({
           .map((field: any) => field.errors?.join(", ") || "Validation error")
           .filter(Boolean);
         setFormErrors(errors);
+        form.scrollToField(error.errorFields[0]?.name, { block: "center" });
       } else {
         console.error("Form submission error:", error);
       }
@@ -171,237 +152,144 @@ const EditAndCreateContentForm: React.FC<EditAndCreateContentFormProps> = ({
     await onUpdate({ status: "draft" });
   };
 
-  if (formGenerationLoading || (isEdit && formDataLoading)) {
-    return (
-      <div className="content-form-loading">
-        <Spin size="large" />
-      </div>
-    );
-  }
+  const saving = createLoading || updateLoading;
+  const loadError = formGenerationError || (isEdit ? formDataError : null);
 
-  if (formGenerationError) {
-    return (
-      <Alert
-        message="Error"
-        description={`Failed to load form structure: ${formGenerationError instanceof Error ? formGenerationError.message : "Unknown error"}`}
-        type="error"
-        showIcon
-        className="console-mx-inset"
-      />
-    );
-  }
-
-  if (isEdit && formDataError) {
-    return (
-      <Alert
-        message="Error"
-        description={`Failed to load content data: ${formDataError instanceof Error ? formDataError.message : "Unknown error"}`}
-        type="error"
-        showIcon
-        className="console-mx-inset"
-      />
-    );
-  }
-
-  if (!modelInfo || !fields.length) {
-    return (
-      <Alert
-        message="No Form Configuration"
-        description={`No form fields found for model: ${modelName}`}
-        type="warning"
-        showIcon
-        className="console-mx-inset"
-      />
-    );
-  }
-
-  const renderFormContent = () => {
-    if (locales.length > 1) {
+  const renderBody = () => {
+    if (formGenerationLoading || (isEdit && formDataLoading)) return <Skeleton active />;
+    if (loadError) {
       return (
-        <Tabs activeKey={activeLocale} onChange={setActiveLocale} type="card">
-          {locales.map((locale: string) => (
-            <TabPane tab={locale.toUpperCase()} key={locale}>
-              <DynamicFormGenerator
-                fields={fields}
-                form={form}
-                disabled={createLoading || updateLoading}
-              />
-            </TabPane>
-          ))}
-        </Tabs>
+        <Alert
+          type="error"
+          showIcon
+          title="The record could not be loaded"
+          description={loadError instanceof Error ? loadError.message : undefined}
+        />
       );
     }
-
+    if (!fields.length) {
+      return (
+        <Alert type="info" showIcon title={`Add fields to ${modelName} before adding records.`} />
+      );
+    }
     return (
-      <DynamicFormGenerator
-        fields={fields}
+      <Form
         form={form}
-        disabled={createLoading || updateLoading}
-      />
-    );
-  };
-
-  const renderMetadataSidebar = () => {
-    if (!isEdit) return null;
-
-    const contentId = formData?.getSingleData?.id;
-    const contentKey = formData?.getSingleData?._key;
-    const createdBy = formData?.getSingleData?.meta?.created_by?.first_name;
-    const editedBy =
-      formData?.getSingleData?.meta?.last_modified_by?.first_name;
-    const status = formData?.getSingleData?.meta?.status || "draft";
-    const createdAt = formData?.getSingleData?.meta?.created_at;
-    const updatedAt = formData?.getSingleData?.meta?.updated_at;
-
-    return (
-      <Descriptions
-        size="small"
-        column={1}
         layout="vertical"
-        bordered
-        className="content-form-meta"
+        validateMessages={{
+          required: "${label} is required",
+          types: {
+            email: "${label} is not a valid email",
+            number: "${label} is not a valid number",
+          },
+        }}
       >
-        <Descriptions.Item
-          label={
-            <div className="content-form-meta-label">
-              <div className="content-form-meta-dot content-form-meta-dot--created" />
-              <Text>Created By</Text>
-            </div>
-          }
-        >
-          {createdBy ? (
-            <Space size={1} direction="vertical">
-              <Text strong>{createdBy}</Text>
-              <Text type="secondary">
-                {createdAt ? new Date(createdAt).toLocaleDateString() : "-"}
-              </Text>
-            </Space>
-          ) : (
-            "-"
-          )}
-        </Descriptions.Item>
-
-        <Descriptions.Item
-          label={
-            <div className="content-form-meta-label">
-              <div className="content-form-meta-dot content-form-meta-dot--edited" />
-              <Text>Edited By</Text>
-            </div>
-          }
-        >
-          {editedBy ? (
-            <Space size={1} direction="vertical">
-              <Text strong>{editedBy}</Text>
-              <Text type="secondary">
-                {updatedAt ? new Date(updatedAt).toLocaleDateString() : "-"}
-              </Text>
-            </Space>
-          ) : (
-            "-"
-          )}
-        </Descriptions.Item>
-
-        <Descriptions.Item label="Status">
-          <Tag color={status === "published" ? "green" : "orange"}>
-            {status}
-          </Tag>
-        </Descriptions.Item>
-
-        <Descriptions.Item label="Localization">
-          {locales.map((locale: string) => (
-            <Tag key={locale} className="console-capitalize">
-              {locale}
-            </Tag>
-          ))}
-        </Descriptions.Item>
-
-        <Descriptions.Item label="Content ID">
-          <Text code className="console-text-xs">
-            {contentKey || contentId || "-"}
-          </Text>
-        </Descriptions.Item>
-
-        <Descriptions.Item label="Revision History">
-          <Text type="secondary">No Revision History Found</Text>
-        </Descriptions.Item>
-      </Descriptions>
+        {formErrors.length > 0 ? (
+          <Alert
+            type="error"
+            showIcon
+            className="console-mb-md"
+            title="Not saved yet"
+            description={formErrors.join(". ")}
+          />
+        ) : null}
+        {locales.length > 1 ? (
+          <Tabs
+            activeKey={activeLocale}
+            onChange={setActiveLocale}
+            items={locales.map((locale: string) => ({ key: locale, label: locale.toUpperCase() }))}
+          />
+        ) : null}
+        <DynamicFormGenerator fields={fields} form={form} disabled={saving} />
+      </Form>
     );
   };
+
+  const record = formData?.getSingleData;
+  const meta = record?.meta;
+  const status = meta?.status || "draft";
+  const history = [
+    meta?.created_at
+      ? `Created ${formatDate(meta.created_at)}${
+          meta.created_by?.first_name ? ` by ${meta.created_by.first_name}` : ""
+        }`
+      : "",
+    meta?.updated_at
+      ? `Edited ${formatDate(meta.updated_at)}${
+          meta.last_modified_by?.first_name ? ` by ${meta.last_modified_by.first_name}` : ""
+        }`
+      : "",
+  ].filter(Boolean);
+
+  const facts =
+    isEdit && record ? (
+      <>
+        {history.length > 0 ? <div>{history.join(" · ")}</div> : null}
+        <Typography.Text type="secondary" copyable={{ text: record._key || record.id || "" }}>
+          ID {record._key || record.id}
+        </Typography.Text>
+      </>
+    ) : undefined;
+
+  const ready = fields.length > 0 && !loadError && !formGenerationLoading;
+  const actions = (
+    <div className="form-drawer__footer">
+      <Button
+        loading={submitType === "draft" && saving}
+        disabled={!ready || saving}
+        onClick={() => {
+          setSubmitType("draft");
+          void handleSaveDraft();
+        }}
+      >
+        Save draft
+      </Button>
+      <Button
+        type="primary"
+        loading={submitType === "publish" && saving}
+        disabled={!ready || saving}
+        onClick={() => {
+          setSubmitType("publish");
+          void handleSubmit();
+        }}
+      >
+        Publish
+      </Button>
+    </div>
+  );
+
+  const statusTag = isEdit ? (
+    <Tag color={status === "published" ? "green" : "orange"} className="console-capitalize">
+      {status}
+    </Tag>
+  ) : null;
+
+  if (drawer) {
+    return (
+      <FormDrawer
+        open={drawer.open}
+        onClose={drawer.onClose}
+        form={form}
+        saving={saving}
+        width={720}
+        title={
+          <>
+            {isEdit ? "Edit" : "New"} {modelName} {statusTag}
+          </>
+        }
+        description={facts}
+        footer={actions}
+      >
+        {renderBody()}
+      </FormDrawer>
+    );
+  }
 
   return (
-    <Layout className="content-form-layout">
-      <Content className="content-form-layout__main">
-        <div className="console-mb-md">
-          {formErrors.length > 0 && (
-            <div className="console-mb-md">
-              {formErrors.map((error, index) => (
-                <Alert
-                  key={index}
-                  message={error}
-                  type="error"
-                  showIcon
-                  className="console-mb-xs"
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="content-form-toolbar">
-            <Space>
-              <Button
-                onClick={() => {
-                  setSubmitType("draft");
-                  handleSaveDraft();
-                }}
-                icon={<Pencil size={16} strokeWidth={1.75} />}
-                loading={
-                  submitType === "draft" && (createLoading || updateLoading)
-                }
-                disabled={
-                  submitType === "publish" && (createLoading || updateLoading)
-                }
-              >
-                {isEdit ? "UPDATE DRAFT" : "SAVE AS DRAFT"}
-              </Button>
-              <Button
-                type="primary"
-                onClick={() => {
-                  setSubmitType("publish");
-                  handleSubmit();
-                }}
-                icon={<CloudUpload size={16} strokeWidth={1.75} />}
-                loading={
-                  submitType === "publish" && (createLoading || updateLoading)
-                }
-                disabled={
-                  submitType === "draft" && (createLoading || updateLoading)
-                }
-              >
-                {isEdit ? "PUBLISH" : "PUBLISH"}
-              </Button>
-            </Space>
-          </div>
-        </div>
-
-        <Form
-          form={form}
-          layout="vertical"
-          validateMessages={{
-            required: "${label} is required!",
-            types: {
-              email: "${label} is not a valid email!",
-              number: "${label} is not a valid number!",
-            },
-          }}
-        >
-          <div className="console-mt-xs">{renderFormContent()}</div>
-        </Form>
-      </Content>
-
-      <Sider className="content-form-layout__sider" width="25%">
-        {renderMetadataSidebar()}
-      </Sider>
-    </Layout>
+    <ConsoleCard title={statusTag ?? "New record"} extra={actions}>
+      {facts ? <div className="console-mb-md">{facts}</div> : null}
+      {renderBody()}
+    </ConsoleCard>
   );
 };
 

@@ -11,11 +11,7 @@ import RolesTable from "../../../components/roles/RolesTable";
 import RolesDrawer from "../../../components/roles/RolesDrawer";
 import type { RoleFormData } from "../../../types/roles";
 import { useSettingsPageMeta } from "../../../contexts/SettingsPageMetaContext";
-import { Plus, Shield } from "lucide-react";
-import {
-  ConsoleCard,
-  ConsoleCardTitle,
-} from "../../../components/console";
+import { Plus } from "lucide-react";
 
 interface DuplicateRoleFormValues {
   new_name: string;
@@ -144,29 +140,27 @@ const RolesSettingsPage: React.FC = () => {
   const headerActions = useMemo(
     () => (
       <Button type="primary" icon={<Plus size={16} strokeWidth={1.75} />} onClick={handleCreateRole}>
-        Create Role
+        Create role
       </Button>
     ),
     [handleCreateRole],
   );
 
-  useSettingsPageMeta({ actions: headerActions });
+  useSettingsPageMeta({
+    title: "Roles & Permissions",
+    description:
+      "What app and API users can do in this project. People who work in this console are invited from Teams.",
+    actions: headerActions,
+  });
 
   return (
     <div>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        message="Project roles apply to app and API users"
-        description="Console collaborators are invited from Teams. These roles do not control workspace membership."
-      />
       {rolesError ? (
         <Alert
           type="error"
           showIcon
-          style={{ marginBottom: 16 }}
-          message="Failed to load project roles"
+          className="console-mb-md"
+          title="Failed to load project roles"
           description={
             rolesQueryError instanceof Error
               ? rolesQueryError.message
@@ -174,22 +168,17 @@ const RolesSettingsPage: React.FC = () => {
           }
         />
       ) : null}
-      <ConsoleCard
-        className="mono-table-card"
-        title={<ConsoleCardTitle icon={Shield} label="Project roles" />}
-      >
-        <RolesTable
-          rolesData={rolesData}
-          loading={rolesLoading}
-          onEditRole={handleEditRole}
-          onDuplicateRole={handleDuplicateRole}
-          onDeleteRole={handleDeleteRole}
-          deleteLoading={deleteLoading}
-        />
-      </ConsoleCard>
+      <RolesTable
+        rolesData={rolesData}
+        loading={rolesLoading}
+        onEditRole={handleEditRole}
+        onDuplicateRole={handleDuplicateRole}
+        onDeleteRole={handleDeleteRole}
+        deleteLoading={deleteLoading}
+      />
 
       <Modal
-        title="Duplicate Role"
+        title="Duplicate role"
         open={duplicateModalOpen}
         onCancel={handleCloseDuplicateModal}
         onOk={() => duplicateForm.submit()}

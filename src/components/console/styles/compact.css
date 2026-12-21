@@ -84,12 +84,61 @@
     gap: 8px;
   }
 
+  /* A lone icon stays beside the title. */
+  .console-page-header:has(.console-page-header-actions > .ant-btn-icon-only:only-child) {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .console-page-header > div:first-child:not(.console-page-header-actions) {
+    min-width: 0;
+  }
+
+  .console-page-header-title {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* The GraphQL query sits above its response; side by side neither can be read. */
+  .api-graphiql-embed #graphiql-session {
+    flex-direction: column;
+  }
+
+  .api-graphiql-embed .graphiql-editors,
+  .api-graphiql-embed .graphiql-response {
+    flex: 1 1 0% !important;
+    min-height: 0;
+  }
+
+  .api-graphiql-embed #graphiql-session > .graphiql-horizontal-drag-bar {
+    display: none;
+  }
+
   .console-page-body {
     padding: var(--apito-space-md);
   }
 
   .console-content {
     min-width: 0;
+  }
+
+  /* Everything that is tapped is at least 40px high, in pages, drawers and dialogs. */
+  .ant-btn:not(.ant-btn-link),
+  .ant-input:not(textarea, .ant-input-affix-wrapper *),
+  .ant-input-affix-wrapper:not(.ant-input-textarea-affix-wrapper),
+  .ant-input-number,
+  .ant-select:not(.ant-pagination *),
+  .ant-picker,
+  .ant-tabs .ant-tabs-tab,
+  .mobile-menu-button,
+  .console-topbar-user {
+    min-height: 40px;
+  }
+
+  .ant-btn.ant-btn-icon-only,
+  .mobile-menu-button,
+  .console-topbar-user {
+    min-width: 40px;
   }
 
   .login-layout-illustration {

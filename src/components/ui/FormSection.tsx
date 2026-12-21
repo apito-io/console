@@ -7,6 +7,8 @@ interface FormSectionProps {
   description?: React.ReactNode;
   /** Closed by default, for options few people change. */
   advanced?: boolean;
+  /** Uses the whole width, for a table inside a form. */
+  full?: boolean;
   /** Fields. Wrap one in `FormSection.Wide` to give it the whole row. */
   children: React.ReactNode;
 }
@@ -20,6 +22,7 @@ const FormSection: React.FC<FormSectionProps> & { Wide: typeof Wide } = ({
   title,
   description,
   advanced = false,
+  full = false,
   children,
 }) => {
   const fields = <div className="form-section__fields">{children}</div>;
@@ -31,7 +34,7 @@ const FormSection: React.FC<FormSectionProps> & { Wide: typeof Wide } = ({
     return (
       <Collapse
         ghost
-        className="form-section form-section--advanced"
+        className={`form-section form-section--advanced${full ? " form-section--full" : ""}`}
         items={[
           {
             key: "advanced",
@@ -51,7 +54,7 @@ const FormSection: React.FC<FormSectionProps> & { Wide: typeof Wide } = ({
   }
 
   return (
-    <section className="form-section">
+    <section className={`form-section${full ? " form-section--full" : ""}`}>
       {title ? <h3 className="form-section__title">{title}</h3> : null}
       {note}
       {fields}

@@ -50,41 +50,6 @@ export const formatFieldName = (fieldName: string): string => {
 };
 
 /**
- * Determine if a field should be displayed as a wrapped title (for long names)
- */
-export const shouldWrapTitle = (title: string): boolean => {
-    return title.length > 15;
-};
-
-/**
- * Split long titles into multiple lines for better display
- */
-export const splitTitle = (title: string): string[] => {
-    if (title.length <= 15) return [title];
-
-    const words = title.split(' ');
-    const lines: string[] = [];
-    let currentLine = '';
-
-    for (const word of words) {
-        if (currentLine === '') {
-            currentLine = word;
-        } else if ((currentLine + ' ' + word).length <= 15) {
-            currentLine += ' ' + word;
-        } else {
-            lines.push(currentLine);
-            currentLine = word;
-        }
-    }
-
-    if (currentLine) {
-        lines.push(currentLine);
-    }
-
-    return lines;
-};
-
-/**
  * Classify fields in a dataset into simple and complex types
  */
 export const classifyFields = (data: Record<string, any>[]): {
@@ -138,21 +103,3 @@ export const classifyFields = (data: Record<string, any>[]): {
         complexFields: Array.from(complexFields)
     };
 };
-
-/**
- * Get a preview of complex data for display in collapsed state
- */
-export const getComplexDataPreview = (value: any): string => {
-    if (value === null || value === undefined) return '-';
-
-    if (Array.isArray(value)) {
-        return `Array (${value.length} items)`;
-    }
-
-    if (typeof value === 'object') {
-        const keys = Object.keys(value);
-        return `Object (${keys.length} properties)`;
-    }
-
-    return String(value);
-}; 

@@ -1,41 +1,11 @@
 import React from "react";
-import { Tabs } from "antd";
-import { LogIn } from "lucide-react";
-import {
-  FaFacebook,
-  FaGithub,
-  FaGoogle,
-  FaLinkedin,
-  FaXTwitter,
-} from "react-icons/fa6";
+import { Badge, Tabs } from "antd";
 import GeneralAuthTab from "./GeneralAuthTab";
-import OAuthProviderTab, {
-  type OAuthProviderId,
-} from "./OAuthProviderTab";
+import OAuthProviderTab, { OAUTH_PROVIDER_META, type OAuthProviderId } from "./OAuthProviderTab";
 
 export type AuthSettingsTabKey = "general" | OAuthProviderId;
 
-export const AUTH_SETTINGS_TAB_KEYS: AuthSettingsTabKey[] = [
-  "general",
-  "google",
-  "facebook",
-  "github",
-  "x",
-  "linkedin",
-];
-
-const tabLabel = (icon: React.ReactNode, text: string) => (
-  <span
-    style={{
-      display: "inline-flex",
-      alignItems: "center",
-      gap: 8,
-    }}
-  >
-    {icon}
-    {text}
-  </span>
-);
+const PROVIDERS: OAuthProviderId[] = ["google", "facebook", "github", "x", "linkedin"];
 
 export type AuthenticationSettingsTabsProps = {
   activeKey: AuthSettingsTabKey;
@@ -43,6 +13,8 @@ export type AuthenticationSettingsTabsProps = {
   rolesList: string[];
   rolesLoading: boolean;
   hasSecrets: Record<OAuthProviderId, boolean>;
+  /** The ways to sign in that are turned on, as saved. */
+  enabled: Record<AuthSettingsTabKey, boolean>;
 };
 
 const AuthenticationSettingsTabs: React.FC<AuthenticationSettingsTabsProps> = ({
@@ -51,91 +23,31 @@ const AuthenticationSettingsTabs: React.FC<AuthenticationSettingsTabsProps> = ({
   rolesList,
   rolesLoading,
   hasSecrets,
+  enabled,
 }) => {
+  const label = (key: AuthSettingsTabKey, text: string) =>
+    enabled[key] ? (
+      <span title="On">
+        <Badge status="success" text={text} />
+      </span>
+    ) : (
+      text
+    );
   return (
     <Tabs
       activeKey={activeKey}
       onChange={(key) => onChange(key as AuthSettingsTabKey)}
-      destroyInactiveTabPane={false}
       items={[
         {
           key: "general",
-          label: tabLabel(
-            <LogIn size={14} strokeWidth={1.75} />,
-            "General"
-          ),
-          children: (
-            <GeneralAuthTab
-              rolesList={rolesList}
-              rolesLoading={rolesLoading}
-            />
-          ),
+          label: label("general", "Password"),
+          children: <GeneralAuthTab rolesList={rolesList} rolesLoading={rolesLoading} />,
         },
-        {
-          key: "google",
-          label: tabLabel(
-            <FaGoogle style={{ color: "#4285F4", fontSize: 14 }} />,
-            "Google"
-          ),
-          children: (
-            <OAuthProviderTab
-              provider="google"
-              hasClientSecret={hasSecrets.google}
-            />
-          ),
-        },
-        {
-          key: "facebook",
-          label: tabLabel(
-            <FaFacebook style={{ color: "#1877F2", fontSize: 14 }} />,
-            "Facebook"
-          ),
-          children: (
-            <OAuthProviderTab
-              provider="facebook"
-              hasClientSecret={hasSecrets.facebook}
-            />
-          ),
-        },
-        {
-          key: "github",
-          label: tabLabel(
-            <FaGithub style={{ color: "#181717", fontSize: 14 }} />,
-            "GitHub"
-          ),
-          children: (
-            <OAuthProviderTab
-              provider="github"
-              hasClientSecret={hasSecrets.github}
-            />
-          ),
-        },
-        {
-          key: "x",
-          label: tabLabel(
-            <FaXTwitter style={{ color: "#000", fontSize: 14 }} />,
-            "X"
-          ),
-          children: (
-            <OAuthProviderTab
-              provider="x"
-              hasClientSecret={hasSecrets.x}
-            />
-          ),
-        },
-        {
-          key: "linkedin",
-          label: tabLabel(
-            <FaLinkedin style={{ color: "#0A66C2", fontSize: 14 }} />,
-            "LinkedIn"
-          ),
-          children: (
-            <OAuthProviderTab
-              provider="linkedin"
-              hasClientSecret={hasSecrets.linkedin}
-            />
-          ),
-        },
+        ...PROVIDERS.map((provider) => ({
+          key: provider,
+          label: label(provider, OAUTH_PROVIDER_META[provider].name),
+          children: <OAuthProviderTab provider={provider} hasClientSecret={hasSecrets[provider]} />,
+        })),
       ]}
     />
   );

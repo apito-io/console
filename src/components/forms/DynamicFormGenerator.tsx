@@ -1,19 +1,5 @@
-import React, { Fragment, useState } from "react";
-import {
-  Form,
-  Input,
-  InputNumber,
-  Switch,
-  DatePicker,
-  Select,
-  Checkbox,
-  Card,
-  Button,
-  Tag,
-  Space,
-  Tooltip,
-  Typography,
-} from "antd";
+import React, { useState } from "react";
+import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Select, Switch, Tag } from "antd";
 import type { FormInstance } from "antd/es/form";
 import dayjs from "dayjs";
 import localeData from "dayjs/plugin/localeData";
@@ -22,18 +8,15 @@ import weekday from "dayjs/plugin/weekday";
 // rc-picker (Ant Design DatePicker) calls dayjs#weekday(); extend once at module load.
 dayjs.extend(weekday);
 dayjs.extend(localeData);
-import {
-  getFieldTypeColor,
-  generateIcon,
-} from "../../utils/generateLabelAndIcon";
+import FormSection from "../ui/FormSection";
+import RepeatItem from "../ui/RepeatItem";
+import "./DynamicFormGenerator.css";
 import ReactDraft from "./ReactDraft";
 import { usePluginManager } from "../../plugins/PluginManager";
 import type { LoadedPlugin } from "../../plugins/types";
-import { CircleMinus, Lock, Plus, Unlock } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { resolveListFieldSubType } from "../../utils/resolveListFieldSubType";
 import { Field_Sub_Type_Enum } from "../../generated_gql/tanstack-query";
-
-const { Text } = Typography;
 
 interface FieldDefinition {
   serial: number;
@@ -82,9 +65,7 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
   parentPath = [],
 }) => {
   const [pluginState, pluginAPI] = usePluginManager();
-  const [editableHiddenFields, setEditableHiddenFields] = useState<Set<string>>(
-    new Set()
-  );
+  const [editableHiddenFields, setEditableHiddenFields] = useState<Set<string>>(new Set());
 
   // Helper function to normalize date values for DatePicker
   const normalizeDateValue = (value: any) => {
@@ -153,10 +134,7 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
     return "";
   };
 
-  const mediaValueFromUrlInput = (
-    eventOrString: unknown,
-    previous: unknown,
-  ): unknown => {
+  const mediaValueFromUrlInput = (eventOrString: unknown, previous: unknown): unknown => {
     const url =
       typeof eventOrString === "string"
         ? eventOrString
@@ -164,10 +142,7 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
             typeof eventOrString === "object" &&
             "target" in eventOrString &&
             (eventOrString as { target?: { value?: string } }).target?.value != null
-          ? String(
-              (eventOrString as { target: { value?: string } }).target.value ??
-                "",
-            )
+          ? String((eventOrString as { target: { value?: string } }).target.value ?? "")
           : "";
     // Gallery fields keep array shape; single media stays `{ url }`.
     if (Array.isArray(previous)) {
@@ -182,26 +157,6 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
       return { ...(previous as object), url };
     }
     return { url };
-  };
-
-  const renderFieldLabel = (field: FieldDefinition) => {
-    const label = field.label || field.identifier;
-    const locales = field.validation?.locals;
-
-    if (!locales || locales.length === 0) {
-      return label;
-    }
-
-    return (
-      <Space size={8}>
-        <span>{label}</span>
-        {locales.map((locale: string) => (
-          <Tag key={locale} color="blue">
-            {locale.toUpperCase()}
-          </Tag>
-        ))}
-      </Space>
-    );
   };
 
   const getValidationRules = (field: FieldDefinition) => {
@@ -221,10 +176,7 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
       });
     }
 
-    if (
-      Array.isArray(field.validation?.char_limit) &&
-      field.validation.char_limit.length > 0
-    ) {
+    if (Array.isArray(field.validation?.char_limit) && field.validation.char_limit.length > 0) {
       const maxChar = field.validation.char_limit[0];
       if (typeof maxChar === "number" && maxChar > 0) {
         rules.push({
@@ -288,116 +240,59 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
   };
 
   const renderField = (field: FieldDefinition): React.ReactNode => {
-    const fieldPath = getFieldPath(field.identifier);
-    const fieldType = field.field_type;
-    const isHidden = field.validation?.hide;
-    const isSystemGenerated = field.system_generated;
-    const isHiddenEditable = editableHiddenFields.has(field.identifier);
-
-    // Determine if field should be disabled
-    const isFieldDisabled =
-      disabled || (isHidden && !isHiddenEditable) || isSystemGenerated;
-
-    // For hidden fields, wrap in a card with edit toggle
-    if (isHidden) {
-      return (
-        <Card
-          key={field.identifier}
-          size="small"
-          style={{
-            marginBottom: 16,
-            borderLeft: `4px solid #faad14`,
-            backgroundColor: "#fffbe6",
-          }}
-          title={
-            <Space>
-              {renderFieldLabel(field)}
-              <Tag color="orange">Hidden Field</Tag>
-              <Tooltip
-                title={
-                  isHiddenEditable ? "Lock field" : "Unlock field for editing"
-                }
-              >
-                <Button
-                  type="text"
-                  size="small"
-                  icon={
-                    isHiddenEditable ? <Lock size={16} strokeWidth={1.75} /> : <Unlock size={16} strokeWidth={1.75} />
-                  }
-                  onClick={() => toggleHiddenFieldEdit(field.identifier)}
-                  disabled={disabled}
-                />
-              </Tooltip>
-            </Space>
-          }
-        >
-          {renderFieldContent(field, fieldPath, fieldType, isFieldDisabled)}
-        </Card>
-      );
-    }
-
-    // For system-generated fields, wrap in a card with disabled indicator
-    if (isSystemGenerated) {
-      return (
-        <Card
-          key={field.identifier}
-          size="small"
-          style={{
-            marginBottom: 16,
-            borderLeft: `4px solid #52c41a`,
-            backgroundColor: "#f6ffed",
-          }}
-          title={
-            <Space>
-              {renderFieldLabel(field)}
-              <Tag color="green">System Generated</Tag>
-            </Space>
-          }
-        >
-          {renderFieldContent(field, fieldPath, fieldType, true)}
-        </Card>
-      );
-    }
-
-    // Regular field rendering
-    return renderFieldContent(field, fieldPath, fieldType, isFieldDisabled);
+    const locked = Boolean(field.validation?.hide) && !editableHiddenFields.has(field.identifier);
+    return renderFieldContent(
+      field,
+      getFieldPath(field.identifier),
+      field.field_type,
+      disabled || locked || field.system_generated,
+    );
   };
+
+  /** What people should know before they type: the note, and the name the API uses. */
+  const fieldHint = (field: FieldDefinition) => (
+    <>
+      {field.description ? <div>{field.description}</div> : null}
+      <div>API name: {field.identifier}</div>
+    </>
+  );
+
+  const renderLabel = (field: FieldDefinition) => (
+    <span className="record-label">
+      {field.label || field.identifier}
+      {field.validation?.locals?.map((locale) => (
+        <Tag key={locale}>{locale.toUpperCase()}</Tag>
+      ))}
+      {field.system_generated ? <Tag>Set by the system</Tag> : null}
+      {field.validation?.hide ? (
+        <>
+          <Tag>Hidden</Tag>
+          {field.system_generated ? null : (
+            <Button
+              type="link"
+              className="link-inline"
+              disabled={disabled}
+              onClick={() => toggleHiddenFieldEdit(field.identifier)}
+            >
+              {editableHiddenFields.has(field.identifier) ? "Lock" : "Edit"}
+            </Button>
+          )}
+        </>
+      ) : null}
+    </span>
+  );
 
   const renderFieldContent = (
     field: FieldDefinition,
     fieldPath: (string | number)[],
     fieldType: string,
-    isFieldDisabled: boolean
+    isFieldDisabled: boolean,
   ): React.ReactNode => {
-    // Create a field info object for generateIcon
-    const fieldInfo = {
-      serial: field.serial,
-      identifier: field.identifier,
-      label: field.label,
-      input_type: field.input_type,
-      field_type: field.field_type,
-      field_sub_type: field.field_sub_type,
-      description: field.description,
-      system_generated: field.system_generated,
-      validation: field.validation,
-    };
-
-    // Helper function to render field label with icon
-    const renderFieldLabelWithIcon = () => (
-      <Space size={8}>
-        {generateIcon(fieldInfo)}
-        <Text strong>{field.label || field.identifier}</Text>
-        <Text type="secondary">({field.identifier})</Text>
-        {field.validation?.required && <Text type="danger">*</Text>}
-      </Space>
-    );
-
     const pluginFields = pluginAPI.getPluginFields();
     const pluginField =
       pluginFields.find(
         (pf) =>
-          (field.plugin_field_type && pf.type === field.plugin_field_type) ||
-          pf.type === fieldType,
+          (field.plugin_field_type && pf.type === field.plugin_field_type) || pf.type === fieldType,
       ) ??
       pluginFields.find(
         (pf) =>
@@ -416,18 +311,20 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
           ownerPlugin.config.name,
           "forms",
           pluginField.formComponent,
-        ) as React.ComponentType<{
-          disabled?: boolean;
-          field?: unknown;
-          pluginField?: unknown;
-          placeholder?: string;
-        }> | undefined;
+        ) as
+          | React.ComponentType<{
+              disabled?: boolean;
+              field?: unknown;
+              pluginField?: unknown;
+              placeholder?: string;
+            }>
+          | undefined;
         if (FormComponent) {
           return (
             <Form.Item
               name={fieldPath}
-              label={renderFieldLabelWithIcon()}
-              tooltip={field.description}
+              label={renderLabel(field)}
+              tooltip={fieldHint(field)}
               rules={getValidationRules(field)}
             >
               <FormComponent
@@ -443,8 +340,8 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
       return (
         <Form.Item
           name={fieldPath}
-          label={renderFieldLabelWithIcon()}
-          tooltip={field.description}
+          label={renderLabel(field)}
+          tooltip={fieldHint(field)}
           rules={getValidationRules(field)}
         >
           <Input
@@ -461,8 +358,8 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
           return (
             <Form.Item
               name={fieldPath}
-              label={renderFieldLabelWithIcon()}
-              tooltip={field.description}
+              label={renderLabel(field)}
+              tooltip={fieldHint(field)}
               rules={getValidationRules(field)}
             >
               <Input.Password
@@ -475,14 +372,11 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             rules={getValidationRules(field)}
           >
-            <Input
-              disabled={isFieldDisabled}
-              placeholder={field.validation?.placeholder}
-            />
+            <Input disabled={isFieldDisabled} placeholder={field.validation?.placeholder} />
           </Form.Item>
         );
 
@@ -490,14 +384,9 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             rules={getValidationRules(field)}
-            style={{
-              borderLeft: `4px solid ${getFieldTypeColor(field.field_type)}`,
-              paddingLeft: "12px",
-              marginLeft: "4px",
-            }}
             getValueFromEvent={(markdownContent) => {
               // Return markdown structure for the server
               return { markdown: markdownContent };
@@ -506,10 +395,7 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
               value: normalizeRichTextValue(value),
             })}
           >
-            <ReactDraft
-              disabled={isFieldDisabled}
-              placeholder={field.validation?.placeholder}
-            />
+            <ReactDraft disabled={isFieldDisabled} placeholder={field.validation?.placeholder} />
           </Form.Item>
         );
 
@@ -517,12 +403,11 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             rules={getValidationRules(field)}
           >
             <InputNumber
-              style={{ width: "100%" }}
               disabled={isFieldDisabled}
               placeholder={field.validation?.placeholder}
               min={
@@ -545,8 +430,8 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             valuePropName="checked"
           >
             <Switch disabled={isFieldDisabled} />
@@ -557,19 +442,15 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             rules={getValidationRules(field)}
             getValueFromEvent={(date) => date}
             getValueProps={(value) => ({
               value: normalizeDateValue(value),
             })}
           >
-            <DatePicker
-              style={{ width: "100%" }}
-              disabled={isFieldDisabled}
-              placeholder={field.validation?.placeholder}
-            />
+            <DatePicker disabled={isFieldDisabled} placeholder={field.validation?.placeholder} />
           </Form.Item>
         );
 
@@ -587,8 +468,8 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
             return (
               <Form.Item
                 name={fieldPath}
-                label={renderFieldLabelWithIcon()}
-                tooltip={field.description}
+                label={renderLabel(field)}
+                tooltip={fieldHint(field)}
                 rules={getValidationRules(field)}
               >
                 <Checkbox.Group disabled={isFieldDisabled}>
@@ -604,15 +485,13 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
             return (
               <Form.Item
                 name={fieldPath}
-                label={renderFieldLabelWithIcon()}
-                tooltip={field.description}
+                label={renderLabel(field)}
+                tooltip={fieldHint(field)}
                 rules={getValidationRules(field)}
               >
                 <Select
                   disabled={isFieldDisabled}
-                  placeholder={
-                    field.validation?.placeholder || "Select an option"
-                  }
+                  placeholder={field.validation?.placeholder || "Choose one"}
                 >
                   {listElements.map((option) => (
                     <Select.Option key={option} value={option}>
@@ -627,54 +506,29 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
 
         // Dynamic list (no fixed elements)
         return (
-          <Form.Item
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
-          >
+          <Form.Item label={renderLabel(field)} tooltip={fieldHint(field)}>
             <Form.List name={fieldPath}>
               {(fields, { add, remove }) => (
                 <>
-                  {fields.map(({ key, name, ...restField }) => (
-                    <div
-                      key={key}
-                      style={{
-                        display: "flex",
-                        marginBottom: 8,
-                        alignItems: "center",
-                      }}
-                    >
-                      <Form.Item
-                        {...restField}
-                        name={[name]}
-                        style={{ flex: 1, marginBottom: 0, marginRight: 8 }}
-                        rules={getValidationRules(field)}
-                      >
-                        <Input
-                          placeholder="Enter value"
-                          disabled={isFieldDisabled}
-                        />
+                  {fields.map(({ key, name, ...restField }, index) => (
+                    <div key={key} className="record-list__row">
+                      <Form.Item {...restField} name={[name]} rules={getValidationRules(field)}>
+                        <Input disabled={isFieldDisabled} aria-label={`Entry ${index + 1}`} />
                       </Form.Item>
-                      {!isFieldDisabled && (
-                        <CircleMinus size={16} strokeWidth={1.75} onClick={() => remove(name)} />
+                      {isFieldDisabled ? null : (
+                        <Button
+                          type="text"
+                          aria-label={`Remove entry ${index + 1}`}
+                          icon={<X size={16} />}
+                          onClick={() => remove(name)}
+                        />
                       )}
                     </div>
                   ))}
-                  {!isFieldDisabled && (
-                    <Form.Item>
-                      <div
-                        onClick={() => add()}
-                        style={{
-                          width: "100%",
-                          border: "1px dashed #d9d9d9",
-                          borderRadius: "2px",
-                          padding: "8px",
-                          textAlign: "center",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <Plus size={16} strokeWidth={1.75} /> Add Item
-                      </div>
-                    </Form.Item>
+                  {isFieldDisabled ? null : (
+                    <Button type="dashed" block icon={<Plus size={16} />} onClick={() => add()}>
+                      Add entry
+                    </Button>
                   )}
                 </>
               )}
@@ -695,21 +549,17 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         }
 
         return (
-          <Card
-            title={renderFieldLabelWithIcon()}
-            size="small"
-            style={{
-              marginBottom: 16,
-              borderLeft: "2px solid #1890ff",
-            }}
-          >
-            <DynamicFormGenerator
-              fields={field.sub_field_info}
-              form={form}
-              disabled={isFieldDisabled}
-              parentPath={objectPath}
-            />
-          </Card>
+          <div className="record-group">
+            <p className="record-group__title">{renderLabel(field)}</p>
+            <div className="record-group__box">
+              <DynamicFormGenerator
+                fields={field.sub_field_info}
+                form={form}
+                disabled={isFieldDisabled}
+                parentPath={objectPath}
+              />
+            </div>
+          </div>
         );
       }
 
@@ -727,52 +577,27 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.List name={_path}>
             {(fields, { add, remove }) => (
-              <div style={{ marginTop: 10 }}>
-                {fields.map((fieldItem, index) => (
-                  <Card
-                    key={fieldItem.key}
-                    title={
-                      <Space>
-                        {generateIcon(fieldInfo)}
-                        <Text strong>
-                          {field.label || field.identifier} Section #{index + 1}
-                        </Text>
-                      </Space>
-                    }
-                    extra={
-                      !isFieldDisabled &&
-                      fields.length >= 1 && (
-                        <CircleMinus size={16} strokeWidth={1.75}
-                          onClick={() => remove(fieldItem.name)}
-                          style={{ color: "#ff4d4f" }}
-                        />
-                      )
-                    }
-                    style={{
-                      marginBottom: 15,
-                      borderLeft: "2px solid #e73a55",
-                    }}
+              <div className="record-group">
+                <p className="record-group__title">{renderLabel(field)}</p>
+                {fields.map((item, index) => (
+                  <RepeatItem
+                    key={item.key}
+                    onRemove={isFieldDisabled ? undefined : () => remove(item.name)}
+                    removeLabel={`Remove ${field.label || field.identifier} ${index + 1}`}
                   >
-                    <div key={fieldItem.key}>
-                      <DynamicFormGenerator
-                        fields={field.sub_field_info!}
-                        form={form}
-                        disabled={isFieldDisabled}
-                        parentPath={[fieldItem.name]}
-                      />
-                    </div>
-                  </Card>
+                    <DynamicFormGenerator
+                      fields={field.sub_field_info!}
+                      form={form}
+                      disabled={isFieldDisabled}
+                      parentPath={[item.name]}
+                    />
+                  </RepeatItem>
                 ))}
-                <Form.Item>
-                  <Button
-                    type="dashed"
-                    onClick={() => add()}
-                    disabled={isFieldDisabled}
-                    style={{ width: "100%" }}
-                  >
-                    <Plus size={16} strokeWidth={1.75} /> Add {field.label || field.identifier}
+                {isFieldDisabled ? null : (
+                  <Button type="dashed" block icon={<Plus size={16} />} onClick={() => add()}>
+                    Add {field.label || field.identifier}
                   </Button>
-                </Form.Item>
+                )}
               </div>
             )}
           </Form.List>
@@ -784,40 +609,28 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             rules={getValidationRules(field)}
             getValueProps={(value) => ({ value: normalizeMediaUrl(value) })}
             getValueFromEvent={(eventOrString) =>
-              mediaValueFromUrlInput(
-                eventOrString,
-                form.getFieldValue(fieldPath),
-              )
+              mediaValueFromUrlInput(eventOrString, form.getFieldValue(fieldPath))
             }
           >
-            <Input
-              disabled={isFieldDisabled}
-              placeholder="https://… or media URL"
-              addonBefore="📁"
-              allowClear
-            />
+            <Input disabled={isFieldDisabled} placeholder="https://" allowClear />
           </Form.Item>
         );
 
       case "geo":
-        // TODO: Implement geo field component
+        // Read-only: typing here used to replace the coordinates with plain text.
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
-            rules={getValidationRules(field)}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
+            getValueProps={(value) => ({ value: value ? JSON.stringify(value) : "" })}
           >
-            <Input
-              disabled={isFieldDisabled}
-              placeholder="Geo field will be implemented"
-              addonBefore="🌍"
-            />
+            <Input disabled placeholder="Locations can only be set through the API" />
           </Form.Item>
         );
 
@@ -825,27 +638,39 @@ const DynamicFormGenerator: React.FC<DynamicFormGeneratorProps> = ({
         return (
           <Form.Item
             name={fieldPath}
-            label={renderFieldLabelWithIcon()}
-            tooltip={field.description}
+            label={renderLabel(field)}
+            tooltip={fieldHint(field)}
             rules={getValidationRules(field)}
           >
-            <Input
-              disabled={isFieldDisabled}
-              placeholder={`Field type: ${fieldType}`}
-            />
+            <Input disabled={isFieldDisabled} />
           </Form.Item>
         );
     }
   };
 
+  // Short values share a row. Everything else needs the full width.
+  const isShort = (field: FieldDefinition) =>
+    ["number", "boolean", "date"].includes(field.field_type) ||
+    (field.field_type === "list" &&
+      Boolean(field.validation?.fixed_list_elements?.length) &&
+      resolveListFieldSubType({
+        field_type: "list",
+        field_sub_type: field.field_sub_type,
+        validation: field.validation,
+      }) !== Field_Sub_Type_Enum.MultiSelect);
+
   return (
-    <>
+    <FormSection>
       {[...fields]
         .sort((a, b) => a.serial - b.serial)
-        .map((field) => (
-          <Fragment key={field.identifier}>{renderField(field)}</Fragment>
-        ))}
-    </>
+        .map((field) =>
+          isShort(field) ? (
+            <div key={field.identifier}>{renderField(field)}</div>
+          ) : (
+            <FormSection.Wide key={field.identifier}>{renderField(field)}</FormSection.Wide>
+          ),
+        )}
+    </FormSection>
   );
 };
 

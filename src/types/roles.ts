@@ -163,6 +163,9 @@ export interface RolesDrawerProps {
 // Props for ApiPermissionsTable component
 export interface ApiPermissionsTableProps {
   models: string[];
+  /** Every model's permissions, not only the ones on screen. */
+  value?: ApiPermissions;
+  onChange?: (permissions: ApiPermissions) => void;
   disabled?: boolean;
 }
 
@@ -172,6 +175,8 @@ export interface LogicPermissionsSectionProps {
   value?: string[];
   onChange?: (selectedFunctions: string[]) => void;
   disabled?: boolean;
+  /** For limits where an empty list stands for no limit. */
+  emptyMeansAll?: boolean;
 }
 
 // Props for RoleActionButtons component

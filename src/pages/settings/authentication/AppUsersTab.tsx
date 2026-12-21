@@ -1,21 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dropdown,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Tag,
-  Typography,
-  message,
-  type MenuProps,
-} from "antd";
-import dayjs from "dayjs";
+import { Alert, Button, Form, Input, Modal, Select, Tag, Tooltip, message } from "antd";
 import { useAuth } from "../../../contexts/AuthContext";
 import {
   useGetProjectAuthenticationQuery,
@@ -24,22 +8,19 @@ import {
 } from "../../../generated_gql/tanstack-query";
 import type { AppUserRow, AppUsersApi } from "./appUserApi";
 import { useOpenCoreAppUsersApi } from "./openCoreAppUsersApi";
-import { Ellipsis, Key, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { MonoTableCard } from "../../../components/console";
+import { Plus } from "lucide-react";
+import DataTable from "../../../components/ui/DataTable";
+import type { DataColumn } from "../../../components/ui/columns";
+import FilterBar from "../../../components/ui/FilterBar";
+import FormDrawer from "../../../components/ui/FormDrawer";
+import FormSection from "../../../components/ui/FormSection";
+import RowMenu from "../../../components/ui/RowMenu";
+import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
+import { EMPTY_VALUE, formatDateTime } from "../../../lib/format";
 import { useTenantLabelQuery, useTenantNameMap } from "../../sync/tenantSearch";
-
-const { Text } = Typography;
-const { Option } = Select;
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
-
-function formatUserDate(value: string | null | undefined): string {
-  const raw = String(value ?? "").trim();
-  if (!raw) return "—";
-  const parsed = dayjs(raw);
-  return parsed.isValid() ? parsed.format("MMM D, YYYY, h:mm A") : raw;
-}
 
 export type AppUsersTabProps = {
   /** When set, passed to searchUsers/createUser/updateUser for SaaS tenant scope. */
@@ -70,7 +51,7 @@ const AppUsersTab: React.FC<AppUsersTabProps> = ({
 
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQ, setDebouncedQ] = useState("");
+  const debouncedQ = useDebouncedValue(searchQuery.trim(), SEARCH_DEBOUNCE_MS);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
@@ -79,16 +60,9 @@ const AppUsersTab: React.FC<AppUsersTabProps> = ({
   const [createForm] = Form.useForm();
   const [editForm] = Form.useForm();
   const [resetForm] = Form.useForm();
+  const [modal, modalHolder] = Modal.useModal();
 
   const tenantBlocked = requireTenant && !tenantId;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedQ(searchQuery.trim());
-      setPage(1);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [searchQuery]);
 
   useEffect(() => {
     setPage(1);
@@ -135,8 +109,10 @@ const AppUsersTab: React.FC<AppUsersTabProps> = ({
     .sort()
     .join("\n");
   const pageTenantIds = useMemo(
-    () => (pageTenantKey ? pageTenantKey.split("\n") : []),
-    [pageTenantKey],
+    () => [
+      ...new Set([...(tenantId ? [tenantId] : []), ...(pageTenantKey ? pageTenantKey.split("\n") : [])]),
+    ],
+    [pageTenantKey, tenantId],
   );
   const tenantNames = useTenantNameMap(
     projectId,
@@ -268,65 +244,37 @@ const AppUsersTab: React.FC<AppUsersTabProps> = ({
     await resetPassword({ user_id: editingUser.id, password });
   };
 
-  const actionMenu = (user: AppUserRow): MenuProps["items"] => [
-    {
-      key: "edit",
-      icon: <Pencil size={16} strokeWidth={1.75} />,
-      label: "Edit",
-      onClick: () => openEdit(user),
-    },
-    {
-      key: "reset",
-      icon: <Key size={16} strokeWidth={1.75} />,
-      label: "Reset password",
-      onClick: () => openReset(user),
-    },
-    { type: "divider" },
-    {
-      key: "delete",
-      icon: <Trash2 size={16} strokeWidth={1.75} />,
-      label: (
-        <Popconfirm
-          title="Delete this user?"
-          description="This cannot be undone."
-          onConfirm={() => {
-            if (user.id) void deleteUser({ user_id: user.id });
-          }}
-          okText="Delete"
-          okButtonProps={{ danger: true }}
-        >
-          <span>Delete</span>
-        </Popconfirm>
-      ),
-    },
-  ];
+  const nameOf = (user: AppUserRow) => user.email || user.phone || user.id || "user";
 
-  const columns = [
+  const columns: DataColumn<AppUserRow>[] = [
     {
-      title: "Email",
-      dataIndex: "email",
-      key: "email",
-      render: (v: string | null | undefined) => v || "—",
-    },
-    {
-      title: "Phone",
-      dataIndex: "phone",
-      key: "phone",
-      render: (v: string | null | undefined) => v || "—",
+      title: "User",
+      key: "user",
+      priority: "main",
+      render: (_, user) => (
+        <div>
+          <div className="mono-cell-title">{nameOf(user)}</div>
+          {user.email && user.phone ? (
+            <div className="mono-cell-subtitle">{user.phone}</div>
+          ) : null}
+        </div>
+      ),
     },
     ...(showTenantColumn
       ? [
           {
             title: "Tenant",
-            dataIndex: "tenant_id",
             key: "tenant_id",
-            ellipsis: true,
-            render: (v: string | null | undefined, record: AppUserRow) => {
-              if (record.tenant_missing) {
-                return <Tag color="error">Tenant missing</Tag>;
+            render: (_: unknown, user: AppUserRow) => {
+              if (user.tenant_missing) {
+                return (
+                  <Tooltip title="The tenant of this user no longer exists.">
+                    <Tag color="error">Tenant missing</Tag>
+                  </Tooltip>
+                );
               }
-              const id = String(v ?? "").trim();
-              if (!id) return "—";
+              const id = String(user.tenant_id ?? "").trim();
+              if (!id) return EMPTY_VALUE;
               const name = tenantNames.names.get(id);
               const label = name && name !== id ? name : tenantNames.loading ? "…" : name || id;
               return <span title={id}>{label}</span>;
@@ -336,363 +284,257 @@ const AppUsersTab: React.FC<AppUsersTabProps> = ({
       : []),
     {
       title: "Role",
-      dataIndex: "role",
       key: "role",
-      render: (v: string | null | undefined) =>
-        v ? <span className="mono-badge">{v}</span> : "—",
-    },
-    {
-      title: "Provider",
-      dataIndex: "provider",
-      key: "provider",
-      render: (v: string | null | undefined) =>
-        v ? <span className="mono-badge">{v}</span> : "—",
+      width: 140,
+      render: (_, user) => user.role || EMPTY_VALUE,
     },
     {
       title: "Status",
-      dataIndex: "status",
       key: "status",
-      render: (v: string | null | undefined) =>
-        v ? (
-          <span
-            className={
-              v === "active"
-                ? "mono-badge mono-badge--live"
-                : "mono-badge"
-            }
-          >
-            {v}
-          </span>
+      width: 120,
+      render: (_, user) =>
+        user.status ? (
+          <Tag color={user.status === "active" ? "green" : "default"}>{user.status}</Tag>
         ) : (
-          "—"
+          EMPTY_VALUE
         ),
     },
     {
       title: "Created",
-      dataIndex: "created_at",
       key: "created_at",
-      render: (v: string | null | undefined) => formatUserDate(v),
+      width: 170,
+      render: (_, user) => formatDateTime(user.created_at),
+    },
+    {
+      title: "Sign-in",
+      key: "provider",
+      priority: "detail",
+      render: (_, user) => user.provider || EMPTY_VALUE,
     },
     {
       title: "Updated",
-      dataIndex: "updated_at",
       key: "updated_at",
-      render: (v: string | null | undefined) => formatUserDate(v),
+      priority: "detail",
+      render: (_, user) => formatDateTime(user.updated_at),
     },
     {
       title: "",
       key: "actions",
       width: 56,
-      render: (_: unknown, record: AppUserRow) => (
-        <Dropdown menu={{ items: actionMenu(record) }} trigger={["click"]}>
-          <Button type="text" icon={<Ellipsis size={16} strokeWidth={1.75} />} />
-        </Dropdown>
+      align: "right",
+      render: (_, user) => (
+        <RowMenu
+          label={nameOf(user)}
+          items={[
+            { key: "edit", label: "Edit", onClick: () => openEdit(user) },
+            { key: "reset", label: "Reset password", onClick: () => openReset(user) },
+            { type: "divider" },
+            {
+              key: "delete",
+              label: "Delete",
+              danger: true,
+              onClick: () =>
+                modal.confirm({
+                  title: `Delete ${nameOf(user)}?`,
+                  content: "This cannot be undone.",
+                  okText: "Delete user",
+                  okButtonProps: { danger: true },
+                  onOk: () => {
+                    if (user.id) void deleteUser({ user_id: user.id });
+                  },
+                }),
+            },
+          ]}
+        />
       ),
     },
   ];
 
+  const roleField = (
+    <Form.Item name="role" label="Role">
+      <Select
+        allowClear
+        loading={rolesLoading}
+        options={rolesList.map((role) => ({ value: role, label: role }))}
+      />
+    </Form.Item>
+  );
+  const editingNoTenant = Boolean(editingUser?.tenant_missing) || !editingTenantId;
+  const editingContext =
+    showTenantColumn && !editingNoTenant ? `Tenant: ${tenantDisplayName}` : undefined;
+  const closeEdit = () => {
+    setEditOpen(false);
+    setEditingUser(null);
+  };
+  const closeReset = () => {
+    setResetOpen(false);
+    setEditingUser(null);
+  };
+
   return (
     <div className="console-page">
-      {tenantBlocked && (
-        <Alert
-          type="info"
-          showIcon
-          className="console-mb-md"
-          message="All tenants lists every user (newest first). Select a tenant in the sidebar to filter or create users."
-          description="Search works across all tenants. Orphan users (tenant_id set but catalog row gone) show Tenant missing — delete them manually when ready. Empty tenant_id on shared-DB projects is normal until a billing tenant is linked."
-        />
-      )}
-
-      <div className="console-inline-row console-inline-row--between console-mb-md">
-        <div>
-          <Text type="secondary">
-            Project app end-users stored in the reserved <Text code>users</Text>{" "}
-            table (not exposed as a schema model).
-          </Text>{" "}
-          <span className="mono-badge">
-            {total}{" "}
-            {debouncedQ
-              ? "matching users"
-              : tenantId
-                ? "users in tenant"
-                : showTenantColumn
-                  ? "users across tenants"
-                  : "users"}
-          </span>
-        </div>
-        <Button
-          type="primary"
-          icon={<Plus size={16} strokeWidth={1.75} />}
-          disabled={tenantBlocked || !projectId}
-          onClick={() => {
-            createForm.resetFields();
-            setCreateOpen(true);
-          }}
-        >
-          Add user
-        </Button>
-      </div>
-
-      <div className="console-mb-md" style={{ maxWidth: 320 }}>
-        <Input
-          allowClear
-          prefix={<Search size={16} strokeWidth={1.75} />}
-          placeholder={
-            showTenantColumn && !tenantId
-              ? "Search any user across all tenants"
-              : "Search by email, phone, or id"
-          }
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-      </div>
-
-      <MonoTableCard
-        tableProps={{
-          rowKey: (r) => r.id ?? "",
-          columns,
-          dataSource: users,
-          loading: isLoading || isFetching,
-          rowClassName: (record: AppUserRow) =>
-            record.tenant_missing ? "apito-user-row--orphan" : "",
-          onRow: (record: AppUserRow) =>
-            record.tenant_missing
-              ? {
-                  style: {
-                    background: "rgba(255, 77, 79, 0.08)",
-                  },
-                }
-              : {},
-          pagination: {
-            current: page,
-            pageSize: PAGE_SIZE,
-            total,
-            showSizeChanger: false,
-            showTotal: (t) =>
-              debouncedQ
-                ? `Total ${t} matching users`
-                : tenantId
-                  ? `Total ${t} users in tenant`
-                  : showTenantColumn
-                    ? `Total ${t} users across tenants`
-                    : `Total ${t} users`,
-            onChange: (p) => setPage(p),
-          },
-          scroll: { x: true },
+      <DataTable<AppUserRow>
+        title={`Users (${total})`}
+        extra={
+          <Tooltip
+            title={tenantBlocked ? "Choose a tenant first. A user belongs to one tenant." : undefined}
+          >
+            <Button
+              type="primary"
+              icon={<Plus size={16} strokeWidth={1.75} />}
+              disabled={tenantBlocked || !projectId}
+              onClick={() => {
+                createForm.resetFields();
+                setCreateOpen(true);
+              }}
+            >
+              Add user
+            </Button>
+          </Tooltip>
+        }
+        toolbar={
+          <FilterBar
+            search={{
+              value: searchQuery,
+              onChange: (value) => {
+                setSearchQuery(value);
+                setPage(1);
+              },
+              placeholder:
+                showTenantColumn && !tenantId ? "Search all tenants" : "Search email, phone or ID",
+            }}
+          />
+        }
+        viewKey="app-users"
+        rowKey={(user) => user.id ?? ""}
+        columns={columns}
+        dataSource={users}
+        loading={isLoading || isFetching}
+        pagination={{
+          current: page,
+          pageSize: PAGE_SIZE,
+          total,
+          showSizeChanger: false,
+          hideOnSinglePage: true,
+          onChange: (next) => setPage(next),
         }}
+        footer={
+          tenantBlocked
+            ? () => "Showing every tenant. Choose one in the sidebar to filter or to add a user."
+            : undefined
+        }
+        locale={{ emptyText: debouncedQ ? "No users match." : "No users yet." }}
       />
 
-      <Modal
+      <FormDrawer
         title="Add user"
+        description={showTenantColumn && tenantId ? `Tenant: ${tenantNames.names.get(tenantId) || tenantId}` : undefined}
         open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        footer={null}
-        destroyOnHidden
+        onClose={() => setCreateOpen(false)}
+        form={createForm}
+        submitText="Add user"
+        saving={creating}
       >
         <Form form={createForm} layout="vertical" onFinish={handleCreate}>
-          <Form.Item
-            name="email"
-            label="Email"
-            rules={
-              authMethod === "email"
-                ? [{ required: true, message: "Email is required" }]
-                : undefined
-            }
-          >
-            <Input placeholder="user@example.com" />
-          </Form.Item>
-          <Form.Item
-            name="phone"
-            label="Phone"
-            rules={
-              authMethod === "phone"
-                ? [{ required: true, message: "Phone is required" }]
-                : undefined
-            }
-          >
-            <Input placeholder="+1234567890" />
-          </Form.Item>
-          <Form.Item
-            name="password"
-            label="Password"
-            rules={[{ required: true, message: "Password is required" }]}
-          >
-            <Input.Password placeholder="Initial password" />
-          </Form.Item>
-          <Form.Item name="role" label="Role">
-            <Select
-              placeholder="Select role"
-              allowClear
-              loading={rolesLoading}
+          <FormSection>
+            <Form.Item
+              name="email"
+              label="Email"
+              rules={
+                authMethod === "email"
+                  ? [{ required: true, message: "Email is required" }]
+                  : undefined
+              }
             >
-              {rolesList.map((role) => (
-                <Option key={role} value={role}>
-                  {role}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-          {showTenantColumn && tenantId ? (
-            <>
-              <Alert
-                type="info"
-                showIcon
-                className="console-mb-md"
-                message={
-                  <>
-                    User will be created in tenant <Text code>{tenantId}</Text>.
-                  </>
-                }
-              />
-              <Form.Item
-                name="auto_provision_tenant"
-                valuePropName="checked"
-                initialValue={false}
-                extra="Signup-only. Console create always attaches to the selected tenant."
-              >
-                <Checkbox disabled>Auto-provision tenant on create</Checkbox>
-              </Form.Item>
-            </>
-          ) : null}
-          <Space>
-            <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button type="primary" htmlType="submit" loading={creating}>
-              Create
-            </Button>
-          </Space>
+              <Input placeholder="user@example.com" />
+            </Form.Item>
+            <Form.Item
+              name="phone"
+              label="Phone"
+              rules={
+                authMethod === "phone"
+                  ? [{ required: true, message: "Phone is required" }]
+                  : undefined
+              }
+            >
+              <Input placeholder="+1234567890" />
+            </Form.Item>
+            <Form.Item
+              name="password"
+              label="Password"
+              rules={[{ required: true, message: "Password is required" }]}
+            >
+              <Input.Password autoComplete="new-password" />
+            </Form.Item>
+            {roleField}
+          </FormSection>
         </Form>
-      </Modal>
+      </FormDrawer>
 
-      <Modal
+      <FormDrawer
         title="Edit user"
+        description={editingContext}
         open={editOpen}
-        onCancel={() => {
-          setEditOpen(false);
-          setEditingUser(null);
-        }}
-        footer={null}
-        destroyOnHidden
+        onClose={closeEdit}
+        form={editForm}
+        saving={updating}
       >
         <Form form={editForm} layout="vertical" onFinish={handleEdit}>
           {showTenantColumn ? (
             <>
-              {editingUser?.tenant_missing || !editingTenantId ? (
+              {editingNoTenant ? (
                 <Alert
                   type="warning"
                   showIcon
                   className="console-mb-md"
-                  message="No catalog tenant on this user"
-                  description="Orphan or unscoped row. Save may still work via engine cross-tenant lookup; prefer deleting orphans after cleanup."
+                  title="This user has no tenant"
+                  description="Saving may fail. If the tenant was removed, delete the user."
                 />
               ) : null}
               <Form.Item name="tenant_id" hidden>
                 <Input />
               </Form.Item>
-              <Form.Item
-                label="Tenant"
-                extra={
-                  !tenantId
-                    ? "Auto-picked from the user row. Used to scope the update."
-                    : "Tenant for this user."
-                }
-              >
-                <Input
-                  readOnly
-                  disabled
-                  value={
-                    editingUser?.tenant_missing || !editingTenantId
-                      ? "—"
-                      : tenantDisplayName
-                  }
-                  placeholder={tenantLabelLoading ? "Loading…" : "—"}
-                />
-              </Form.Item>
             </>
           ) : null}
-          <Form.Item name="email" label="Email">
-            <Input />
-          </Form.Item>
-          <Form.Item name="phone" label="Phone">
-            <Input />
-          </Form.Item>
-          <Form.Item name="role" label="Role">
-            <Select allowClear loading={rolesLoading}>
-              {rolesList.map((role) => (
-                <Option key={role} value={role}>
-                  {role}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Space>
-            <Button
-              onClick={() => {
-                setEditOpen(false);
-                setEditingUser(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="primary" htmlType="submit" loading={updating}>
-              Save
-            </Button>
-          </Space>
+          <FormSection>
+            <Form.Item name="email" label="Email">
+              <Input />
+            </Form.Item>
+            <Form.Item name="phone" label="Phone">
+              <Input />
+            </Form.Item>
+            {roleField}
+          </FormSection>
         </Form>
-      </Modal>
+      </FormDrawer>
 
       <Modal
-        title="Reset password"
+        title={editingUser ? `Reset password for ${nameOf(editingUser)}` : "Reset password"}
         open={resetOpen}
-        onCancel={() => {
-          setResetOpen(false);
-          setEditingUser(null);
-        }}
-        footer={null}
+        onCancel={closeReset}
+        onOk={() => resetForm.submit()}
+        okText="Reset password"
+        confirmLoading={resetting}
         destroyOnHidden
       >
         <Form form={resetForm} layout="vertical" onFinish={handleReset}>
-          {showTenantColumn && editingUser ? (
-            <Form.Item label="Tenant">
-              <Input
-                readOnly
-                disabled
-                value={
-                  editingUser.tenant_missing || !editingTenantId
-                    ? "—"
-                    : tenantDisplayName
-                }
-              />
-            </Form.Item>
-          ) : null}
           <Form.Item
             name="password"
             label="New password"
             rules={[{ required: true, message: "Password is required" }]}
           >
-            <Input.Password />
+            <Input.Password autoComplete="new-password" />
           </Form.Item>
           <Form.Item
             name="confirm"
             label="Confirm password"
-            rules={[{ required: true, message: "Confirm password" }]}
+            rules={[{ required: true, message: "Confirm the password" }]}
           >
-            <Input.Password />
+            <Input.Password autoComplete="new-password" />
           </Form.Item>
-          <Space>
-            <Button
-              onClick={() => {
-                setResetOpen(false);
-                setEditingUser(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="primary" htmlType="submit" loading={resetting}>
-              Reset password
-            </Button>
-          </Space>
         </Form>
       </Modal>
+      {modalHolder}
     </div>
   );
 };

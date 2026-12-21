@@ -1,0 +1,51 @@
+.logic-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+
+.logic-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Request and result side by side when there is room. */
+.logic-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.logic-editor {
+  overflow: hidden;
+  font-size: 13px;
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md);
+}
+
+.logic-editor__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.logic-label {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--console-text);
+}
+
+.logic-endpoint {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1099.98px) {
+  .logic-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

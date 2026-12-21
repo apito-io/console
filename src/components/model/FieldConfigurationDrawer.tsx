@@ -1,16 +1,5 @@
 import React, { useState, useContext, useEffect, useRef, useMemo } from "react";
-import {
-  Drawer,
-  Form,
-  Input,
-  Button,
-  Checkbox,
-  Select,
-  InputNumber,
-  message,
-  Typography,
-} from "antd";
-import { capitalize } from "lodash";
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Select, message } from "antd";
 import pluralize from "pluralize";
 import { type FieldTypeOption } from "../../constants/fieldTypes";
 import { type FieldInfo } from "../../types/model";
@@ -28,15 +17,18 @@ import {
   useUpdateModelRelationMutation,
   Relation_Type_Enum,
 } from "../../generated_gql/tanstack-query";
-import DynamicTextfieldList from "../forms/DynamicTextfieldList";
-import "./FieldConfigurationDrawer.css";
+import FormDrawer from "../ui/FormDrawer";
+import FormSection from "../ui/FormSection";
+import FieldOptionList from "./FieldOptionList";
+import "./model.css";
 import { invalidateModelQueries } from "../../lib/schemaCache";
 import { resolveListFieldSubType } from "../../utils/resolveListFieldSubType";
-const { Option } = Select;
 
 interface FieldConfigurationDrawerProps {
   isVisible: boolean;
   onClose: () => void;
+  /** Goes back to the choice of field types. */
+  onBack?: () => void;
   fieldOption: FieldTypeOption | null;
   repeatedFieldIdentifier?: string;
   onFieldCreated: () => void;
@@ -61,6 +53,7 @@ const validateMessages = {
 const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
   isVisible,
   onClose,
+  onBack,
   fieldOption,
   repeatedFieldIdentifier = "",
   onFieldCreated,
@@ -102,9 +95,7 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
     if (!schemaDraftOverlay?.hasDraft) {
       return live;
     }
-    const names = new Set(
-      live.map((m) => m?.name?.toLowerCase()).filter(Boolean) as string[]
-    );
+    const names = new Set(live.map((m) => m?.name?.toLowerCase()).filter(Boolean) as string[]);
     const merged = [...live];
     for (const overlayModel of schemaDraftOverlay.models) {
       if (
@@ -126,13 +117,11 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
     return merged;
   }, [modelsData?.projectModelsInfo, schemaDraftOverlay]);
 
-  // Relation form state
-  const [model, setModel] = useState("");
-  const [backwardRelation, setBackwardRelation] = useState("");
-
   const watchedForwardRelatedModel = Form.useWatch(["forward", "model"], form) as
-    | string
-    | undefined;
+    string | undefined;
+
+  const watchedBackwardRelation = Form.useWatch(["backward", "relation"], form) as
+    Relation_Type_Enum | undefined;
 
   const modelList = availableModels
     ?.filter(
@@ -140,26 +129,26 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
         model &&
         model.name &&
         model.name !== forwardModelName &&
-        (!model.system_generated || model.name === "users")
+        (!model.system_generated || model.name === "users"),
     )
     .map((item) => item!.name);
 
-  const relationArr: Relation_Type_Enum[] = [
-    Relation_Type_Enum.HasMany,
-    Relation_Type_Enum.HasOne,
+  const relationKinds = [
+    { value: Relation_Type_Enum.HasMany, label: "has many" },
+    { value: Relation_Type_Enum.HasOne, label: "has one" },
   ];
 
   const invalidateAfterMutation = async () => {
     await invalidateModelQueries(
       queryClient,
-      shouldRefetchLiveModelDetails ? modelName : undefined
+      shouldRefetchLiveModelDetails ? modelName : undefined,
     );
   };
 
   const { mutateAsync: createModelRelation, isPending: relationLoading } =
     useUpdateModelRelationMutation({
       onSuccess: async () => {
-        messageApi.success("New Relation Created Successfully!");
+        messageApi.success("Relation added.");
         await invalidateAfterMutation();
         onFieldCreated();
         await onSchemaMutationCompleted?.();
@@ -167,38 +156,24 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
       onError: (error) => {
         submitLockRef.current = false;
         console.error("Relation creation error:", error);
-        const errorMessage =
-          error instanceof Error ? error.message : "Unknown error occurred";
+        const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
         setFormError(errorMessage);
         messageApi.error(errorMessage);
       },
     });
 
-  const getDrawerTitle = () => {
-    if (isEditing && selectedField) {
-      return `Edit ${selectedField.label || "Field"}`;
-    }
-    switch (fieldOption?.field_sub_type) {
-      case "dropdown":
-        return "Add Dropdown List";
-      case "dynamicList":
-        return "Add Dynamic List";
-      case "multiSelect":
-        return "Add Multi Select";
-      default:
-        return `Add ${capitalize(fieldOption?.field_type ?? "")}`;
-    }
-  };
+  const title =
+    isEditing && selectedField
+      ? `Edit ${selectedField.label || "field"}`
+      : fieldOption?.field_type === "relation"
+        ? "New relation"
+        : `New field: ${fieldOption?.label ?? ""}`;
 
   const { mutateAsync: upsertFieldToModel, isPending: fieldLoading } =
     useUpsertFieldToModelMutation({
       onSuccess: async () => {
         submitLockRef.current = false;
-        messageApi.success(
-          isEditingRef.current
-            ? "Field updated successfully."
-            : "New Field Created Successfully!"
-        );
+        messageApi.success(isEditingRef.current ? "Field updated successfully." : "Field added.");
         form.resetFields();
         setIsLocal(false);
         setFormError("");
@@ -210,8 +185,7 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
       onError: (error) => {
         submitLockRef.current = false;
         console.error("Field creation error:", error);
-        const errorMessage =
-          error instanceof Error ? error.message : "Unknown error occurred";
+        const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
         setFormError(errorMessage);
       },
     });
@@ -223,9 +197,7 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
     submitLockRef.current = true;
 
     const field_type = (
-      isEditing && selectedField
-        ? selectedField.field_type
-        : fieldOption.field_type
+      isEditing && selectedField ? selectedField.field_type : fieldOption.field_type
     ) as Field_Type_Enum;
     const field_sub_type =
       isEditing && selectedField
@@ -244,7 +216,7 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
 
       if (!forwardModel || !forwardRelation || !backwardRelation) {
         submitLockRef.current = false;
-        messageApi.error("Please fill in all required relation fields");
+        messageApi.error("Fill in both sides of the relation");
         return;
       }
 
@@ -277,13 +249,9 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
       const minRaw = rawValidation.int_range_limit?.[0];
       const maxRaw = rawValidation.int_range_limit?.[1];
       const minNum =
-        minRaw !== undefined && minRaw !== null && minRaw !== ""
-          ? Number(minRaw)
-          : null;
+        minRaw !== undefined && minRaw !== null && minRaw !== "" ? Number(minRaw) : null;
       const maxNum =
-        maxRaw !== undefined && maxRaw !== null && maxRaw !== ""
-          ? Number(maxRaw)
-          : null;
+        maxRaw !== undefined && maxRaw !== null && maxRaw !== "" ? Number(maxRaw) : null;
 
       if (minNum === null && maxNum === null) {
         delete validationPayload.int_range_limit;
@@ -316,7 +284,7 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
 
   const onFormValueChange = (
     _changedValues: Record<string, unknown>,
-    values: Record<string, unknown>
+    values: Record<string, unknown>,
   ) => {
     const label = (values?.field_label as string) || "";
     if (label) {
@@ -326,12 +294,6 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
     // Clear form error when user starts typing
     if (formError) {
       setFormError("");
-    }
-
-    // Handle relation form value changes
-    if (fieldOption?.field_type === "relation") {
-      const backwardRltn = (values?.backward as any)?.relation ?? ""; // has_one or has_many
-      if (backwardRltn) setBackwardRelation(backwardRltn);
     }
   };
 
@@ -348,126 +310,79 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
 
     // Handle relation fields separately
     if (field_type === "relation") {
+      const other = watchedForwardRelatedModel;
+      const kind = (name: string[], label: string) => (
+        <Form.Item name={name} rules={[{ required: true, message: "Choose one" }]}>
+          <Select placeholder="has one or many" options={relationKinds} aria-label={label} />
+        </Form.Item>
+      );
       return (
-        <div className="field-config-content">
-          <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
-            Foreign key columns are created nullable. You can create records
-            independently and connect them later using Tag/Connect.
-          </Typography.Paragraph>
+        <>
           {FieldConfigurationRelationNotice ? (
             <FieldConfigurationRelationNotice
               drawerVisible={isVisible}
               isRelationField
               sourceModelName={forwardModelName}
-              relatedModelName={watchedForwardRelatedModel ?? model}
+              relatedModelName={other ?? ""}
             />
           ) : null}
-          <div style={{ marginBottom: "24px" }}>
-            <div>
+          <FormSection
+            title="How they link"
+            description="Records stay independent. You connect them later from the content page."
+          >
+            <FormSection.Wide>
+              <div className="relation-side">
+                <span className="relation-side__name">Each {forwardModelName}</span>
+                {kind(["forward", "relation"], `Each ${forwardModelName}`)}
                 <Form.Item
-                  label="Current Model (Forward)"
-                  rules={[{ required: true }]}
+                  name={["forward", "model"]}
+                  rules={[{ required: true, message: "Choose a model" }]}
                 >
-                  <Input value={capitalize(forwardModelName)} />
-                </Form.Item>
-              <Form.Item
-                name={["forward", "relation"]}
-                rules={[
-                  { message: "Relation Type is Required", required: true },
-                ]}
-              >
-                <Select placeholder="Has One/Has Many">
-                  {relationArr.map((relation) => (
-                    <Select.Option key={relation} value={relation}>
-                      {relation.replace("_", " ")}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-              <Form.Item
-                name={["forward", "model"]}
-                rules={[
-                  { message: "Another Model is Required", required: true },
-                ]}
-              >
-                <Select
-                  placeholder="Select One"
-                  onSelect={(value) => setModel(value)}
-                >
-                  {modelList?.map((modelName) => (
-                    <Select.Option key={modelName} value={modelName}>
-                      {capitalize(modelName || "")}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </div>
-            <div>
-              <Form.Item
-                label="Backward Relationship"
-                rules={[{ required: true }]}
-              >
-                <Input
-                  disabled
-                  placeholder="Select Forward Relationship First"
-                  value={capitalize(model)}
-                />
-              </Form.Item>
-              <Form.Item
-                name={["backward", "relation"]}
-                rules={[
-                  { message: "Relation Type is Required", required: true },
-                ]}
-              >
-                <Select placeholder="Has One/Has Many">
-                  {relationArr.map((relation) => (
-                    <Select.Option key={relation} value={relation}>
-                      {relation.replace("_", " ")}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-                <Form.Item rules={[{ required: true }]}>
-                  <Input
-                    disabled
-                    value={
-                      backwardRelation === "has_many"
-                        ? capitalize(pluralize(forwardModelName))
-                        : capitalize(forwardModelName)
-                    }
+                  <Select
+                    placeholder="Model"
+                    aria-label="Other model"
+                    showSearch
+                    options={modelList?.map((name) => ({ value: name, label: name }))}
                   />
                 </Form.Item>
-            </div>
+              </div>
+              <div className="relation-side">
+                <span className="relation-side__name">Each {other || "other model"}</span>
+                {kind(["backward", "relation"], `Each ${other || "other model"}`)}
+                <span className="relation-side__name">
+                  {watchedBackwardRelation === Relation_Type_Enum.HasMany
+                    ? pluralize(forwardModelName)
+                    : forwardModelName}
+                </span>
+              </div>
+            </FormSection.Wide>
+          </FormSection>
+          <FormSection advanced>
+            <FormSection.Wide>
               <Form.Item
                 name="known_as"
-                label="Known As (Optional)"
-                help={
-                  <div>
-                    Please check out the{" "}
+                label="Known as"
+                extra={
+                  <>
+                    Only needed when two models are linked more than once.{" "}
                     <a
                       target="_blank"
+                      rel="noreferrer"
+                      className="link-inline"
                       href="https://apito.io/docs/console/models-fields#creating-relations-between-models"
                     >
-                      guide
-                    </a>{" "}
-                    before using this field. If you are confused, don't use it.
-                  </div>
+                      Read the guide
+                    </a>
+                  </>
                 }
               >
-              <Input placeholder="Alternate identifier for this relation" />
-            </Form.Item>
-          </div>
-        </div>
+                <Input placeholder="Another name for this relation" />
+              </Form.Item>
+            </FormSection.Wide>
+          </FormSection>
+        </>
       );
     }
-
-    const listType = ["string"]; // for now only string
-    const dynamicFormListBtnLabel =
-      field_sub_type === Field_Sub_Type_Enum.Dropdown
-        ? "Dropdown Option"
-        : field_sub_type === Field_Sub_Type_Enum.MultiSelect
-          ? "Select Option"
-          : "";
 
     const showLocalization =
       ![
@@ -479,193 +394,149 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
         Field_Type_Enum.Media,
       ].includes(field_type as Field_Type_Enum) &&
       ![Field_Sub_Type_Enum.Dropdown, Field_Sub_Type_Enum.MultiSelect].includes(
-        field_sub_type as Field_Sub_Type_Enum
+        field_sub_type as Field_Sub_Type_Enum,
       );
 
     const showFixedListElements =
-      field_type === Field_Type_Enum.List &&
-      field_sub_type !== Field_Sub_Type_Enum.DynamicList;
+      field_type === Field_Type_Enum.List && field_sub_type !== Field_Sub_Type_Enum.DynamicList;
+
+    const check = (key: string, label: string) => (
+      <Form.Item name={["validation", key]} valuePropName="checked" noStyle>
+        <Checkbox>{label}</Checkbox>
+      </Form.Item>
+    );
 
     return (
-      <div className="field-config-content">
-        <Form.Item
-          name="field_label"
-          label="Field Label"
-          rules={[
-            { required: true },
-            { min: 2, message: "Field label must be at least 2 characters" },
-            { max: 50, message: "Field label must be at most 50 characters" },
-          ]}
-          extra={
-            isEditing
-              ? "Label and API identifier are fixed here; use rename if you need to change them."
-              : undefined
-          }
-          help={
-            formError && <div style={{ color: "#ff4d4f" }}>{formError}</div>
-          }
-        >
-          <Input
-            placeholder="Ex: Name, Title, etc"
-            disabled={isEditing}
-          />
-        </Form.Item>
-
-        <Form.Item
-          label="Field Identifier"
-          extra="Auto Generated & Used by API"
-        >
-          <Input
-            placeholder="Auto Generated Field Identifier"
-            value={identifier}
-            disabled
-          />
-        </Form.Item>
-
-        <Form.Item name="field_description" label="Field Description">
-          <Input placeholder="The purpose of the field" />
-        </Form.Item>
-
-        <Form.Item name={["validation", "placeholder"]} label="Hints">
-          <Input placeholder="Placeholder text for the field" />
-        </Form.Item>
-
-        {/* Field-specific validations */}
-        <div className="validation-section">
-          <Form.Item name={["validation", "required"]} valuePropName="checked">
-            <Checkbox>Required Field</Checkbox>
+      <>
+        <FormSection>
+          <Form.Item
+            name="field_label"
+            label="Label"
+            rules={[
+              { required: true, message: "Enter a label" },
+              { min: 2, message: "Use at least 2 characters" },
+              { max: 50, message: "Use at most 50 characters" },
+            ]}
+            extra={isEditing ? "Use Rename to change it." : undefined}
+          >
+            <Input placeholder="Title" disabled={isEditing} />
           </Form.Item>
+          <Form.Item label="Name in the API">
+            <Input value={identifier} disabled placeholder="Made from the label" />
+          </Form.Item>
+          <FormSection.Wide>
+            <Form.Item name="field_description" label="Description">
+              <Input placeholder="What this field is for" />
+            </Form.Item>
+          </FormSection.Wide>
+          <FormSection.Wide>
+            <Form.Item name={["validation", "placeholder"]} label="Hint shown in the empty field">
+              <Input />
+            </Form.Item>
+          </FormSection.Wide>
+        </FormSection>
 
-          {field_type === Field_Type_Enum.Text && (
+        {showFixedListElements ? (
+          <FormSection title="Options">
+            <FormSection.Wide>
+              {/* Only text options exist for now. */}
+              <Form.Item
+                name={["validation", "fixed_list_element_type"]}
+                initialValue="string"
+                hidden
+              >
+                <Input />
+              </Form.Item>
+              <Form.Item>
+                <FieldOptionList name={["validation", "fixed_list_elements"]} />
+              </Form.Item>
+            </FormSection.Wide>
+          </FormSection>
+        ) : null}
+
+        <FormSection title="Rules">
+          <FormSection.Wide>
+            <Form.Item>
+              <div className="model-form-stack">
+                {check("required", "Required")}
+                {field_type === Field_Type_Enum.Text ? (
+                  <>
+                    {check("unique", "No two records may have the same value")}
+                    {check("is_email", "Must be an email address")}
+                  </>
+                ) : null}
+                {field_type === Field_Type_Enum.Media
+                  ? check("is_gallery", "Allow several files")
+                  : null}
+                {showLocalization ? (
+                  <Checkbox checked={isLocal} onChange={() => setIsLocal(!isLocal)}>
+                    Different text per language
+                  </Checkbox>
+                ) : null}
+              </div>
+            </Form.Item>
+          </FormSection.Wide>
+          {field_type === Field_Type_Enum.Text ? (
+            <Form.Item name={["validation", "char_limit"]} label="Character limit">
+              <Input type="number" placeholder="No limit" />
+            </Form.Item>
+          ) : null}
+          {field_type === Field_Type_Enum.Number ? (
             <>
-              <Form.Item
-                name={["validation", "unique"]}
-                valuePropName="checked"
-              >
-                <Checkbox>Unique Values Only</Checkbox>
+              <Form.Item name={["validation", "int_range_limit", 0]} label="Smallest value">
+                <InputNumber placeholder="No limit" />
               </Form.Item>
-              <Form.Item
-                name={["validation", "is_email"]}
-                valuePropName="checked"
-              >
-                <Checkbox>Email Validation</Checkbox>
-              </Form.Item>
-              <Form.Item
-                name={["validation", "char_limit"]}
-                label="Character Limit"
-              >
-                <Input type="number" placeholder="Max characters allowed" />
+              <Form.Item name={["validation", "int_range_limit", 1]} label="Largest value">
+                <InputNumber placeholder="No limit" />
               </Form.Item>
             </>
-          )}
-
-          {field_type === Field_Type_Enum.Number && (
-            <>
-              <Form.Item label="Number Range">
-                <Input.Group compact>
-                  <Form.Item
-                    name={["validation", "int_range_limit", 0]}
-                    noStyle
-                  >
-                    <InputNumber placeholder="Min" style={{ width: "50%" }} />
-                  </Form.Item>
-                  <Form.Item
-                    name={["validation", "int_range_limit", 1]}
-                    noStyle
-                  >
-                    <InputNumber placeholder="Max" style={{ width: "50%" }} />
-                  </Form.Item>
-                </Input.Group>
-              </Form.Item>
-            </>
-          )}
-
-          {field_type === Field_Type_Enum.Media && (
-            <Form.Item
-              name={["validation", "is_gallery"]}
-              valuePropName="checked"
-            >
-              <Checkbox>Multiple File Upload (Gallery)</Checkbox>
-            </Form.Item>
-          )}
-        </div>
-
-        {/* Localization */}
-        {showLocalization && (
-          <div className="localization-section">
-            <Form.Item valuePropName="checked">
-              <Checkbox checked={isLocal} onChange={() => setIsLocal(!isLocal)}>
-                Enable Localization
-              </Checkbox>
-            </Form.Item>
-            {isLocal && (
+          ) : null}
+          {showLocalization && isLocal ? (
+            <FormSection.Wide>
               <Form.Item
                 name={["validation", "locals"]}
+                label="Languages"
                 initialValue={["en"]}
-                extra="Add / Remove Languages from Setting > General > Content Languages"
+                extra="Add languages under Settings, General."
               >
                 <Select
                   mode="multiple"
-                  placeholder="Select Language"
-                  optionFilterProp="children"
                   allowClear
-                >
-                  <Option value="en">English</Option>
-                  <Option value="es">Spanish</Option>
-                  <Option value="fr">French</Option>
-                  <Option value="de">German</Option>
-                </Select>
+                  optionFilterProp="label"
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "es", label: "Spanish" },
+                    { value: "fr", label: "French" },
+                    { value: "de", label: "German" },
+                  ]}
+                />
               </Form.Item>
-            )}
-          </div>
-        )}
-
-        {/* Fixed List Elements for Dropdown/MultiSelect */}
-        {showFixedListElements && (
-          <div className="list-elements-section">
-            <Form.Item
-              name={["validation", "fixed_list_element_type"]}
-              label="Field Type"
-            >
-              <Select placeholder="Select Value Type">
-                {listType.map((item, index) => (
-                  <Option value={item} key={index}>
-                    {capitalize(item)}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-            <Form.Item
-              name={["validation", "fixed_list_elements"]}
-              label="Options"
-            >
-              <DynamicTextfieldList 
-                btnLabel={dynamicFormListBtnLabel} 
-                namePath={["validation", "fixed_list_elements"]}
-              />
-            </Form.Item>
-          </div>
-        )}
-      </div>
+            </FormSection.Wide>
+          ) : null}
+        </FormSection>
+      </>
     );
   };
 
-  // Initialize form when editing
+  // Every opening starts clean, so nothing from the last field is carried over.
   useEffect(() => {
+    if (!isVisible) return;
+    form.resetFields();
     if (isEditing && selectedField) {
       // Normalize fixed_list_elements to string[]
       const normalizedElements = (selectedField.validation?.fixed_list_elements || [])
-        .map(el => String(el))
-        .filter(el => el.trim() !== "");
-      
+        .map((el) => String(el))
+        .filter((el) => el.trim() !== "");
+
       // Normalize fixed_list_element_type to lowercase
-      const normalizedType = selectedField.validation?.fixed_list_element_type?.toLowerCase() || "string";
-      
+      const normalizedType =
+        selectedField.validation?.fixed_list_element_type?.toLowerCase() || "string";
+
       form.setFieldsValue({
         field_label: selectedField.label,
         field_description: selectedField.description,
         validation: {
-          ...selectedField.validation || {},
+          ...(selectedField.validation || {}),
           fixed_list_elements: normalizedElements,
           fixed_list_element_type: normalizedType,
         },
@@ -673,30 +544,34 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
       setIdentifier(selectedField.identifier || "");
       setIsLocal(!!selectedField.validation?.locals?.length);
     } else {
-      form.resetFields();
       setIdentifier("");
       setIsLocal(false);
     }
     // Clear form error when drawer opens or form resets
     setFormError("");
-  }, [isEditing, selectedField, form]);
+  }, [isVisible, isEditing, selectedField, fieldOption, form]);
 
   return (
-    <Drawer
-      title={getDrawerTitle()}
-      width={340}
-      placement="right"
-      closable
-      onClose={onClose}
+    <FormDrawer
+      title={title}
+      description={
+        onBack ? (
+          <Button type="link" className="link-inline" onClick={onBack}>
+            Choose another type
+          </Button>
+        ) : undefined
+      }
       open={isVisible}
-      destroyOnHidden
-      className="field-config-drawer"
-      extra={
-        <Button type="link" onClick={onClose}>
-          {"< Back"}
-        </Button>
+      onClose={onClose}
+      form={form}
+      saving={loading}
+      submitText={
+        isEditing ? "Save" : fieldOption?.field_type === "relation" ? "Add relation" : "Add field"
       }
     >
+      {formError ? (
+        <Alert type="error" showIcon title={formError} className="console-mb-md" />
+      ) : null}
       <Form
         form={form}
         name="field_setting"
@@ -704,22 +579,10 @@ const FieldConfigurationDrawer: React.FC<FieldConfigurationDrawerProps> = ({
         onFinish={onFinish}
         validateMessages={validateMessages}
         onValuesChange={onFormValueChange}
-        initialValues={{ remember: true }}
       >
         {getFormContent()}
-
-        <div className="drawer-footer">
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={loading}
-            style={{ width: "100%" }}
-          >
-            {isEditing ? "UPDATE FIELD" : "CREATE FIELD"}
-          </Button>
-        </div>
       </Form>
-    </Drawer>
+    </FormDrawer>
   );
 };
 

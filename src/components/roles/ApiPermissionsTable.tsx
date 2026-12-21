@@ -1,322 +1,211 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Button,
-  Form,
-  Input,
-  Select,
-  Space,
-  Table,
-  Typography,
-  Dropdown,
-} from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { Filter, Layers } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Collapse, Dropdown, Input, Select, Table, Typography } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import { ChevronDown } from "lucide-react";
 import type {
   ApiPermissions,
   ApiPermissionsTableProps,
-  CreatePermissionLevel,
   CrudOperation,
   ModelPermissions,
-  PermissionLevel,
-  PermissionPresetId,
-} from '../../types/roles';
+} from "../../types/roles";
 import {
   CREATE_PERMISSION_OPTIONS,
   CRUD_PERMISSION_OPTIONS,
-  EMPTY_MODEL_PERMISSIONS,
   PERMISSION_PRESETS,
-} from '../../types/roles';
+} from "../../types/roles";
+import { accessSummary, countAccess, patchPermissions } from "../../lib/apiPermissions";
+import { useCompactShell } from "../mobile/useCompactShell";
+import "./roles.css";
 
-const { Text } = Typography;
+const OPERATIONS: { key: CrudOperation; label: string }[] = [
+  { key: "read", label: "Read" },
+  { key: "create", label: "Create" },
+  { key: "update", label: "Update" },
+  { key: "delete", label: "Delete" },
+];
+const PAGE_SIZE = 50;
 
-interface ModelRow {
-  key: string;
+const optionsFor = (operation: CrudOperation) =>
+  operation === "create" ? CREATE_PERMISSION_OPTIONS : CRUD_PERMISSION_OPTIONS;
+
+interface ScopeSelectProps {
   model: string;
+  operation: CrudOperation;
+  level: string;
+  disabled: boolean;
+  onSet: (models: string[], patch: Partial<ModelPermissions>) => void;
 }
 
-const PAGE_SIZE_THRESHOLD = 50;
+// Memoized: a change to one model must not redraw every select in the table.
+const ScopeSelect = React.memo<ScopeSelectProps>(
+  ({ model, operation, level, disabled, onSet }) => (
+    <Select
+      className="permission-select"
+      disabled={disabled}
+      value={level}
+      options={optionsFor(operation)}
+      popupMatchSelectWidth={false}
+      aria-label={`${model} ${operation}`}
+      onChange={(next) => onSet([model], { [operation]: next } as Partial<ModelPermissions>)}
+    />
+  ),
+);
+ScopeSelect.displayName = "ScopeSelect";
 
-function isReadable(level: PermissionLevel | undefined): boolean {
-  return Boolean(level && level !== 'none');
-}
+const EMPTY: ApiPermissions = {};
 
-function isWritable(perms: ModelPermissions | undefined): boolean {
-  if (!perms) return false;
-  return (
-    (perms.create && perms.create !== 'none') ||
-    (perms.update && perms.update !== 'none') ||
-    (perms.delete && perms.delete !== 'none')
-  );
-}
-
+/**
+ * What a role or plan may do with each model.
+ *
+ * Use it inside `<Form.Item name="api_permissions" noStyle>`. It always hands back the whole
+ * set, because the engine replaces everything it had with what is saved: models hidden by the
+ * search or on another page have to be part of the value.
+ */
 const ApiPermissionsTable: React.FC<ApiPermissionsTableProps> = ({
   models,
+  value = EMPTY,
+  onChange,
   disabled = false,
 }) => {
-  const form = Form.useFormInstance();
-  const [search, setSearch] = useState('');
-  const [presetId, setPresetId] = useState<PermissionPresetId | undefined>();
+  const compact = useCompactShell();
+  const [search, setSearch] = useState("");
 
-  const apiPermissions =
-    (Form.useWatch('api_permissions', form) as ApiPermissions | undefined) || {};
+  const latest = useRef({ value, onChange });
+  useEffect(() => {
+    latest.current = { value, onChange };
+  });
+  const setPermissions = useCallback(
+    (targets: string[], patch: Partial<ModelPermissions>) =>
+      latest.current.onChange?.(patchPermissions(latest.current.value, targets, patch)),
+    [],
+  );
 
-  const filteredModels = useMemo(() => {
+  const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return models;
-    return models.filter((m) => m.toLowerCase().includes(q));
+    return q ? models.filter((model) => model.toLowerCase().includes(q)) : models;
   }, [models, search]);
+  const rows = useMemo(() => shown.map((model) => ({ model })), [shown]);
+  const counts = countAccess(models, value);
+  const target = search.trim() ? `the ${shown.length} shown` : "all models";
+  const bulkDisabled = disabled || shown.length === 0;
 
-  const tableData: ModelRow[] = useMemo(
-    () => filteredModels.map((model) => ({ key: model, model })),
-    [filteredModels]
+  const scope = (model: string, operation: CrudOperation) => (
+    <ScopeSelect
+      model={model}
+      operation={operation}
+      level={value[model]?.[operation] ?? "none"}
+      disabled={disabled}
+      onSet={setPermissions}
+    />
   );
 
-  const summary = useMemo(() => {
-    let readable = 0;
-    let writable = 0;
-    for (const model of models) {
-      const perms = apiPermissions[model];
-      if (isReadable(perms?.read)) readable += 1;
-      if (isWritable(perms)) writable += 1;
-    }
-    return { total: models.length, readable, writable };
-  }, [models, apiPermissions]);
-
-  const applyPermissionsToModels = (
-    targetModels: string[],
-    patch: Partial<ModelPermissions> | ModelPermissions
-  ) => {
-    const current =
-      (form.getFieldValue('api_permissions') as ApiPermissions | undefined) ||
-      {};
-    const next: ApiPermissions = { ...current };
-    for (const model of targetModels) {
-      next[model] = {
-        ...EMPTY_MODEL_PERMISSIONS,
-        ...next[model],
-        ...patch,
-      };
-    }
-    form.setFieldsValue({ api_permissions: next });
-  };
-
-  const handleApplyPresetToFiltered = () => {
-    if (!presetId || filteredModels.length === 0) return;
-    const preset = PERMISSION_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    applyPermissionsToModels(filteredModels, preset.permissions);
-  };
-
-  const handleSetColumnForFiltered = (
-    operation: CrudOperation,
-    value: PermissionLevel | CreatePermissionLevel
-  ) => {
-    if (filteredModels.length === 0) return;
-    applyPermissionsToModels(filteredModels, { [operation]: value });
-  };
-
-  const renderScopeSelect = (
-    model: string,
-    operation: CrudOperation,
-    options: { label: string; value: string }[]
-  ) => (
-    <Form.Item
-      name={['api_permissions', model, operation]}
-      initialValue={'none'}
-      noStyle
-    >
-      <Select
-        disabled={disabled}
-        options={options}
-        style={{ width: '100%', minWidth: 132 }}
-        popupMatchSelectWidth={false}
-        aria-label={`${model} ${operation}`}
-      />
-    </Form.Item>
-  );
-
-  const columnSetAllMenu = (operation: CrudOperation) => {
-    const options =
-      operation === 'create'
-        ? CREATE_PERMISSION_OPTIONS
-        : CRUD_PERMISSION_OPTIONS;
-    return {
-      items: options.map((opt) => ({
-        key: opt.value,
-        label: `Set filtered → ${opt.label}`,
-        disabled: disabled || filteredModels.length === 0,
-        onClick: () => handleSetColumnForFiltered(operation, opt.value),
-      })),
-    };
-  };
-
-  const columns: ColumnsType<ModelRow> = [
+  const columns: ColumnsType<{ model: string }> = [
     {
-      title: 'Model',
-      dataIndex: 'model',
-      key: 'model',
-      fixed: 'left',
-      width: 180,
-      render: (model: string) => (
-        <Text code style={{ fontSize: 12 }}>
-          {model}
-        </Text>
-      ),
+      title: "Model",
+      key: "model",
+      render: (_, { model }) => <span className="permission-model">{model}</span>,
     },
-    {
+    ...OPERATIONS.map(({ key, label }) => ({
+      key,
+      width: 152,
       title: (
-        <Space size={4}>
-          <span>Read</span>
-          <Dropdown menu={columnSetAllMenu('read')} trigger={['click']}>
-            <Button
-              type="text"
-              size="small"
-              disabled={disabled || filteredModels.length === 0}
-              icon={<Filter size={12} strokeWidth={1.75} />}
-              aria-label="Set read for filtered models"
-            />
-          </Dropdown>
-        </Space>
+        <Dropdown
+          trigger={["click"]}
+          disabled={bulkDisabled}
+          menu={{
+            items: optionsFor(key).map((option) => ({
+              key: option.value,
+              label: `Set ${target} to “${option.label}”`,
+              onClick: () =>
+                setPermissions(shown, { [key]: option.value } as Partial<ModelPermissions>),
+            })),
+          }}
+        >
+          <Button type="text" size="small" aria-label={`Set ${label.toLowerCase()} for ${target}`}>
+            {label}
+            <ChevronDown size={14} />
+          </Button>
+        </Dropdown>
       ),
-      key: 'read',
-      align: 'center',
-      width: 160,
-      render: (_: unknown, record) =>
-        renderScopeSelect(record.model, 'read', CRUD_PERMISSION_OPTIONS),
-    },
-    {
-      title: (
-        <Space size={4}>
-          <span>Create</span>
-          <Dropdown menu={columnSetAllMenu('create')} trigger={['click']}>
-            <Button
-              type="text"
-              size="small"
-              disabled={disabled || filteredModels.length === 0}
-              icon={<Filter size={12} strokeWidth={1.75} />}
-              aria-label="Set create for filtered models"
-            />
-          </Dropdown>
-        </Space>
-      ),
-      key: 'create',
-      align: 'center',
-      width: 160,
-      render: (_: unknown, record) =>
-        renderScopeSelect(record.model, 'create', CREATE_PERMISSION_OPTIONS),
-    },
-    {
-      title: (
-        <Space size={4}>
-          <span>Update</span>
-          <Dropdown menu={columnSetAllMenu('update')} trigger={['click']}>
-            <Button
-              type="text"
-              size="small"
-              disabled={disabled || filteredModels.length === 0}
-              icon={<Filter size={12} strokeWidth={1.75} />}
-              aria-label="Set update for filtered models"
-            />
-          </Dropdown>
-        </Space>
-      ),
-      key: 'update',
-      align: 'center',
-      width: 160,
-      render: (_: unknown, record) =>
-        renderScopeSelect(record.model, 'update', CRUD_PERMISSION_OPTIONS),
-    },
-    {
-      title: (
-        <Space size={4}>
-          <span>Delete</span>
-          <Dropdown menu={columnSetAllMenu('delete')} trigger={['click']}>
-            <Button
-              type="text"
-              size="small"
-              disabled={disabled || filteredModels.length === 0}
-              icon={<Filter size={12} strokeWidth={1.75} />}
-              aria-label="Set delete for filtered models"
-            />
-          </Dropdown>
-        </Space>
-      ),
-      key: 'delete',
-      align: 'center',
-      width: 160,
-      render: (_: unknown, record) =>
-        renderScopeSelect(record.model, 'delete', CRUD_PERMISSION_OPTIONS),
-    },
+      render: (_: unknown, { model }: { model: string }) => scope(model, key),
+    })),
   ];
 
+  const emptyText = search.trim() ? "No models match." : "No models yet.";
+
   return (
-    <div style={{ marginBottom: 24 }}>
-      <Text strong style={{ display: 'block', marginBottom: 8 }}>
-        API Permissions
-      </Text>
-      <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
-        {summary.total} models · {summary.readable} readable ·{' '}
-        {summary.writable} writable
-        {search.trim()
-          ? ` · showing ${filteredModels.length} filtered`
-          : null}
-      </Text>
-
-      <Space wrap style={{ width: '100%', marginBottom: 12 }} size="middle">
-        <Input.Search
+    <div className="permission-editor">
+      <Typography.Text type="secondary">
+        {counts.total} models · {counts.readable} readable · {counts.writable} writable
+      </Typography.Text>
+      <div className="permission-editor__tools">
+        <Input
           allowClear
-          placeholder="Filter models"
+          placeholder="Search models"
+          aria-label="Search models"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ width: 220 }}
-          disabled={disabled}
+          onChange={(event) => setSearch(event.target.value)}
         />
-        <Select
-          allowClear
-          placeholder="Permission preset"
-          value={presetId}
-          onChange={(v) => setPresetId(v)}
-          style={{ width: 220 }}
-          disabled={disabled}
-          options={PERMISSION_PRESETS.map((p) => ({
-            value: p.id,
-            label: p.label,
-          }))}
-        />
-        <Button
-          icon={<Layers size={14} strokeWidth={1.75} />}
-          onClick={handleApplyPresetToFiltered}
-          disabled={disabled || !presetId || filteredModels.length === 0}
+        <Dropdown
+          trigger={["click"]}
+          disabled={bulkDisabled}
+          menu={{
+            items: PERMISSION_PRESETS.map((preset) => ({
+              key: preset.id,
+              label: preset.label,
+              onClick: () => setPermissions(shown, preset.permissions),
+            })),
+          }}
         >
-          Apply to filtered
-        </Button>
-      </Space>
-
-      <Table<ModelRow>
-        className="mono-table"
-        dataSource={tableData}
-        columns={columns}
-        pagination={
-          filteredModels.length > PAGE_SIZE_THRESHOLD
-            ? {
-                pageSize: 25,
-                showSizeChanger: true,
-                pageSizeOptions: [25, 50, 100],
-                showTotal: (total) => `${total} models`,
-              }
-            : false
-        }
-        bordered
-        size="small"
-        rowKey="key"
-        scroll={{ x: 840, y: 420 }}
-        sticky
-        locale={{
-          emptyText: search.trim()
-            ? 'No models match this filter'
-            : 'No models available',
-        }}
-      />
+          <Button>
+            Set {target} to…
+            <ChevronDown size={14} />
+          </Button>
+        </Dropdown>
+      </div>
+      {compact ? (
+        shown.length > 0 ? (
+          <Collapse
+            className="permission-list"
+            items={shown.map((model) => ({
+              key: model,
+              label: (
+                <span className="permission-list__label">
+                  <span className="permission-model">{model}</span>
+                  <span className="permission-list__summary">{accessSummary(value[model])}</span>
+                </span>
+              ),
+              children: (
+                <div className="permission-list__fields">
+                  {OPERATIONS.map(({ key, label }) => (
+                    <div key={key}>
+                      <div className="permission-list__operation">{label}</div>
+                      {scope(model, key)}
+                    </div>
+                  ))}
+                </div>
+              ),
+            }))}
+          />
+        ) : (
+          <Typography.Text type="secondary">{emptyText}</Typography.Text>
+        )
+      ) : (
+        <Table
+          className="mono-table"
+          size="small"
+          rowKey="model"
+          dataSource={rows}
+          columns={columns}
+          scroll={{ y: 420 }}
+          pagination={
+            shown.length > PAGE_SIZE
+              ? { pageSize: PAGE_SIZE, showSizeChanger: false, showTotal: (n) => `${n} models` }
+              : false
+          }
+          locale={{ emptyText }}
+        />
+      )}
     </div>
   );
 };

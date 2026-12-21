@@ -1,12 +1,10 @@
 import React, { useState } from "react";
-import { Card, Button, Typography, theme, Badge, Dropdown } from "antd";
+import { Badge, Button } from "antd";
 import type { FieldInfo, DrawerParam } from "../../types/model";
 import type { SchemaOverlayChangeKind } from "../../types/schemaDraftOverlay";
 import { useSortableDragHandle } from "../../contexts/SortableDragHandleContext";
-import SchemaOverlayBadge, {
-  schemaOverlaySurfaceStyle,
-  schemaOverlayTextStyle,
-} from "./SchemaOverlayBadge";
+import RowMenu from "../ui/RowMenu";
+import SchemaRow from "./SchemaRow";
 import {
   ArrowLeftRight,
   Calendar,
@@ -23,8 +21,6 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-
-const { Text } = Typography;
 
 interface FieldContainerProps {
   field: FieldInfo;
@@ -47,59 +43,33 @@ const FieldContainer: React.FC<FieldContainerProps> = ({
   disableActions = false,
   overlayPreviousLabel,
 }) => {
-  const { token } = theme.useToken();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const dragHandle = useSortableDragHandle();
 
   const getFieldIcon = (fieldType?: string) => {
     switch (fieldType) {
       case "text":
-        return <FileText size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <FileText size={16} strokeWidth={1.75} />;
       case "richtext":
-        return <Pencil size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <Pencil size={16} strokeWidth={1.75} />;
       case "datetime":
-        return <Calendar size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <Calendar size={16} strokeWidth={1.75} />;
       case "file":
-        return <Upload size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <Upload size={16} strokeWidth={1.75} />;
       case "boolean":
-        return <ToggleLeft size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <ToggleLeft size={16} strokeWidth={1.75} />;
       case "repeated":
       case "array":
-        return <Menu size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <Menu size={16} strokeWidth={1.75} />;
       case "object":
-        return <Database size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
+        return <Database size={16} strokeWidth={1.75} />;
       default:
-        return <FileText size={16} strokeWidth={1.75} style={{ color: token.colorPrimary }} />;
-    }
-  };
-
-  const getFieldTypeColor = (fieldType?: string) => {
-    switch (fieldType) {
-      case "text":
-        return "#1890ff";
-      case "richtext":
-        return "#722ed1";
-      case "datetime":
-        return "#52c41a";
-      case "file":
-        return "#fa8c16";
-      case "boolean":
-        return "#eb2f96";
-      case "repeated":
-      case "array":
-        return "#13c2c2";
-      case "object":
-        return "#2f54eb";
-      default:
-        return "#8c8c8c";
+        return <FileText size={16} strokeWidth={1.75} />;
     }
   };
 
   const isSystemRelation = field.system_generated && field.field_type === "relation";
-  
   const isRemoved = overlayKind === "removed";
-  const surfaceStyle = schemaOverlaySurfaceStyle(overlayKind, token);
-  const textStyle = schemaOverlayTextStyle(overlayKind);
 
   const menuItems = [
     {
@@ -173,192 +143,68 @@ const FieldContainer: React.FC<FieldContainerProps> = ({
     field.field_type === "repeated" ||
     field.field_type === "array";
 
-  return (
-    <Card
-      size="small"
-      style={{
-        marginBottom: "12px",
-        borderRadius: "8px",
-        border: `1px solid ${token.colorBorderSecondary}`,
-        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
-        ...surfaceStyle,
-      }}
-      bodyStyle={{ padding: "12px 16px" }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: "32px", // Ensure consistent height
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            flex: 1,
-            minHeight: "32px", // Match parent height
-          }}
-        >
-          <div
-            ref={dragHandle?.setActivatorNodeRef}
-            {...(dragHandle?.listeners ?? {})}
-            {...(dragHandle?.attributes ?? {})}
-            style={{
-              color: token.colorTextTertiary,
-              cursor: dragHandle ? "grab" : "default",
-              fontSize: "14px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "20px",
-              height: "20px",
-              touchAction: dragHandle ? "none" : undefined,
-            }}
-          >
-            <GripVertical size={16} strokeWidth={1.75} />
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "24px",
-              height: "24px",
-              fontSize: "16px",
-            }}
-          >
-            {getFieldIcon(field.field_type)}
-          </div>
-          <div
-            style={{
-              flex: 1,
-              minHeight: "32px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                marginBottom: "2px",
-              }}
-            >
-              <Text strong style={{ fontSize: "14px", lineHeight: "20px", ...textStyle }}>
-                {field.label || field.identifier}
-              </Text>
-              <SchemaOverlayBadge
-                kind={overlayKind}
-                draftVersionLabel={draftVersionLabel}
-              />
-              {field.identifier && (
-                <Badge
-                  count={field.identifier}
-                  style={{
-                    background: getFieldTypeColor(field.field_type),
-                    fontSize: "10px",
-                    padding: "0 6px",
-                    height: "18px",
-                    lineHeight: "18px",
-                    borderRadius: "9px",
-                  }}
-                />
-              )}
-              {field.validation?.required && (
-                <Badge status="error" text="Required" />
-              )}
-              {field.system_generated && (
-                <Badge status="default" text="System" />
-              )}
-            </div>
-            <Text
-              style={{
-                fontSize: "12px",
-                color: token.colorTextSecondary,
-                lineHeight: "16px",
-              }}
-            >
-              {field.description || `${field.field_type || "Unknown"} field`}
-            </Text>
-            {overlayPreviousLabel ? (
-              <Text
-                delete
-                type="secondary"
-                style={{ fontSize: "11px", lineHeight: "14px" }}
-              >
-                was {overlayPreviousLabel}
-              </Text>
-            ) : null}
-          </div>
-        </div>
+  const typeLabel = `${field.field_type || "Unknown"} field`;
+  const canCollapse = isCollapsibleField && Boolean(children);
 
+  return (
+    <SchemaRow
+      name={field.label || field.identifier || ""}
+      overlayKind={overlayKind}
+      draftVersionLabel={draftVersionLabel}
+      handle={
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "4px",
-            height: "32px", // Match parent height
-          }}
+          ref={dragHandle?.setActivatorNodeRef}
+          {...(dragHandle?.listeners ?? {})}
+          {...(dragHandle?.attributes ?? {})}
+          className={`schema-row__handle${dragHandle ? " schema-row__handle--active" : ""}`}
         >
-          {isCollapsibleField && children && (
+          <GripVertical size={16} strokeWidth={1.75} />
+        </div>
+      }
+      icon={getFieldIcon(field.field_type)}
+      tags={
+        <>
+          {field.identifier && field.identifier !== field.label ? (
+            <span className="schema-row__code">{field.identifier}</span>
+          ) : null}
+          {field.validation?.required ? <Badge status="error" text="Required" /> : null}
+          {field.system_generated ? <Badge status="default" text="System" /> : null}
+        </>
+      }
+      meta={
+        <>
+          {field.description ? `${typeLabel} · ${field.description}` : typeLabel}
+          {overlayPreviousLabel ? (
+            <>
+              {" · "}
+              <del>was {overlayPreviousLabel}</del>
+            </>
+          ) : null}
+        </>
+      }
+      actions={
+        <>
+          {canCollapse ? (
             <Button
               type="text"
-              icon={isCollapsed ? <ChevronRight size={16} strokeWidth={1.75} /> : <ChevronDown size={16} strokeWidth={1.75} />}
-              size="small"
-              style={{
-                color: token.colorTextSecondary,
-                width: "24px",
-                height: "24px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "12px",
-              }}
+              aria-label={isCollapsed ? "Show nested fields" : "Hide nested fields"}
+              aria-expanded={!isCollapsed}
+              icon={
+                isCollapsed ? (
+                  <ChevronRight size={16} strokeWidth={1.75} />
+                ) : (
+                  <ChevronDown size={16} strokeWidth={1.75} />
+                )
+              }
               onClick={() => setIsCollapsed(!isCollapsed)}
             />
-          )}
-          <Dropdown
-            menu={{ items: menuItems }}
-            trigger={["click"]}
-            placement="bottomRight"
-          >
-            <Button
-              type="text"
-              icon={<Settings size={16} strokeWidth={1.75} />}
-              size="small"
-              style={{
-                color: token.colorTextSecondary,
-                width: "24px",
-                height: "24px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "14px",
-              }}
-            />
-          </Dropdown>
-        </div>
-      </div>
-
-      {/* Collapsible content for nested fields */}
-      {isCollapsibleField && children && !isCollapsed && (
-        <div
-          style={{
-            marginTop: "12px",
-            paddingLeft: "36px", // Indent nested content
-            borderLeft: `2px solid ${token.colorBorderSecondary}`,
-            paddingTop: "8px",
-          }}
-        >
-          {children}
-        </div>
-      )}
-    </Card>
+          ) : null}
+          <RowMenu label={field.label || field.identifier || "field"} items={menuItems} />
+        </>
+      }
+    >
+      {canCollapse && !isCollapsed ? children : null}
+    </SchemaRow>
   );
 };
 

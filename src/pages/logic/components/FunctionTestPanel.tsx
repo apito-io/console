@@ -1,13 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  Alert,
-  Button,
-  Col,
-  Row,
-  Space,
-  Typography,
-  message,
-} from "antd";
+import { Alert, Button, Typography, message } from "antd";
 import { LogicCodeEditor } from "./LogicCodeEditor";
 import { testFunctionDraft, type DraftTestResult } from "../logicApi";
 import { useConsoleExtensions } from "../../../contexts/ConsoleExtensionsContext";
@@ -116,75 +108,52 @@ export function FunctionTestPanel({
   };
 
   return (
-    <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-      <Alert
-        type="info"
-        showIcon
-        message="Admin draft test"
-        description="Runs the unsaved editor source synchronously. Does not require X-Fn-Hash. For SaaS projects, pick a tenant below so data reads hit the scoped database."
-      />
+    <div className="logic-stack">
+      <Typography.Text type="secondary">
+        Runs the code in the editor, saved or not, against real data.
+      </Typography.Text>
       {LogicTenantPicker ? (
         <div>
-          <Typography.Text strong style={{ display: "block", marginBottom: 8 }}>
-            Tenant{logicTenantRequired ? " (required)" : ""}
-          </Typography.Text>
+          <p className="logic-label">Tenant{logicTenantRequired ? " (required)" : ""}</p>
           <LogicTenantPicker
             value={tenantId}
             onChange={onTenantIdChange}
             required={logicTenantRequired}
           />
-          {tenantMissing ? (
-            <Typography.Text type="secondary" style={{ display: "block", marginTop: 8 }}>
-              Select a tenant to test this function
-            </Typography.Text>
-          ) : null}
         </div>
       ) : null}
       {tenantAlert ? (
-        <Alert
-          type="warning"
-          showIcon
-          message={tenantAlert.code}
-          description={tenantAlert.message}
-        />
+        <Alert type="warning" showIcon title={tenantAlert.message} description={tenantAlert.code} />
       ) : null}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={12}>
-          <Typography.Text strong>Request payload</Typography.Text>
-          {parseError ? (
-            <Typography.Text type="danger" style={{ display: "block" }}>
-              {parseError}
-            </Typography.Text>
-          ) : null}
+      <div className="logic-split">
+        <div>
+          <p className="logic-label">Request (JSON)</p>
           <LogicCodeEditor
             value={payloadText}
             onChange={setPayloadText}
             language="json"
-            height="280px"
+            height="240px"
             ariaLabel="Test request JSON"
           />
-        </Col>
-        <Col xs={24} lg={12}>
-          <Typography.Text strong>Result</Typography.Text>
+          {parseError ? <Typography.Text type="danger">{parseError}</Typography.Text> : null}
+        </div>
+        <div>
+          <p className="logic-label">Result</p>
           <LogicCodeEditor
-            value={resultJson || "{\n  \"hint\": \"Run draft test to see response, duration, logs\"\n}"}
+            value={resultJson}
             onChange={() => undefined}
             language="json"
-            height="280px"
+            height="240px"
             readOnly
             ariaLabel="Test result JSON"
           />
-        </Col>
-      </Row>
-      <Button
-        type="primary"
-        loading={testing}
-        onClick={onRun}
-        disabled={tenantMissing}
-        aria-label="Run draft test"
-      >
-        {tenantMissing ? "Select a tenant to test this function" : "Run unsaved draft"}
-      </Button>
-    </Space>
+        </div>
+      </div>
+      <div>
+        <Button loading={testing} onClick={onRun} disabled={tenantMissing}>
+          {tenantMissing ? "Choose a tenant first" : "Run test"}
+        </Button>
+      </div>
+    </div>
   );
 }

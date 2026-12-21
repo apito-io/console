@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Code2, Puzzle } from "lucide-react";
 import { useLocation, useNavigate } from "../../router/navigation";
 import { getConsoleBreadcrumbs } from "../../constants/consoleNavigation";
+import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
 import ConsoleTourAction from "./ConsoleTourAction";
 import TopBarFrame from "./TopBarFrame";
 
@@ -18,11 +19,16 @@ const ConsoleTopBar: React.FC<ConsoleTopBarProps> = ({
 }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { settingsSidebarItems } = useConsoleExtensions();
+  const extensionTitles = useMemo(
+    () => Object.fromEntries((settingsSidebarItems ?? []).map((item) => [item.key, item.label])),
+    [settingsSidebarItems],
+  );
 
   return (
     <TopBarFrame
       leading={leading}
-      breadcrumbs={getConsoleBreadcrumbs(pathname, selectedModel)}
+      breadcrumbs={getConsoleBreadcrumbs(pathname, selectedModel, extensionTitles)}
     >
       {pathname.includes("/console/settings") ? null : (
         <>

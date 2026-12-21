@@ -143,12 +143,14 @@ export function getConsoleSection(pathname: string): string {
 export function getConsoleBreadcrumbs(
   pathname: string,
   modelName?: string | null,
+  /** Names of settings pages added by an extension, by settings key. */
+  extensionTitles: Record<string, string> = {},
 ): ConsoleBreadcrumbSegment[] {
   if (pathname.includes("/console/settings")) {
     const settingsKey = pathname
       .replace("/console/settings/", "")
       .replace("/console/settings", "general");
-    const title = getSettingsHeaderTitle(settingsKey);
+    const title = extensionTitles[settingsKey] ?? getSettingsHeaderTitle(settingsKey);
     return [
       { label: "Settings", path: "/console/settings/general" },
       { label: title },

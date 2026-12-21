@@ -1,5 +1,7 @@
-import { Button, Space, Table, Tag, Typography, message } from "antd";
+import { Button, Modal, Tag, Typography, message } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import DataTable from "../../../components/ui/DataTable";
+import { EMPTY_VALUE, formatDateTime } from "../../../lib/format";
 import {
   fetchFunctionDeployments,
   fetchFunctionRevisions,
@@ -13,12 +15,9 @@ type Props = {
   enabled: boolean;
 };
 
-export function FunctionDeploymentsPanel({
-  functionName,
-  activeRevisionId,
-  enabled,
-}: Props) {
+export function FunctionDeploymentsPanel({ functionName, activeRevisionId, enabled }: Props) {
   const queryClient = useQueryClient();
+  const [modal, modalHolder] = Modal.useModal();
   const revisionsQuery = useQuery({
     queryKey: ["logic", "revisions", functionName],
     queryFn: () => fetchFunctionRevisions(functionName),
@@ -48,88 +47,87 @@ export function FunctionDeploymentsPanel({
     }
   };
 
-  return (
-    <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      <div>
-        <Typography.Title level={5}>Deployments</Typography.Title>
-        <Table
-          size="small"
-          loading={deploymentsQuery.isLoading}
-          pagination={false}
-          rowKey={(r) => r.id ?? `${r.revision_id}-${r.created_at}`}
-          dataSource={deploymentsQuery.data ?? []}
-          locale={{ emptyText: "No deployments yet — Deploy from the Code tab." }}
-          columns={[
-            {
-              title: "Status",
-              dataIndex: "status",
-              render: (v: string) => (
-                <Tag color={v === "active" ? "green" : "default"}>{v}</Tag>
-              ),
-            },
-            {
-              title: "Revision",
-              dataIndex: "revision_id",
-              render: (v: string) => (
-                <Typography.Text code>
-                  {v?.slice(0, 10) ?? "—"}
-                  {activeRevisionId === v ? " (active)" : ""}
-                </Typography.Text>
-              ),
-            },
-            { title: "When", dataIndex: "created_at" },
-            {
-              title: "Rollback of",
-              dataIndex: "rollback_of",
-              render: (v: string | null | undefined) =>
-                v ? (
-                  <Typography.Text code>{v.slice(0, 10)}</Typography.Text>
-                ) : (
-                  "—"
-                ),
-            },
-          ]}
-        />
-      </div>
+  const confirmRollback = (row: FunctionRevisionRow) => {
+    modal.confirm({
+      title: `Go back to revision ${row.revision ?? row.id?.slice(0, 8)}?`,
+      content: "It replaces the live version at once. Your draft stays as it is.",
+      okText: "Roll back",
+      onOk: () => onRollback(row.id!),
+    });
+  };
 
-      <div>
-        <Typography.Title level={5}>Revisions</Typography.Title>
-        <Table
-          size="small"
-          loading={revisionsQuery.isLoading}
-          pagination={false}
-          rowKey={(r) => r.id ?? String(r.revision)}
-          dataSource={revisionsQuery.data ?? []}
-          locale={{ emptyText: "No revisions yet." }}
-          columns={[
-            {
-              title: "ID",
-              dataIndex: "id",
-              render: (v: string) => (
-                <Typography.Text code>{v?.slice(0, 10) ?? "—"}</Typography.Text>
-              ),
-            },
-            { title: "Rev", dataIndex: "revision" },
-            { title: "Created", dataIndex: "created_at" },
-            {
-              title: "",
-              key: "actions",
-              render: (_: unknown, row: FunctionRevisionRow) =>
-                row.id && row.id !== activeRevisionId ? (
-                  <Button
-                    size="small"
-                    onClick={() => onRollback(row.id!)}
-                    aria-label={`Rollback to ${row.id}`}
-                  >
-                    Rollback
-                  </Button>
-                ) : row.id === activeRevisionId ? (
-                  <Tag color="green">Active</Tag>
-                ) : null,
-            },
-          ]}
-        />
-      </div>
-    </Space>
+  const code = (id?: string | null) =>
+    id ? <Typography.Text code>{id.slice(0, 10)}</Typography.Text> : EMPTY_VALUE;
+
+  return (
+    <div className="logic-stack">
+      {modalHolder}
+      <DataTable
+        title="Revisions"
+        size="small"
+        loading={revisionsQuery.isLoading}
+        pagination={false}
+        rowKey={(row) => row.id ?? String(row.revision)}
+        dataSource={revisionsQuery.data ?? []}
+        locale={{ emptyText: "No revisions yet." }}
+        columns={[
+          {
+            title: "Revision",
+            key: "revision",
+            priority: "main",
+            render: (_, row) => row.revision ?? EMPTY_VALUE,
+          },
+          { title: "ID", key: "id", render: (_, row) => code(row.id) },
+          {
+            title: "Created",
+            key: "created_at",
+            render: (_, row) => formatDateTime(row.created_at),
+          },
+          {
+            title: "",
+            key: "actions",
+            width: 120,
+            align: "right",
+            render: (_, row) =>
+              row.id === activeRevisionId ? (
+                <Tag color="green">Live</Tag>
+              ) : row.id ? (
+                <Button onClick={() => confirmRollback(row)}>Roll back</Button>
+              ) : null,
+          },
+        ]}
+      />
+      <DataTable
+        title="Deployments"
+        size="small"
+        loading={deploymentsQuery.isLoading}
+        pagination={false}
+        rowKey={(row) => row.id ?? `${row.revision_id}-${row.created_at}`}
+        dataSource={deploymentsQuery.data ?? []}
+        locale={{ emptyText: "Not deployed yet." }}
+        columns={[
+          {
+            title: "Revision",
+            key: "revision_id",
+            priority: "main",
+            render: (_, row) => code(row.revision_id),
+          },
+          {
+            title: "Status",
+            key: "status",
+            priority: "main",
+            render: (_, row) => (
+              <Tag color={row.status === "active" ? "green" : "default"}>{row.status}</Tag>
+            ),
+          },
+          {
+            title: "When",
+            key: "created_at",
+            render: (_, row) => formatDateTime(row.created_at),
+          },
+          { title: "Rollback of", key: "rollback_of", render: (_, row) => code(row.rollback_of) },
+        ]}
+      />
+    </div>
   );
 }

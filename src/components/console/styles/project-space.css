@@ -383,10 +383,6 @@
   width: 100%;
 }
 
-.console-card-body-muted .ant-card-body {
-  opacity: 0.55;
-}
-
 .console-spin-block {
   display: block;
   margin: 48px;

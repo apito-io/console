@@ -130,9 +130,34 @@ const ConsoleLayout: React.FC = () => {
     return counts;
   }, [modelCountsData]);
 
+  // The model details that the content and model pages read from the context.
+  const syncTarget = React.useCallback(
+    (modelName: string) => {
+      const modelData =
+        schemaDraftOverlay?.getModelOverlay(modelName) ??
+        data?.projectModelsInfo?.find(
+          (model) => model?.name?.toLowerCase() === modelName.toLowerCase(),
+        );
+      if (!modelData) return;
+      contentDispatch({
+        type: "SET_TARGET",
+        payload: {
+          target: modelData.name || modelName,
+          single_page: modelData.single_page || false,
+          single_page_uuid: modelData.single_page_uuid || "",
+          has_connections: modelData.has_connections || false,
+          enable_revision: modelData.enable_revision || false,
+        },
+      });
+    },
+    [schemaDraftOverlay, data, contentDispatch],
+  );
+
   useEffect(() => {
     if (params.model) {
+      // The address decides, also after Back, Forward or a direct link.
       setSelectedModel(params.model);
+      syncTarget(params.model);
       return;
     }
 
@@ -148,25 +173,7 @@ const ConsoleLayout: React.FC = () => {
 
     const firstModel = modelsForRedirect[0].name;
     setSelectedModel(firstModel);
-
-    const modelData =
-      schemaDraftOverlay?.getModelOverlay(firstModel) ??
-      data?.projectModelsInfo?.find(
-        (model) => model?.name?.toLowerCase() === firstModel.toLowerCase(),
-      );
-
-    if (modelData) {
-      contentDispatch({
-        type: "SET_TARGET",
-        payload: {
-          target: modelData.name || firstModel,
-          single_page: modelData.single_page || false,
-          single_page_uuid: modelData.single_page_uuid || "",
-          has_connections: modelData.has_connections || false,
-          enable_revision: modelData.enable_revision || false,
-        },
-      });
-    }
+    syncTarget(firstModel);
 
     if (currentPath === "model" && location.pathname === "/console/model") {
       navigate(`/console/model/${firstModel}`, { replace: true });
@@ -184,9 +191,7 @@ const ConsoleLayout: React.FC = () => {
     currentPath,
     location.pathname,
     navigate,
-    data,
-    contentDispatch,
-    schemaDraftOverlay,
+    syncTarget,
   ]);
 
   const handleModelClick = (
@@ -194,26 +199,7 @@ const ConsoleLayout: React.FC = () => {
     section: "content" | "model" = currentPath === "content" ? "content" : "model",
   ) => {
     setSelectedModel(modelName);
-
-    const overlayModel = schemaDraftOverlay?.getModelOverlay(modelName);
-    const modelData =
-      overlayModel ??
-      data?.projectModelsInfo?.find(
-        (model) => model?.name?.toLowerCase() === modelName.toLowerCase(),
-      );
-
-    if (modelData) {
-      contentDispatch({
-        type: "SET_TARGET",
-        payload: {
-          target: modelData.name || modelName,
-          single_page: modelData.single_page || false,
-          single_page_uuid: modelData.single_page_uuid || "",
-          has_connections: modelData.has_connections || false,
-          enable_revision: modelData.enable_revision || false,
-        },
-      });
-    }
+    syncTarget(modelName);
 
     if (section === "content") {
       navigate(`/console/content/${modelName}`);

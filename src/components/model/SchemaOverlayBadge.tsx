@@ -49,26 +49,6 @@ const SchemaOverlayBadge: React.FC<SchemaOverlayBadgeProps> = ({
   );
 };
 
-export function schemaOverlaySurfaceStyle(
-  kind: SchemaOverlayChangeKind,
-  token: ReturnType<typeof theme.useToken>["token"]
-): React.CSSProperties | undefined {
-  if (kind === "added" || kind === "modified") {
-    return {
-      background: token.colorWarningBg,
-      borderColor: token.colorWarningBorder,
-    };
-  }
-  if (kind === "removed") {
-    return {
-      background: token.colorErrorBg,
-      borderColor: token.colorErrorBorder,
-      opacity: 0.85,
-    };
-  }
-  return undefined;
-}
-
 export function schemaOverlayTextStyle(
   kind: SchemaOverlayChangeKind
 ): React.CSSProperties | undefined {

@@ -1,13 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import {
-  Button,
-  Form,
-  Input,
-  Radio,
-  Switch,
-  Typography,
-  message,
-} from "antd";
+import { Button, Checkbox, Form, Input, Radio, message } from "antd";
 import { useAuth } from "../../../contexts/AuthContext";
 import {
   useGetProjectStorageQuery,
@@ -15,10 +7,9 @@ import {
 } from "../../../generated_gql/tanstack-query";
 import { settingsKeys } from "../../../lib/queryKeys";
 import { useQueryClient } from "@tanstack/react-query";
-import { ConsoleCard, ConsoleCardTitle } from "../../../components/console";
-import { Cloud, Database } from "lucide-react";
-
-const { Paragraph } = Typography;
+import { ConsoleCard } from "../../../components/console";
+import FormSection from "../../../components/ui/FormSection";
+import { useSettingsPageMeta } from "../../../contexts/SettingsPageMetaContext";
 
 type StorageMode = "free" | "custom";
 
@@ -53,31 +44,26 @@ const StorageSettingsPage: React.FC = () => {
 
   const { data, isLoading: loading } = useGetProjectStorageQuery(
     { _id: projectId },
-    { enabled: Boolean(projectId) }
+    { enabled: Boolean(projectId) },
   );
 
-  const { mutateAsync: saveSettings, isPending: saving } =
-    useUpdateProjectStorageSettingsMutation({
-      onSuccess: () => {
-        message.success("Storage settings saved");
+  const { mutateAsync: saveSettings, isPending: saving } = useUpdateProjectStorageSettingsMutation({
+    onSuccess: () => {
+      message.success("Storage settings saved");
+      void queryClient.invalidateQueries({
+        queryKey: settingsKeys.storage(),
+      });
+      if (projectId) {
         void queryClient.invalidateQueries({
-          queryKey: settingsKeys.storage(),
+          queryKey: useGetProjectStorageQuery.getKey({ _id: projectId }),
         });
-        if (projectId) {
-          void queryClient.invalidateQueries({
-            queryKey: useGetProjectStorageQuery.getKey({ _id: projectId }),
-          });
-        }
-      },
-      onError: (e) =>
-        message.error(
-          e instanceof Error ? e.message : "Failed to save storage settings"
-        ),
-    });
+      }
+    },
+    onError: (e) =>
+      message.error(e instanceof Error ? e.message : "Failed to save storage settings"),
+  });
 
-  const snapshot = data?.getProject?.storage_settings as
-    | StorageSettingsPayload
-    | undefined;
+  const snapshot = data?.getProject?.storage_settings as StorageSettingsPayload | undefined;
 
   const initial = useMemo(() => {
     const useFree = snapshot?.use_free_cloud_storage ?? true;
@@ -96,9 +82,7 @@ const StorageSettingsPage: React.FC = () => {
     form.setFieldsValue(initial);
   }, [form, initial]);
 
-  const storageMode = Form.useWatch("storage_mode", form) as
-    | StorageMode
-    | undefined;
+  const storageMode = Form.useWatch("storage_mode", form) as StorageMode | undefined;
   const isFreeMode = storageMode !== "custom";
 
   const onFinish = async (values: Record<string, unknown>) => {
@@ -118,15 +102,11 @@ const StorageSettingsPage: React.FC = () => {
     const secret = String(values.secret_access_key ?? "").trim();
 
     if (!endpoint || !bucket || !accessKeyId) {
-      message.error(
-        "Endpoint, bucket, and access key are required for custom storage."
-      );
+      message.error("Endpoint, bucket, and access key are required for custom storage.");
       return;
     }
     if (!snapshot?.has_secret_access_key && !secret) {
-      message.error(
-        "Secret access key is required for first-time custom storage setup."
-      );
+      message.error("Secret access key is required for first-time custom storage setup.");
       return;
     }
 
@@ -145,109 +125,99 @@ const StorageSettingsPage: React.FC = () => {
     await saveSettings({ input });
   };
 
-  return (
-    <Form
-      form={form}
-      layout="vertical"
-      onFinish={onFinish}
-      disabled={loading && !snapshot}
-      className="console-page console-stack"
-    >
-      <ConsoleCard
-        title={<ConsoleCardTitle icon={Cloud} label="Upload backend" />}
-      >
-        <Form.Item name="storage_mode" label="Storage provider">
-          <Radio.Group>
-            <Radio value="free">Use Apito free cloud storage</Radio>
-            <Radio value="custom">Custom S3-compatible storage</Radio>
-          </Radio.Group>
-        </Form.Item>
-        {isFreeMode ? (
-          <Paragraph type="secondary" className="console-mb-0">
-            Uploads use the platform Cloudflare R2 bucket configured on the
-            engine. No per-project S3 credentials are stored. Free cloud
-            projects share a 500 MB storage quota per project.
-          </Paragraph>
-        ) : null}
-      </ConsoleCard>
-
-      <ConsoleCard
-        title={<ConsoleCardTitle icon={Database} label="S3-compatible credentials" />}
-        className={isFreeMode ? "console-card-body-muted" : undefined}
-      >
-        <Form.Item
-          name="endpoint"
-          label="Endpoint"
-          rules={
-            isFreeMode
-              ? []
-              : [{ required: true, message: "Endpoint is required" }]
-          }
-        >
-          <Input
-            disabled={isFreeMode}
-            placeholder="https://s3.amazonaws.com or https://minio.example.com"
-          />
-        </Form.Item>
-        <Form.Item name="region" label="Region">
-          <Input disabled={isFreeMode} placeholder="e.g. us-east-1" />
-        </Form.Item>
-        <Form.Item
-          name="bucket"
-          label="Bucket"
-          rules={
-            isFreeMode
-              ? []
-              : [{ required: true, message: "Bucket is required" }]
-          }
-        >
-          <Input disabled={isFreeMode} placeholder="my-uploads" />
-        </Form.Item>
-        <Form.Item
-          name="access_key_id"
-          label="Access key ID"
-          rules={
-            isFreeMode
-              ? []
-              : [{ required: true, message: "Access key is required" }]
-          }
-        >
-          <Input disabled={isFreeMode} placeholder="AKIA..." />
-        </Form.Item>
-        <Form.Item
-          name="secret_access_key"
-          label="Secret access key"
-          extra={
-            snapshot?.has_secret_access_key
-              ? "Leave blank to keep the existing secret."
-              : "Required when configuring custom storage for the first time."
-          }
-        >
-          <Input.Password
-            disabled={isFreeMode}
-            placeholder="Leave blank to keep existing"
-          />
-        </Form.Item>
-        <Form.Item name="public_base_url" label="Public base URL (optional)">
-          <Input
-            disabled={isFreeMode}
-            placeholder="https://cdn.example.com"
-          />
-        </Form.Item>
-        <Form.Item
-          name="force_path_style"
-          label="Force path-style URLs"
-          valuePropName="checked"
-          extra="Enable for MinIO and some S3-compatible providers."
-        >
-          <Switch disabled={isFreeMode} />
-        </Form.Item>
-      </ConsoleCard>
-
-      <Button type="primary" htmlType="submit" loading={saving}>
+  useSettingsPageMeta({
+    title: "Storage",
+    description: "Where uploaded files are kept.",
+    actions: (
+      <Button type="primary" onClick={() => form.submit()} loading={saving}>
         Save
       </Button>
-    </Form>
+    ),
+  });
+
+  return (
+    <ConsoleCard>
+      <Form form={form} layout="vertical" onFinish={onFinish} disabled={loading && !snapshot}>
+        <FormSection>
+          <FormSection.Wide>
+            <Form.Item
+              name="storage_mode"
+              label="Keep files in"
+              extra={isFreeMode ? "Up to 500 MB per project. Nothing to set up." : undefined}
+            >
+              <Radio.Group
+                options={[
+                  { value: "free", label: "Apito storage (free)" },
+                  { value: "custom", label: "My own S3 storage" },
+                ]}
+              />
+            </Form.Item>
+          </FormSection.Wide>
+        </FormSection>
+        {isFreeMode ? null : (
+          <>
+            <FormSection title="Your storage">
+              <FormSection.Wide>
+                <Form.Item
+                  name="endpoint"
+                  label="Endpoint"
+                  rules={[{ required: true, message: "Enter the endpoint" }]}
+                >
+                  <Input placeholder="https://s3.amazonaws.com" />
+                </Form.Item>
+              </FormSection.Wide>
+              <Form.Item
+                name="bucket"
+                label="Bucket"
+                rules={[{ required: true, message: "Enter the bucket" }]}
+              >
+                <Input placeholder="my-uploads" />
+              </Form.Item>
+              <Form.Item name="region" label="Region">
+                <Input placeholder="us-east-1" />
+              </Form.Item>
+              <Form.Item
+                name="access_key_id"
+                label="Access key ID"
+                rules={[{ required: true, message: "Enter the access key" }]}
+              >
+                <Input autoComplete="off" />
+              </Form.Item>
+              <Form.Item
+                name="secret_access_key"
+                label="Secret access key"
+                rules={
+                  snapshot?.has_secret_access_key
+                    ? []
+                    : [{ required: true, message: "Enter the secret key" }]
+                }
+                extra={
+                  snapshot?.has_secret_access_key ? "Leave empty to keep the saved one." : undefined
+                }
+              >
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
+            </FormSection>
+            <FormSection advanced>
+              <FormSection.Wide>
+                <Form.Item name="public_base_url" label="Public address of the files">
+                  <Input placeholder="https://cdn.example.com" />
+                </Form.Item>
+              </FormSection.Wide>
+              <FormSection.Wide>
+                <Form.Item
+                  name="force_path_style"
+                  valuePropName="checked"
+                  extra="MinIO and some other providers need this."
+                >
+                  <Checkbox>Put the bucket name in the path</Checkbox>
+                </Form.Item>
+              </FormSection.Wide>
+            </FormSection>
+          </>
+        )}
+      </Form>
+    </ConsoleCard>
   );
 };
 

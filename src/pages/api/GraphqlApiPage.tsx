@@ -1,14 +1,16 @@
 import { explorerPlugin } from "@graphiql/plugin-explorer";
 import "@graphiql/plugin-explorer/style.css";
 import { createGraphiQLFetcher, type Storage } from "@graphiql/toolkit";
+import "../../lib/editorWorkers";
 import { GraphiQL } from "graphiql";
 import "graphiql/style.css";
-import React, { useMemo, useEffect, useCallback } from "react";
+import React, { useMemo, useEffect, useCallback, useState } from "react";
 import { analyticsProduct, posthogClient } from "../../lib/consoleAnalytics";
 import { contentApiRequestInit } from "./contentApiRequest";
 import { realtimeGraphqlEndpoints } from "./realtimeEndpoints";
 import { ENV, getConsoleDomain } from "../../utils/env";
 import { useTourTracking } from "../../hooks/useTourTracking";
+import { useCompactShell } from "../../components/mobile/useCompactShell";
 import { useAuth } from "../../contexts/AuthContext";
 import "../../components/console/ConsoleShell.css";
 
@@ -41,6 +43,8 @@ subscription {
   }
 }`;
 
+const REALTIME_STORAGE_PREFIX = "graphiql-realtime-v2:";
+
 function prefixedStorage(prefix: string): Storage {
   return {
     getItem: (key) => localStorage.getItem(prefix + key),
@@ -70,9 +74,12 @@ const GraphqlExplorer: React.FC<{ kind: "content" | "realtime" }> = ({ kind }) =
   const { decodeTokenData } = useAuth();
   const projectId = decodeTokenData()?.project_id ?? "";
 
-  useEffect(() => {
-    localStorage.setItem("graphiql:visiblePlugin", "GraphiQL Explorer");
-  }, []);
+  // GraphiQL remembers its last open panel. Forget it before the first render, so
+  // the screen size decides (see visiblePlugin below).
+  useState(() => {
+    const key = "graphiql:visiblePlugin";
+    localStorage.removeItem(kind === "realtime" ? REALTIME_STORAGE_PREFIX + key : key);
+  });
 
   const handleGraphiQLExecute = useCallback(() => {
     trackQueryExecuted();
@@ -164,8 +171,10 @@ const GraphqlExplorer: React.FC<{ kind: "content" | "realtime" }> = ({ kind }) =
     ],
     [kind]
   );
+  // On a phone the explorer would leave no room for the query; its button opens it.
+  const compact = useCompactShell();
   const realtimeStorage = useMemo(
-    () => (kind === "realtime" ? prefixedStorage("graphiql-realtime-v2:") : undefined),
+    () => (kind === "realtime" ? prefixedStorage(REALTIME_STORAGE_PREFIX) : undefined),
     [kind]
   );
 
@@ -176,6 +185,7 @@ const GraphqlExplorer: React.FC<{ kind: "content" | "realtime" }> = ({ kind }) =
           key={`${kind}-${projectId || "graphiql-instance"}`}
           fetcher={baseFetcher}
           plugins={plugins}
+          visiblePlugin={compact ? undefined : plugins[0]}
           storage={realtimeStorage}
           className="api-graphiql-embed"
           defaultQuery={kind === "realtime" ? REALTIME_QUERY : CONTENT_QUERY}

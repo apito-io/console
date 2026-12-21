@@ -1,0 +1,119 @@
+.model-name-preview {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 24px;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 18px;
+  background: var(--console-surface-muted, var(--console-bg));
+  border-radius: var(--console-radius-md);
+}
+
+.model-name-preview dt {
+  color: var(--console-text-secondary);
+}
+
+.model-name-preview dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* The choice of field types. */
+.field-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.field-type {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--console-text);
+  cursor: pointer;
+  background: var(--console-surface);
+  border: 1px solid var(--console-border-muted);
+  border-radius: var(--console-radius-md);
+}
+
+.field-type:hover,
+.field-type:focus-visible {
+  border-color: var(--console-text-secondary);
+}
+
+.field-type__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+  color: var(--console-text-secondary);
+}
+
+.field-type__name {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.field-type__text {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--console-text-secondary);
+}
+
+.field-options__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.field-options__row > .ant-form-item {
+  flex: 1;
+  margin: 0;
+}
+
+/* "Each order has many customers". */
+.relation-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.relation-side > .ant-form-item {
+  flex: 1 1 140px;
+  margin: 0;
+}
+
+.relation-side__name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 32px;
+  font-weight: 500;
+}
+
+.model-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 767.98px) {
+  .field-types {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .relation-side__name {
+    line-height: 40px;
+  }
+}

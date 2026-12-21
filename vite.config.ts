@@ -7,6 +7,10 @@ import { devEngineProxyConfig } from './vite/devEngineProxy'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [apitoConsoleEnvPlugin(), react()],
+  // The code editor's workers load parts of themselves, which the default format cannot do.
+  worker: { format: 'es' },
+  // Only used in a build. See editorWorkers.ts.
+  optimizeDeps: { exclude: ['graphiql/setup-workers/vite'] },
   resolve: {
     extensions: ['.mjs', '.mts', '.ts', '.tsx', '.js', '.jsx', '.json'],
     dedupe: [

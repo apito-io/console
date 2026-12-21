@@ -1,19 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
-import {
-  Alert,
-  Button,
-  Input,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-  message,
-} from "antd";
+import { Alert, Button, Dropdown, Tag, message } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ConsoleCard, ConsoleCardTitle } from "../../components/console";
 import DeleteConfirmModal from "../../components/common/DeleteConfirmModal";
-import { Plus, Trash2, Workflow } from "lucide-react";
+import DataTable from "../../components/ui/DataTable";
+import type { DataColumn } from "../../components/ui/columns";
+import FilterBar from "../../components/ui/FilterBar";
+import RowMenu from "../../components/ui/RowMenu";
+import { formatDateTime } from "../../lib/format";
+import { Plus } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import {
   deleteProjectFunction,
@@ -23,36 +17,37 @@ import {
   statusLabel,
   type ProjectFunctionRow,
 } from "./logicApi";
-import {
-  FunctionEditorDrawer,
-  type EditorDraft,
-} from "./components/FunctionEditorDrawer";
+import { FunctionEditorDrawer } from "./components/FunctionEditorDrawer";
+import { settingsKey, type EditorDraft } from "./draft";
 import { FUNCTION_TEMPLATES, type FunctionTemplateId } from "./templates";
 import "../../components/console/ConsoleShell.css";
+import "./logic.css";
 
 const LOGIC_QUERY_KEY = ["logic", "projectFunctions"];
 
 /**
- * Console /logic — production functions inventory + authoring drawer.
+ * The /logic page: the list of functions, and the drawer to write one.
  */
 const LogicPage = () => {
   const { decodeTokenData } = useAuth();
   const projectId = decodeTokenData()?.project_id ?? "";
   const queryClient = useQueryClient();
 
-  const { data: functions = [], isLoading, refetch } = useQuery({
+  const {
+    data: functions = [],
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: LOGIC_QUERY_KEY,
     queryFn: fetchProjectFunctions,
   });
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [draft, setDraft] = useState<EditorDraft | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const [createTemplate, setCreateTemplate] =
-    useState<FunctionTemplateId>("hello");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -60,42 +55,48 @@ const LogicPage = () => {
       if (!fn.name) return false;
       if (q && !fn.name.toLowerCase().includes(q)) return false;
       const status = deriveFunctionStatus(fn);
-      if (statusFilter !== "all" && status !== statusFilter) return false;
+      if (statusFilter && status !== statusFilter) return false;
       return true;
     });
   }, [functions, search, statusFilter]);
 
-  const openCreate = useCallback(() => {
-    const tpl =
-      FUNCTION_TEMPLATES.find((t) => t.id === createTemplate) ??
-      FUNCTION_TEMPLATES[0];
-    setDraft({
-      name: tpl.name,
-      source: tpl.source,
+  const openCreate = useCallback((templateId: FunctionTemplateId) => {
+    const tpl = FUNCTION_TEMPLATES.find((t) => t.id === templateId) ?? FUNCTION_TEMPLATES[0];
+    const settings = {
       description: tpl.label,
-      runtime: "deno",
+      runtime: "deno" as const,
       graphqlExposure: tpl.graphqlExposure,
       capabilities: [...tpl.capabilities],
+    };
+    setDraft({
+      ...settings,
+      baselineSettings: settingsKey(settings),
+      name: tpl.name,
+      source: tpl.source,
       baselineSource: tpl.source,
       isCreate: true,
       existsOnServer: false,
     });
     setDrawerOpen(true);
-  }, [createTemplate]);
+  }, []);
 
   const openEdit = useCallback((fn: ProjectFunctionRow) => {
     if (!fn.name) return;
     const source = fn.source || "";
-    setDraft({
-      name: fn.name,
-      source,
+    const settings = {
       description: fn.description ?? "",
-      runtime: fn.runtime_config?.runtime === "wasm" ? "wasm" : "deno",
+      runtime: fn.runtime_config?.runtime === "wasm" ? ("wasm" as const) : ("deno" as const),
       graphqlExposure:
-        fn.graphql_schema_type === "Mutation" ? "Mutation" : "Query",
+        fn.graphql_schema_type === "Mutation" ? ("Mutation" as const) : ("Query" as const),
       capabilities: (fn.capabilities ?? []).filter(
         (c): c is string => typeof c === "string" && c.length > 0,
       ),
+    };
+    setDraft({
+      ...settings,
+      baselineSettings: settingsKey(settings),
+      name: fn.name,
+      source,
       restSecret: fn.rest_api_secret_url_key ?? undefined,
       activeRevisionId: fn.active_revision_id,
       baselineSource: source,
@@ -134,155 +135,131 @@ const LogicPage = () => {
     [closeDrawer, draft?.name, queryClient, refetch],
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        title: "Name",
-        dataIndex: "name",
-        key: "name",
-        render: (v: string) => <Typography.Text strong>{v}</Typography.Text>,
+  const columns: DataColumn<ProjectFunctionRow>[] = [
+    {
+      title: "Function",
+      key: "name",
+      priority: "main",
+      render: (_, row) => (
+        <div>
+          <div className="mono-cell-title">{row.name}</div>
+          {row.description ? <div className="mono-cell-subtitle">{row.description}</div> : null}
+        </div>
+      ),
+    },
+    {
+      title: "Status",
+      key: "status",
+      priority: "main",
+      width: 160,
+      render: (_, row) => {
+        const status = deriveFunctionStatus(row);
+        return <Tag color={statusColor(status)}>{statusLabel(status)}</Tag>;
       },
-      {
-        title: "Status",
-        key: "status",
-        render: (_: unknown, row: ProjectFunctionRow) => {
-          const status = deriveFunctionStatus(row);
-          return <Tag color={statusColor(status)}>{statusLabel(status)}</Tag>;
-        },
-      },
-      {
-        title: "Runtime",
-        key: "runtime",
-        render: (_: unknown, row: ProjectFunctionRow) => (
-          <Tag>{row.runtime_config?.runtime ?? "deno"}</Tag>
-        ),
-      },
-      {
-        title: "GraphQL",
-        key: "graphql",
-        render: (_: unknown, row: ProjectFunctionRow) => (
-          <Tag>{row.graphql_schema_type ?? "Query"}</Tag>
-        ),
-      },
-      {
-        title: "Updated",
-        dataIndex: "updated_at",
-        key: "updated_at",
-        render: (v: string | null | undefined) => v ?? "—",
-      },
-      {
-        title: "Actions",
-        key: "actions",
-        width: 120,
-        render: (_: unknown, row: ProjectFunctionRow) =>
-          row.name ? (
-            <Space>
-              <Button
-                type="link"
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEdit(row);
-                }}
-                aria-label={`Edit ${row.name}`}
-              >
-                Edit
-              </Button>
-              <Button
-                type="text"
-                danger
-                size="middle"
-                icon={<Trash2 size={16} />}
-                aria-label={`Delete ${row.name}`}
-                style={{ minWidth: 40, minHeight: 40 }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDeleteTarget(row.name!);
-                }}
-              />
-            </Space>
-          ) : null,
-      },
-    ],
-    [openEdit],
-  );
+    },
+    {
+      title: "GraphQL",
+      key: "graphql",
+      width: 120,
+      render: (_, row) => row.graphql_schema_type ?? "Query",
+    },
+    {
+      title: "Updated",
+      key: "updated_at",
+      width: 190,
+      render: (_, row) => formatDateTime(row.updated_at),
+    },
+    {
+      title: "Runtime",
+      key: "runtime",
+      priority: "detail",
+      render: (_, row) => row.runtime_config?.runtime ?? "deno",
+    },
+    {
+      title: "",
+      key: "actions",
+      width: 56,
+      align: "right",
+      render: (_, row) =>
+        row.name ? (
+          <RowMenu
+            label={row.name}
+            items={[
+              { key: "edit", label: "Edit", onClick: () => openEdit(row) },
+              { type: "divider" },
+              {
+                key: "delete",
+                label: "Delete",
+                danger: true,
+                onClick: () => setDeleteTarget(row.name!),
+              },
+            ]}
+          />
+        ) : null,
+    },
+  ];
 
   return (
-    <Space direction="vertical" size="large" style={{ width: "100%" }}>
+    <div className="logic-stack">
       {!projectId ? (
         <Alert
           type="warning"
           showIcon
-          message="No active project"
+          title="No active project"
           description="Open Projects and switch into a project before managing functions."
         />
       ) : null}
 
-      <ConsoleCard
-        title={<ConsoleCardTitle icon={Workflow} label="Logic / Functions" />}
-      >
-        <p className="console-text-muted-block">
-          Draft, test, and deploy Deno functions. Live callable/public GraphQL
-          runs the active revision; the editor Source is the editable draft.
-        </p>
-
-        <Space wrap style={{ marginBottom: 16, width: "100%" }}>
-          <Input.Search
-            allowClear
-            placeholder="Search functions"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: 240 }}
-            aria-label="Search functions"
-          />
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ width: 180 }}
-            options={[
-              { value: "all", label: "All statuses" },
-              { value: "never_deployed", label: "Never deployed" },
-              { value: "draft_changes", label: "Draft changes" },
-              { value: "deployed", label: "Deployed" },
-            ]}
-            aria-label="Filter by status"
-          />
-          <Select
-            value={createTemplate}
-            onChange={setCreateTemplate}
-            style={{ width: 260 }}
-            options={FUNCTION_TEMPLATES.map((t) => ({
-              value: t.id,
-              label: t.label,
-            }))}
-            aria-label="Create from template"
-          />
-          <Button
-            type="primary"
-            icon={<Plus size={16} />}
-            onClick={openCreate}
-            aria-label="Create function"
+      <DataTable
+        title="Functions"
+        extra={
+          <Dropdown
+            trigger={["click"]}
+            placement="bottomRight"
+            menu={{
+              items: FUNCTION_TEMPLATES.map((t) => ({
+                key: t.id,
+                label: t.label,
+                onClick: () => openCreate(t.id),
+              })),
+            }}
           >
-            Create function
-          </Button>
-        </Space>
-
-        <Table
-          size="middle"
-          loading={isLoading}
-          pagination={false}
-          columns={columns}
-          dataSource={filtered.map((f) => ({ ...f, key: f.name }))}
-          locale={{
-            emptyText:
-              "No functions yet — choose a template and Create function.",
-          }}
-          onRow={(record) => ({
-            onClick: () => openEdit(record),
-            style: { cursor: "pointer" },
-          })}
-        />
-      </ConsoleCard>
+            <Button type="primary" icon={<Plus size={16} />}>
+              New function
+            </Button>
+          </Dropdown>
+        }
+        toolbar={
+          <FilterBar
+            search={{ value: search, onChange: setSearch, placeholder: "Search functions" }}
+            filters={[
+              {
+                key: "status",
+                label: "Status",
+                value: statusFilter,
+                onChange: setStatusFilter,
+                options: [
+                  { value: "never_deployed", label: "Never deployed" },
+                  { value: "draft_changes", label: "Draft changes" },
+                  { value: "deployed", label: "Deployed" },
+                ],
+              },
+            ]}
+          />
+        }
+        viewKey="functions"
+        rowKey={(row) => row.name ?? ""}
+        columns={columns}
+        dataSource={filtered}
+        loading={isLoading}
+        pagination={false}
+        locale={{
+          emptyText: functions.length
+            ? "No function matches."
+            : "No functions yet. Choose New function to start from a template.",
+        }}
+        onRow={(row) => ({ onClick: () => openEdit(row) })}
+      />
 
       <FunctionEditorDrawer
         open={drawerOpen}
@@ -301,14 +278,14 @@ const LogicPage = () => {
         title="Delete function"
         description={
           deleteTarget
-            ? `Type DELETE to permanently remove function “${deleteTarget}”.`
-            : "Write DELETE in the box to confirm!"
+            ? `“${deleteTarget}” and its public endpoint stop working at once. This can't be undone.`
+            : undefined
         }
         handleModelConfirm={() => {
           if (deleteTarget) void onDelete(deleteTarget);
         }}
       />
-    </Space>
+    </div>
   );
 };
 

@@ -186,31 +186,3 @@ export const generateLabel = (item: FieldInfo): React.ReactNode => (
     </Space>
   </Space>
 );
-
-// Helper function to get field type color for borders
-export const getFieldTypeColor = (fieldType: string): string => {
-  switch (fieldType) {
-    case "text":
-      return "#1890ff"; // blue
-    case "multiline":
-      return "#52c41a"; // green
-    case "number":
-      return "#fa8c16"; // orange
-    case "boolean":
-      return "#722ed1"; // purple
-    case "date":
-      return "#eb2f96"; // magenta
-    case "list":
-      return "#13c2c2"; // cyan
-    case "object":
-      return "#f5222d"; // red
-    case "repeated":
-      return "#faad14"; // gold
-    case "media":
-      return "#a0d911"; // lime
-    case "geo":
-      return "#fa541c"; // volcano
-    default:
-      return "#d9d9d9"; // gray
-  }
-};

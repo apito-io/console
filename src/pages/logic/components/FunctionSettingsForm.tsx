@@ -1,16 +1,7 @@
 import { useState } from "react";
-import {
-  Alert,
-  Button,
-  Form,
-  Input,
-  Select,
-  Space,
-  Switch,
-  Typography,
-  message,
-} from "antd";
+import { Alert, Button, Form, Input, Select, Space, Typography, message } from "antd";
 import { Copy, Eye, EyeOff } from "lucide-react";
+import FormSection from "../../../components/ui/FormSection";
 import type { FunctionGraphQLExposure } from "../logicApi";
 import { restCallableUrl } from "../logicApi";
 
@@ -69,114 +60,119 @@ export function FunctionSettingsForm({
 
   return (
     <Form layout="vertical">
-      <Form.Item label="Function name" required>
-        <Input
-          value={name}
-          disabled={!isCreate}
-          onChange={(e) => onNameChange(e.target.value)}
-          placeholder="listFoodNames"
-          aria-label="Function name"
-        />
-      </Form.Item>
-      <Form.Item label="Description">
-        <Input.TextArea
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          rows={2}
-          aria-label="Function description"
-        />
-      </Form.Item>
-      <Form.Item
-        label="Public GraphQL exposure"
-        tooltip="Query = read-style field; Mutation = write-style. REST callable uses X-Fn-Hash after first save."
-      >
-        <Select
-          value={graphqlExposure}
-          onChange={onGraphqlExposureChange}
-          options={[
-            { value: "Query", label: "Query (read / side-effect-free)" },
-            { value: "Mutation", label: "Mutation (writes / side effects)" },
-          ]}
-        />
-      </Form.Item>
-      <Form.Item label="Runtime">
-        <Select
-          value={runtime}
-          onChange={onRuntimeChange}
-          options={[
-            { value: "deno", label: "Deno / TypeScript (recommended)" },
-            { value: "wasm", label: "WASM (prebuilt artifact)" },
-          ]}
-        />
-      </Form.Item>
-      <Form.Item
-        label="Capabilities"
-        tooltip="Enforced server-side. Guest code cannot elevate capabilities."
-      >
-        <Select
-          mode="tags"
-          value={capabilities}
-          onChange={onCapabilitiesChange}
-          options={CAPABILITY_OPTIONS}
-          placeholder="e.g. data.read:food"
-          aria-label="Function capabilities"
-        />
-      </Form.Item>
+      <FormSection title="Function">
+        <Form.Item label="Name" required>
+          <Input
+            value={name}
+            disabled={!isCreate}
+            onChange={(e) => onNameChange(e.target.value)}
+            placeholder="listFoodNames"
+          />
+        </Form.Item>
+        <Form.Item label="GraphQL type" tooltip="A query only reads. A mutation changes something.">
+          <Select
+            value={graphqlExposure}
+            onChange={onGraphqlExposureChange}
+            options={[
+              { value: "Query", label: "Query (reads)" },
+              { value: "Mutation", label: "Mutation (writes)" },
+            ]}
+          />
+        </Form.Item>
+        <FormSection.Wide>
+          <Form.Item label="Description">
+            <Input.TextArea
+              rows={2}
+              value={description}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+            />
+          </Form.Item>
+        </FormSection.Wide>
+        <FormSection.Wide>
+          <Form.Item
+            label="Data access"
+            tooltip="The engine enforces this. The code cannot give itself more."
+          >
+            <Select
+              mode="tags"
+              value={capabilities}
+              onChange={onCapabilitiesChange}
+              options={CAPABILITY_OPTIONS}
+              placeholder="data.read:food"
+            />
+          </Form.Item>
+        </FormSection.Wide>
+      </FormSection>
 
-      <Typography.Title level={5}>Endpoints</Typography.Title>
-      {restUrl ? (
-        <Alert
-          type="info"
-          showIcon
-          message="Callable REST"
-          description={
-            <Space direction="vertical" style={{ width: "100%" }}>
-              <Typography.Text code copyable={{ text: restUrl }}>
-                {restUrl}
-              </Typography.Text>
-              <Space wrap>
-                <Typography.Text type="secondary">X-Fn-Hash</Typography.Text>
+      <FormSection title="Endpoints">
+        <FormSection.Wide>
+          {restUrl ? (
+            <div className="logic-stack">
+              <div>
+                <p className="logic-label">REST</p>
+                <Typography.Text code copyable={{ text: restUrl }} className="logic-endpoint">
+                  {restUrl}
+                </Typography.Text>
+              </div>
+              <div>
+                <p className="logic-label">X-Fn-Hash header</p>
                 {restSecret ? (
-                  <>
-                    <Typography.Text code>
-                      {reveal ? restSecret : "•••••••••••••••••••••••••"}
+                  <Space wrap>
+                    <Typography.Text code className="logic-endpoint">
+                      {reveal ? restSecret : "••••••••••••••••"}
                     </Typography.Text>
                     <Button
-                      size="small"
                       icon={reveal ? <EyeOff size={14} /> : <Eye size={14} />}
                       onClick={() => setReveal((v) => !v)}
-                      aria-label={reveal ? "Hide secret" : "Reveal secret"}
+                      aria-label={reveal ? "Hide secret" : "Show secret"}
                     />
                     <Button
-                      size="small"
                       icon={<Copy size={14} />}
                       onClick={() => copy(restSecret, "Secret")}
                       aria-label="Copy secret"
                     />
-                  </>
+                  </Space>
                 ) : (
                   <Typography.Text type="secondary">
-                    Save draft once to generate a secret.
+                    Save the draft once to get a secret.
                   </Typography.Text>
                 )}
-              </Space>
-              <Typography.Paragraph
-                type="secondary"
-                style={{ marginBottom: 0 }}
-                copyable={{ text: publicGraphqlExample }}
-              >
-                Public GraphQL: {publicGraphqlExample}
-              </Typography.Paragraph>
-              <Space>
-                <Typography.Text type="secondary">Mask secret by default</Typography.Text>
-                <Switch checked={!reveal} onChange={(c) => setReveal(!c)} size="small" />
-              </Space>
-            </Space>
-          }
-        />
-      ) : (
-        <Alert type="warning" showIcon message="Select a project to see callable endpoints." />
-      )}
+              </div>
+              <div>
+                <p className="logic-label">GraphQL</p>
+                <Typography.Text
+                  code
+                  copyable={{ text: publicGraphqlExample }}
+                  className="logic-endpoint"
+                >
+                  {publicGraphqlExample}
+                </Typography.Text>
+              </div>
+            </div>
+          ) : (
+            <Alert
+              type="info"
+              showIcon
+              title={
+                projectId ? "Name the function to see its endpoints." : "Select a project first."
+              }
+            />
+          )}
+        </FormSection.Wide>
+      </FormSection>
+
+      <FormSection advanced title="Runtime">
+        <Form.Item label="Runtime">
+          <Select
+            value={runtime}
+            onChange={onRuntimeChange}
+            options={[
+              { value: "deno", label: "Deno / TypeScript (recommended)" },
+              { value: "wasm", label: "WASM (prebuilt)" },
+            ]}
+          />
+        </Form.Item>
+      </FormSection>
     </Form>
   );
 }

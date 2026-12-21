@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Drawer, Input, Select, Space, Typography, message } from "antd";
+import { Alert, Button, Form, Input, Select, Typography, message } from "antd";
+import FormDrawer from "../ui/FormDrawer";
+import FormSection from "../ui/FormSection";
+import "./model.css";
 import { useNavigate } from "../../router/navigation";
 import { STAGE_RELATION_TRANSITION } from "../../graphql/mutations/relationTransition";
 import { PREVIEW_SCHEMA_RELATION_TRANSITION } from "../../graphql/queries/relationTransition";
 import { graphqlFetcher } from "../../lib/graphqlFetcher";
 import type { ConnectionInfo } from "../../types/model";
 
-const { Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 const SHAPES = [
-  { value: "1:1", label: "1:1", from: "has_one", to: "has_one" },
-  { value: "1:N", label: "1:N", from: "has_many", to: "has_one" },
-  { value: "N:1", label: "N:1", from: "has_one", to: "has_many" },
-  { value: "N:N", label: "N:N", from: "has_many", to: "has_many" },
+  { value: "1:1", label: "One to one", from: "has_one", to: "has_one" },
+  { value: "1:N", label: "One to many", from: "has_many", to: "has_one" },
+  { value: "N:1", label: "Many to one", from: "has_one", to: "has_many" },
+  { value: "N:N", label: "Many to many", from: "has_many", to: "has_many" },
 ] as const;
 
 const SAFETY_LABEL: Record<string, string> = {
@@ -110,17 +113,22 @@ export default function RelationshipConfigurationDrawer({
           connections { model relation type known_as }
         }
       }`,
-      { model_name: connection.model }
-    )().then((data) => {
-      if (cancelled) return;
-      const known = connection.known_as || "";
-      const match = data.projectModelsInfo?.[0]?.connections?.find(
-        (item) => item?.model === modelName && (item.known_as || "") === known
-      );
-      setPeerRelation(match?.relation || "");
-    }).catch((err: unknown) => {
-      if (!cancelled) setError(err instanceof Error ? err.message : "Could not load the other side of this relation");
-    });
+      { model_name: connection.model },
+    )()
+      .then((data) => {
+        if (cancelled) return;
+        const known = connection.known_as || "";
+        const match = data.projectModelsInfo?.[0]?.connections?.find(
+          (item) => item?.model === modelName && (item.known_as || "") === known,
+        );
+        setPeerRelation(match?.relation || "");
+      })
+      .catch((err: unknown) => {
+        if (!cancelled)
+          setError(
+            err instanceof Error ? err.message : "Could not load the other side of this relation",
+          );
+      });
     return () => {
       cancelled = true;
     };
@@ -145,17 +153,20 @@ export default function RelationshipConfigurationDrawer({
         to_relation: edge.toRelation,
         target_from_relation: shape.from,
         target_to_relation: shape.to,
-      }
-    )().then((data) => {
-      if (!cancelled) setPreview(data.previewSchemaRelationTransition);
-    }).catch((err: unknown) => {
-      if (!cancelled) {
-        setPreview(null);
-        setError(err instanceof Error ? err.message : "Preview failed");
-      }
-    }).finally(() => {
-      if (!cancelled) setLoading(false);
-    });
+      },
+    )()
+      .then((data) => {
+        if (!cancelled) setPreview(data.previewSchemaRelationTransition);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setPreview(null);
+          setError(err instanceof Error ? err.message : "Preview failed");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -163,7 +174,11 @@ export default function RelationshipConfigurationDrawer({
 
   const requiredAck = preview?.required_acknowledgement || "";
   const canStage = Boolean(
-    preview && !preview.blocked && preview.plan_hash && (!requiredAck || acknowledgement === requiredAck) && !loading
+    preview &&
+    !preview.blocked &&
+    preview.plan_hash &&
+    (!requiredAck || acknowledgement === requiredAck) &&
+    !loading,
   );
 
   const stage = async () => {
@@ -172,21 +187,18 @@ export default function RelationshipConfigurationDrawer({
     if (!shape) return;
     setLoading(true);
     try {
-      await graphqlFetcher(
-        STAGE_RELATION_TRANSITION,
-        {
-          from_model: edge.fromModel,
-          to_model: edge.toModel,
-          known_as: edge.knownAs,
-          from_relation: edge.fromRelation,
-          to_relation: edge.toRelation,
-          target_from_relation: shape.from,
-          target_to_relation: shape.to,
-          plan_hash: preview.plan_hash,
-          acknowledgement,
-        }
-      )();
-      message.success("Staged, not applied");
+      await graphqlFetcher(STAGE_RELATION_TRANSITION, {
+        from_model: edge.fromModel,
+        to_model: edge.toModel,
+        known_as: edge.knownAs,
+        from_relation: edge.fromRelation,
+        to_relation: edge.toRelation,
+        target_from_relation: shape.from,
+        target_to_relation: shape.to,
+        plan_hash: preview.plan_hash,
+        acknowledgement,
+      })();
+      message.success("Added to the draft. Publish it under Schema changes.");
       await onStaged();
       onClose();
     } catch (err: unknown) {
@@ -197,9 +209,12 @@ export default function RelationshipConfigurationDrawer({
   };
 
   const downloadConflicts = () => {
-    const blob = new Blob([preview?.preview_json || JSON.stringify(preview?.blockers || [], null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob(
+      [preview?.preview_json || JSON.stringify(preview?.blockers || [], null, 2)],
+      {
+        type: "application/json",
+      },
+    );
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -209,78 +224,97 @@ export default function RelationshipConfigurationDrawer({
   };
 
   return (
-    <Drawer
-      title="Configure Relationship"
-      width={420}
+    <FormDrawer
+      title="Change relation"
+      description={edge ? `${edge.fromModel} → ${edge.toModel}` : modelName}
       open={open}
       onClose={onClose}
-      destroyOnClose
-      extra={
-        <Button type="primary" disabled={!canStage} loading={loading} onClick={() => void stage()}>
-          Stage migration
-        </Button>
+      saving={loading}
+      footer={
+        <div className="form-drawer__footer">
+          <Button onClick={() => navigate("/console/settings/schema-changes")}>
+            Open schema changes
+          </Button>
+          <Button
+            type="primary"
+            disabled={!canStage}
+            loading={loading}
+            onClick={() => void stage()}
+          >
+            Add to draft
+          </Button>
+        </div>
       }
     >
-      <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-        <div>
-          <Text type="secondary">Edge</Text>
-          <Paragraph style={{ marginBottom: 0 }}>
-            {edge ? `${edge.fromModel} → ${edge.toModel}` : modelName}
-          </Paragraph>
-          <Text type="secondary">Current {currentShape || "shape"}</Text>
-        </div>
-        <div>
-          <Text>Known as</Text>
-          <Input value={connection?.known_as || ""} disabled />
-        </div>
-        <div>
-          <Text>Target cardinality</Text>
-          <Select
-            style={{ width: "100%" }}
-            value={target || undefined}
-            placeholder="Select a target"
-            options={SHAPES.map((shape) => ({
-              value: shape.value,
-              label: shape.value,
-              disabled: shape.value === currentShape,
-            }))}
-            onChange={setTarget}
-          />
-        </div>
-        {error ? <Alert type="error" showIcon message={error} /> : null}
-        {preview ? (
-          <>
-            <Alert
-              type={preview.blocked ? "error" : "info"}
-              showIcon
-              message={SAFETY_LABEL[preview.safety || ""] || preview.safety || "Preview"}
-              description={REVERSIBILITY_LABEL[preview.reversibility || ""] || preview.reversibility}
+      <Form layout="vertical">
+        <FormSection description="This only prepares the change. Nothing happens to your data until you publish it under Schema changes.">
+          <Form.Item label="Now">
+            <Input
+              value={SHAPES.find((s) => s.value === currentShape)?.label ?? "Loading…"}
+              disabled
             />
-            <Text>
-              {preview.source_storage || "current storage"} → {preview.target_storage || "target storage"}
-            </Text>
-            {(preview.disclaimers || []).map((line) => (
-              <Alert key={line} type="warning" showIcon message={line} />
-            ))}
-            {(preview.warnings || []).map((line) => (
-              <Text key={line} type="secondary">{line}</Text>
-            ))}
-            {(preview.blockers || []).length > 0 ? (
-              <Button onClick={downloadConflicts}>Download conflict report</Button>
-            ) : null}
-            {requiredAck ? (
-              <div>
-                <Text>Type {requiredAck}</Text>
-                <Input value={acknowledgement} onChange={(event) => setAcknowledgement(event.target.value)} />
-              </div>
-            ) : null}
-          </>
-        ) : null}
-        <Button onClick={() => navigate("/console/settings/schema-changes")}>
-          Schema Changes
-        </Button>
-        <Text type="secondary">Staging does not run tenant DDL. Publish remains in Schema Changes.</Text>
-      </Space>
-    </Drawer>
+          </Form.Item>
+          <Form.Item label="Change to">
+            <Select
+              value={target || undefined}
+              placeholder="Choose"
+              options={SHAPES.map((shape) => ({
+                value: shape.value,
+                label: shape.label,
+                disabled: shape.value === currentShape,
+              }))}
+              onChange={setTarget}
+            />
+          </Form.Item>
+          {connection?.known_as ? (
+            <Form.Item label="Known as">
+              <Input value={connection.known_as} disabled />
+            </Form.Item>
+          ) : null}
+        </FormSection>
+        <div className="model-form-stack">
+          {error ? <Alert type="error" showIcon title={error} /> : null}
+          {preview ? (
+            <>
+              <Alert
+                type={preview.blocked ? "error" : "info"}
+                showIcon
+                title={SAFETY_LABEL[preview.safety || ""] || preview.safety || "Preview"}
+                description={
+                  <>
+                    <div>
+                      {REVERSIBILITY_LABEL[preview.reversibility || ""] || preview.reversibility}
+                    </div>
+                    <div>
+                      {preview.source_storage || "current storage"} →{" "}
+                      {preview.target_storage || "target storage"}
+                    </div>
+                  </>
+                }
+              />
+              {(preview.disclaimers || []).map((line) => (
+                <Alert key={line} type="warning" showIcon title={line} />
+              ))}
+              {(preview.warnings || []).map((line) => (
+                <Text key={line} type="secondary">
+                  {line}
+                </Text>
+              ))}
+              {(preview.blockers || []).length > 0 ? (
+                <Button onClick={downloadConflicts}>Download the conflict report</Button>
+              ) : null}
+              {requiredAck ? (
+                <Form.Item label={`Type ${requiredAck} to continue`}>
+                  <Input
+                    value={acknowledgement}
+                    onChange={(event) => setAcknowledgement(event.target.value)}
+                  />
+                </Form.Item>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      </Form>
+    </FormDrawer>
   );
 }

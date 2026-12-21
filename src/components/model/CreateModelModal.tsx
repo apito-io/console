@@ -1,10 +1,11 @@
 import React from "react";
-import { Modal, Form, Input, Switch, message } from "antd";
+import { Checkbox, Form, Input, Modal, message } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { canonicalizeModelName } from "../../utils/apitoNaming";
 import { useCreateModelMutation } from "../../generated_gql/tanstack-query";
 import { useTourTracking } from "../../hooks/useTourTracking";
 import ModelNamePreview from "./ModelNamePreview";
+import { modelNameRules } from "./modelNameRules";
 import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
 import { invalidateModelQueries } from "../../lib/schemaCache";
 import { captureConsoleEvent } from "../../lib/consoleAnalytics";
@@ -22,18 +23,13 @@ interface CreateModelFormData {
   isCommonModel: boolean;
 }
 
-const CreateModelModal: React.FC<CreateModelModalProps> = ({
-  visible,
-  onCancel,
-  onSuccess,
-}) => {
+const CreateModelModal: React.FC<CreateModelModalProps> = ({ visible, onCancel, onSuccess }) => {
   const [form] = Form.useForm<CreateModelFormData>();
   const queryClient = useQueryClient();
   const { trackModelCreated } = useTourTracking();
   const { decodeTokenData } = useAuth();
   const { onSchemaMutationCompleted } = useConsoleExtensions();
-  const { mutateAsync: createModelMutation, isPending: loading } =
-    useCreateModelMutation();
+  const { mutateAsync: createModelMutation, isPending: loading } = useCreateModelMutation();
 
   const handleSubmit = async (values: CreateModelFormData) => {
     try {
@@ -60,8 +56,7 @@ const CreateModelModal: React.FC<CreateModelModalProps> = ({
         await onSchemaMutationCompleted?.();
       }
     } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to create model";
+      const errorMessage = error instanceof Error ? error.message : "Failed to create model";
       message.error(errorMessage);
     }
   };
@@ -79,13 +74,14 @@ const CreateModelModal: React.FC<CreateModelModalProps> = ({
 
   return (
     <Modal
-      title="Create New Model"
+      title="New model"
+      okText="Create"
       open={visible}
       onCancel={handleCancel}
       onOk={() => form.submit()}
       confirmLoading={loading}
-      destroyOnClose
-      width={480}
+      destroyOnHidden
+      width={440}
     >
       <Form
         form={form}
@@ -94,31 +90,8 @@ const CreateModelModal: React.FC<CreateModelModalProps> = ({
         preserve={false}
         initialValues={{ singleRecord: false, isCommonModel: false }}
       >
-        <Form.Item
-          name="name"
-          label="Model Name"
-          rules={[
-            { required: true, message: "Please enter a model name" },
-            { min: 2, message: "Model name must be at least 2 characters" },
-            { max: 50, message: "Model name must be at most 50 characters" },
-            {
-              validator: async (_, value) => {
-                if (!value || typeof value !== "string") return;
-                try {
-                  canonicalizeModelName(value);
-                } catch (e) {
-                  throw new Error(
-                    e instanceof Error ? e.message : "Invalid model name"
-                  );
-                }
-              },
-            },
-          ]}
-        >
-          <Input
-            placeholder="e.g. food order, food_order, or foodOrder"
-            autoFocus
-          />
+        <Form.Item name="name" label="Name" rules={modelNameRules}>
+          <Input placeholder="Food order" autoFocus />
         </Form.Item>
         <Form.Item shouldUpdate noStyle>
           {() => {
@@ -129,20 +102,18 @@ const CreateModelModal: React.FC<CreateModelModalProps> = ({
 
         <Form.Item
           name="singleRecord"
-          label="Single Record Model"
           valuePropName="checked"
-          extra="If enabled, this model will only store a single record (useful for settings, configuration, etc.)"
+          extra="For settings and other things there is only one of."
         >
-          <Switch />
+          <Checkbox>Holds only one record</Checkbox>
         </Form.Item>
 
         <Form.Item
           name="isCommonModel"
-          label="Common Model"
           valuePropName="checked"
-          extra="Project-wide shared rows (no tenant isolation). Use for app_config, release policies, global catalogs. Distinct from Single Record (one document vs many). Applies on SaaS and general projects."
+          extra="Every tenant sees the same records, such as a global catalog."
         >
-          <Switch />
+          <Checkbox>Shared by the whole project</Checkbox>
         </Form.Item>
       </Form>
     </Modal>

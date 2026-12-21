@@ -454,6 +454,8 @@ button.console-nav-model-item.active,
 
 .console-page-header-badge {
   display: inline-flex;
+  flex-shrink: 0;
+  white-space: nowrap;
   align-items: center;
   padding: 2px 8px;
   border: 1px solid var(--console-border-muted);

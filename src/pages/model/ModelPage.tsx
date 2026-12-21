@@ -1,19 +1,12 @@
 import React, { useState, useContext, useEffect, useMemo, useRef } from "react";
 import {
-  Row,
-  Col,
   Typography,
   Button,
   Space,
   Empty,
-  Drawer,
-  Modal,
-  Form,
-  Input,
   message,
   Alert,
-  Select,
-  Card,
+  Skeleton,
 } from "antd";
 import {
   DndContext,
@@ -30,27 +23,18 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-  useSortable,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { useParams, useLocation, useNavigate } from "../../router/navigation";
 import {
   useGetModelDetailsQuery,
   useGetOnlyModelsInfoQuery,
-  useModelFieldOperationMutation,
   useRearrangeFieldSerialMutation,
-  useUpdateModelMutation,
-  Field_Operation_Type_Enum,
-  UpdateModelTypeEnum,
 } from "../../generated_gql/tanstack-query";
 import {
   ContentContext,
   type ContentContextType,
 } from "../../contexts/ContentContext";
-import {
-  buildFieldIdentifier,
-  buildDuplicateIdentifier,
-} from "../../utils/identifierBuilder";
+import { isTargetOf } from "../../lib/contentTarget";
 import {
   dedupeFieldsByIdentifier,
   fieldRowId,
@@ -67,52 +51,20 @@ import SchemaOverlayBadge, {
   schemaOverlayTextStyle,
 } from "../../components/model/SchemaOverlayBadge";
 import RightSidebar from "../../components/model/RightSidebar";
+import SortableField from "../../components/model/SortableField";
+import FieldOperationDialogs, {
+  type FieldOperation,
+} from "../../components/model/FieldOperationDialogs";
+import FormDrawer from "../../components/ui/FormDrawer";
+import "../../components/ui/DataTable.css";
 import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
-import { SortableDragHandleProvider } from "../../contexts/SortableDragHandleContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateModelQueries } from "../../lib/schemaCache";
 import ConsolePageHeader from "../../components/console/ConsolePageHeader";
 import "../../components/console/ConsoleShell.css";
-import { CirclePlus, Settings } from "lucide-react";
+import { CirclePlus, Info } from "lucide-react";
 
-const { Text, Title } = Typography;
-
-interface SortableFieldProps {
-  field: FieldInfo;
-  value: React.ReactNode;
-  sortableId: string;
-}
-
-const SortableField: React.FC<SortableFieldProps> = ({
-  value,
-  sortableId,
-}) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: sortableId });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  return (
-    <SortableDragHandleProvider
-      value={{ setActivatorNodeRef, listeners, attributes }}
-    >
-      <div ref={setNodeRef} style={style}>
-        {value}
-      </div>
-    </SortableDragHandleProvider>
-  );
-};
+const { Text } = Typography;
 
 const ModelPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -130,10 +82,14 @@ const ModelPage: React.FC = () => {
 
   // Get model name from ContentContext (set by left sidebar selection)
   const [resolvedModelName, setResolvedModelName] = useState<string>("");
-  const isSinglePage = context?.state?.single_page || false;
+  // Until the layout has caught up, the context may still describe the previous model.
+  const target = isTargetOf(context?.state?.target ?? "", params?.model)
+    ? (context?.state?.target ?? "")
+    : "";
+  const isSinglePage = Boolean(target && context?.state?.single_page);
 
   // Determine initial model name
-  const initialModelName = context?.state?.target || params?.model || "";
+  const initialModelName = target || params?.model || "";
 
   const [repeatedFieldIdentifier, setRepeatedFieldIdentifier] = useState("");
   const [isConnectionSettingDrawer, setIsConnectionSettingDrawer] =
@@ -146,33 +102,11 @@ const ModelPage: React.FC = () => {
     useState<FieldInfo | null>(null);
   const [isEditingField, setIsEditingField] = useState(false);
 
-  // Model settings drawer
-  const [isModelSettingsDrawerVisible, setIsModelSettingsDrawerVisible] =
-    useState(false);
-  const [modelSettingsForm] = Form.useForm();
-  const [modelUpdateLoading, setModelUpdateLoading] = useState(false);
+  const [isModelSettingsDrawerVisible, setIsModelSettingsDrawerVisible] = useState(false);
+  const [fieldOperation, setFieldOperation] = useState<FieldOperation | null>(null);
 
-  // Field operation modals
-  const [isRenameModalVisible, setIsRenameModalVisible] = useState(false);
-  const [isDuplicateModalVisible, setIsDuplicateModalVisible] = useState(false);
-  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-  const [isChangeTypeModalVisible, setIsChangeTypeModalVisible] =
-    useState(false);
-  const [operationField, setOperationField] = useState<FieldInfo | null>(null);
-  const [operationLoading, setOperationLoading] = useState(false);
-  const [renameForm] = Form.useForm();
-  const [duplicateForm] = Form.useForm();
-  const [deleteForm] = Form.useForm();
-  const [changeTypeForm] = Form.useForm();
 
-  // Auto-generated identifiers for rename and duplicate
-  const [renameIdentifier, setRenameIdentifier] = useState("");
-  const [duplicateIdentifier, setDuplicateIdentifier] = useState("");
-
-  // Field operation mutations
-  const { mutateAsync: modelFieldOperation } = useModelFieldOperationMutation();
   const { mutateAsync: rearrangeFieldSerial } = useRearrangeFieldSerialMutation();
-  const { mutateAsync: updateModelMutation } = useUpdateModelMutation();
 
   // Local fields state for DnD operations
   const [localFields, setLocalFields] = useState<FieldInfo[]>([]);
@@ -192,9 +126,8 @@ const ModelPage: React.FC = () => {
 
   // Resolve correct model name when no context (page reload)
   useEffect(() => {
-    if (context?.state?.target) {
-      // Use context if available (from sidebar click)
-      setResolvedModelName(context.state.target);
+    if (target) {
+      setResolvedModelName(target);
     } else if (params?.model && schemaDraftOverlay?.hasDraft) {
       const urlModelName = params.model.toLowerCase();
       const overlayMatch = schemaDraftOverlay.models.find(
@@ -230,7 +163,7 @@ const ModelPage: React.FC = () => {
       setResolvedModelName(initialModelName);
     }
   }, [
-    context?.state?.target,
+    target,
     params?.model,
     allModelsData?.projectModelsInfo,
     initialModelName,
@@ -366,212 +299,8 @@ const ModelPage: React.FC = () => {
         setIsEditingField(true);
         setIsRightSidebarVisible(true);
         break;
-      case "rename": {
-        setOperationField(data.field);
-        setIsRenameModalVisible(true);
-        const renameLabel = data.field.label || data.field.identifier || "";
-        renameForm.setFieldsValue({
-          fieldLabel: renameLabel,
-        });
-        // Initialize the identifier
-        const renameId = buildFieldIdentifier(renameLabel);
-        setRenameIdentifier(renameId);
-        break;
-      }
-      case "duplicate": {
-        setOperationField(data.field);
-        setIsDuplicateModalVisible(true);
-        const duplicateLabel = `${
-          data.field.label || data.field.identifier || ""
-        }_copy`;
-        duplicateForm.setFieldsValue({
-          fieldLabel: duplicateLabel,
-        });
-        // Initialize the identifier
-        const duplicateId = buildDuplicateIdentifier(duplicateLabel);
-        setDuplicateIdentifier(duplicateId);
-        break;
-      }
-      case "delete":
-        setOperationField(data.field);
-        setIsDeleteModalVisible(true);
-        break;
-      case "changeType":
-        setOperationField(data.field);
-        setIsChangeTypeModalVisible(true);
-        // Initialize the form with current field type
-        changeTypeForm.setFieldsValue({
-          newFieldType: data.field.field_type || "text",
-        });
-        break;
-    }
-  };
-
-  // Handle form value changes for auto-generating identifiers
-  const handleRenameFormChange = (
-    _changedValues: Record<string, unknown>,
-    values: Record<string, unknown>
-  ) => {
-    const label = (values?.fieldLabel as string) || "";
-    if (label) {
-      setRenameIdentifier(label);
-    } else {
-      setRenameIdentifier("");
-    }
-  };
-
-  const handleDuplicateFormChange = (
-    _changedValues: Record<string, unknown>,
-    values: Record<string, unknown>
-  ) => {
-    const label = (values?.fieldLabel as string) || "";
-    if (label) {
-      //const identifier = buildDuplicateIdentifier(label);
-      setDuplicateIdentifier(label);
-    } else {
-      setDuplicateIdentifier("");
-    }
-  };
-
-  // Handle field rename
-  const handleRename = async (values: { fieldLabel: string }) => {
-    if (!operationField) return;
-
-    setOperationLoading(true);
-    try {
-      await modelFieldOperation({
-        type: Field_Operation_Type_Enum.Rename,
-        model_name: resolvedModelName,
-        field_name: operationField.identifier || "",
-        new_name: renameIdentifier,
-        parent_field: operationField.parent_field,
-        single_page_model: isSinglePage,
-      });
-      message.success(
-        `Field "${operationField.label}" renamed to "${values.fieldLabel}" successfully`
-      );
-      setIsRenameModalVisible(false);
-      renameForm.resetFields();
-      setRenameIdentifier("");
-      await refreshSchemaView();
-      if (!skipLiveModelDetails) {
-        await refetchModelDetails();
-      }
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to rename field";
-      renameForm.setFields([
-        {
-          name: "fieldLabel",
-          errors: [errorMessage],
-        },
-      ]);
-    } finally {
-      setOperationLoading(false);
-    }
-  };
-
-  // Handle field duplicate
-  const handleDuplicate = async (values: { fieldLabel: string }) => {
-    if (!operationField) return;
-
-    setOperationLoading(true);
-    try {
-      await modelFieldOperation({
-        type: Field_Operation_Type_Enum.Duplicate,
-        model_name: resolvedModelName,
-        field_name: operationField.identifier || "",
-        new_name: duplicateIdentifier,
-        parent_field: operationField.parent_field,
-        single_page_model: isSinglePage,
-      });
-      message.success(
-        `Field "${operationField.label}" duplicated as "${values.fieldLabel}" successfully`
-      );
-      setIsDuplicateModalVisible(false);
-      duplicateForm.resetFields();
-      setDuplicateIdentifier("");
-      await refreshSchemaView();
-      if (!skipLiveModelDetails) {
-        await refetchModelDetails();
-      }
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to duplicate field";
-      duplicateForm.setFields([
-        {
-          name: "fieldLabel",
-          errors: [errorMessage],
-        },
-      ]);
-    } finally {
-      setOperationLoading(false);
-    }
-  };
-
-  // Handle field delete
-  const handleDelete = async (values: { confirmText: string }) => {
-    if (!operationField || values.confirmText !== "DELETE") return;
-
-    setOperationLoading(true);
-    try {
-      await modelFieldOperation({
-        type: Field_Operation_Type_Enum.Delete,
-        model_name: resolvedModelName,
-        field_name: operationField.identifier || "",
-        parent_field: operationField.parent_field,
-        single_page_model: isSinglePage,
-      });
-      message.success(`Field "${operationField.label}" deleted successfully`);
-      setIsDeleteModalVisible(false);
-      deleteForm.resetFields();
-      await refreshSchemaView();
-      if (!skipLiveModelDetails) {
-        await refetchModelDetails();
-      }
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to delete field";
-      message.error(errorMessage);
-    } finally {
-      setOperationLoading(false);
-    }
-  };
-
-  // Handle field change type
-  const handleChangeType = async (values: { newFieldType: string }) => {
-    if (!operationField) return;
-
-    setOperationLoading(true);
-    try {
-      await modelFieldOperation({
-        type: Field_Operation_Type_Enum.ChangeType,
-        model_name: resolvedModelName,
-        field_name: operationField.identifier || "",
-        parent_field: operationField.parent_field,
-        single_page_model: isSinglePage,
-        changed_type: values.newFieldType,
-      });
-      message.success(
-        `Field "${operationField.label}" type changed to "${values.newFieldType}" successfully`
-      );
-      setIsChangeTypeModalVisible(false);
-      changeTypeForm.resetFields();
-      await refreshSchemaView();
-      if (!skipLiveModelDetails) {
-        await refetchModelDetails();
-      }
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Failed to change field type";
-      changeTypeForm.setFields([
-        {
-          name: "newFieldType",
-          errors: [errorMessage],
-        },
-      ]);
-    } finally {
-      setOperationLoading(false);
+      default:
+        setFieldOperation({ type: data.type, field: data.field });
     }
   };
 
@@ -639,7 +368,6 @@ const ModelPage: React.FC = () => {
                         subFieldWithParent,
                         sIdx
                       )}
-                      field={subFieldWithParent}
                       value={renderSingleStructure(
                         subFieldWithParent,
                         fieldPath,
@@ -659,9 +387,9 @@ const ModelPage: React.FC = () => {
                 })}
           </SortableContext>
           <Button
-            type="primary"
+            type="dashed"
+            block
             icon={<CirclePlus size={16} strokeWidth={1.75} />}
-            className="model-nested-add-btn"
             onClick={() => {
               setRepeatedFieldIdentifier(currentRepeatedFieldId);
               setIsEditingField(false);
@@ -669,7 +397,7 @@ const ModelPage: React.FC = () => {
               setIsRightSidebarVisible(true);
             }}
           >
-            ADD FIELDS TO {currentRepeatedFieldId.toUpperCase()}
+            Add field to {currentRepeatedFieldId}
           </Button>
         </div>
       );
@@ -1079,8 +807,8 @@ const ModelPage: React.FC = () => {
 
   if (pageLoading) {
     return (
-      <div className="console-center-pad--lg">
-        <div>Loading model details...</div>
+      <div className="console-page-body">
+        <Skeleton active />
       </div>
     );
   }
@@ -1095,49 +823,24 @@ const ModelPage: React.FC = () => {
   ) {
     return (
       <div className="console-page-body">
-        <div className="console-mb-xl">
-          <Title level={4} className="console-title-flush console-mb-xs">
-            Model
-          </Title>
-          <Text type="secondary">Design and configure your project schema</Text>
-        </div>
-
-        <Card className="console-empty-state-card">
-          <Empty
-            description={
-              <div>
-                <div className="console-empty-title">
-                  No models found
-                </div>
-                <div className="console-empty-desc">
-                  Create your first model by clicking "+ Add Model" button on
-                  the left sidebar
-                </div>
-              </div>
-            }
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-          >
-            {/*  <Button
-              type="primary"
-              icon={<CirclePlus size={16} strokeWidth={1.75} />}
-              size="large"
-              onClick={() => {
-                // Navigate to project creation or model creation
-                window.location.href = "/projects/new";
-              }}
-            >
-              Create Your First Model
-            </Button> */}
-          </Empty>
-        </Card>
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          className="console-mt-xl"
+          description="No models yet. Add your first one with “Add model” in the sidebar."
+        />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="console-center-pad--lg">
-        <div>Error loading model: {error instanceof Error ? error.message : "Unknown error"}</div>
+      <div className="console-page-body">
+        <Alert
+          type="error"
+          showIcon
+          title="The model could not be loaded"
+          description={error instanceof Error ? error.message : undefined}
+        />
       </div>
     );
   }
@@ -1172,24 +875,23 @@ const ModelPage: React.FC = () => {
         actions={
           <Button
             type="text"
-            icon={<Settings size={16} strokeWidth={1.75} />}
+            icon={<Info size={16} strokeWidth={1.75} />}
             onClick={() => setIsModelSettingsDrawerVisible(true)}
-            title="Model Settings"
+            title="Model details"
+            aria-label="Model details"
           />
         }
       />
 
       {/* Main Content */}
       <div className="console-page-body">
-        <Row gutter={[24, 24]}>
-          {/* Left Column - Schema Fields */}
-          <Col span={connections.length > 0 ? 12 : 24}>
-            <div className="console-mb-lg">
-              <Space direction="vertical">
-                <Text strong>Schema</Text>
-                <Text type="secondary">
-                  Long press on fields to drag and rearrange
-                </Text>
+        <div className={`schema-columns${connections.length > 0 ? " schema-columns--two" : ""}`}>
+          {/* Fields */}
+          <section>
+            <div className="schema-columns__head">
+              <Space orientation="vertical" size={2}>
+                <Text strong>Fields</Text>
+                <Text type="secondary">Hold a field by its handle to move it.</Text>
               </Space>
             </div>
 
@@ -1309,7 +1011,6 @@ const ModelPage: React.FC = () => {
                         <SortableField
                           key={fieldRowId(field as FieldInfo, idx)}
                           sortableId={rootSortableId(field as FieldInfo, idx)}
-                          field={field as FieldInfo}
                           value={renderSingleStructure(
                             field as FieldInfo,
                             [],
@@ -1348,7 +1049,7 @@ const ModelPage: React.FC = () => {
               </DndContext>
             ) : (
               <Empty
-                description="Your model looks empty! Please define your model with some fields."
+                description="No fields yet."
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                 className="console-mt-xl"
               />
@@ -1366,17 +1067,17 @@ const ModelPage: React.FC = () => {
                 setIsRightSidebarVisible(true);
               }}
             >
-              ADD ROOT(/) FIELDS
+              Add field
             </Button>
-          </Col>
+          </section>
 
-          {/* Right Column - Relationships */}
+          {/* Relations */}
           {connections.length > 0 && (
-            <Col span={12}>
-              <div className="console-mb-lg">
-                <Space direction="vertical">
-                  <Text strong>Relationship</Text>
-                  <Text type="secondary">Relations between models</Text>
+            <section>
+              <div className="schema-columns__head">
+                <Space orientation="vertical" size={2}>
+                  <Text strong>Relations</Text>
+                  <Text type="secondary">How this model links to other models.</Text>
                 </Space>
               </div>
 
@@ -1397,9 +1098,9 @@ const ModelPage: React.FC = () => {
                   onMutationCompleted={refreshSchemaView}
                 />
               ))}
-            </Col>
+            </section>
           )}
-        </Row>
+        </div>
       </div>
 
       {/* Right Sidebar for Field Selection and Configuration */}
@@ -1424,195 +1125,18 @@ const ModelPage: React.FC = () => {
         modelName={resolvedModelName}
       />
 
-      {/* Field Operation Modals */}
-
-      {/* Rename Field Modal */}
-      <Modal
-        title={`Rename Field: ${operationField?.label || ""}`}
-        open={isRenameModalVisible}
-        onCancel={() => {
-          setIsRenameModalVisible(false);
-          renameForm.resetFields();
-          setRenameIdentifier("");
+      <FieldOperationDialogs
+        operation={fieldOperation}
+        modelName={resolvedModelName}
+        singlePage={isSinglePage}
+        onClose={() => setFieldOperation(null)}
+        onDone={async () => {
+          await refreshSchemaView();
+          if (!skipLiveModelDetails) {
+            await refetchModelDetails();
+          }
         }}
-        onOk={() => renameForm.submit()}
-        confirmLoading={operationLoading}
-        destroyOnClose
-      >
-        <Form
-          form={renameForm}
-          layout="vertical"
-          onFinish={handleRename}
-          onValuesChange={handleRenameFormChange}
-          preserve={false}
-        >
-          <Alert
-            message="Warning"
-            description="Renaming a field will update all references to this field. This action will affect existing field content and cannot be undone."
-            type="warning"
-            showIcon
-            className="console-mb-md"
-          />
-
-          <Form.Item
-            name="fieldLabel"
-            label="Field Label"
-            rules={[
-              { required: true, message: "Please enter a field label" },
-              { min: 2, message: "Field label must be at least 2 characters" },
-              { max: 50, message: "Field label must be at most 50 characters" },
-            ]}
-          >
-            <Input placeholder="Enter field label" autoFocus />
-          </Form.Item>
-          <Form.Item label="Field Identifier">
-            <Input
-              value={renameIdentifier}
-              disabled
-              placeholder="Auto Generated & Used by API"
-              className="console-text-disabled"
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      {/* Duplicate Field Modal */}
-      <Modal
-        title={`Duplicate Field: ${operationField?.label || ""}`}
-        open={isDuplicateModalVisible}
-        onCancel={() => {
-          setIsDuplicateModalVisible(false);
-          duplicateForm.resetFields();
-          setDuplicateIdentifier("");
-        }}
-        onOk={() => duplicateForm.submit()}
-        confirmLoading={operationLoading}
-        destroyOnClose
-      >
-        <Form
-          form={duplicateForm}
-          layout="vertical"
-          onFinish={handleDuplicate}
-          onValuesChange={handleDuplicateFormChange}
-          preserve={false}
-        >
-          <Form.Item
-            name="fieldLabel"
-            label="Field Label"
-            rules={[
-              {
-                required: true,
-                message: "Please enter a field label",
-              },
-              { min: 2, message: "Field label must be at least 2 characters" },
-              { max: 50, message: "Field label must be at most 50 characters" },
-            ]}
-          >
-            <Input placeholder="Enter field label" autoFocus />
-          </Form.Item>
-          {/*           <Form.Item label="Field Identifier">
-            <Input
-              value={duplicateIdentifier}
-              disabled
-              placeholder="Auto Generated & Used by API"
-              className="console-text-disabled"
-            />
-          </Form.Item> */}
-        </Form>
-      </Modal>
-
-      {/* Delete Field Modal */}
-      <Modal
-        title="Delete Field"
-        open={isDeleteModalVisible}
-        onCancel={() => {
-          setIsDeleteModalVisible(false);
-          deleteForm.resetFields();
-        }}
-        onOk={() => deleteForm.submit()}
-        confirmLoading={operationLoading}
-        okType="danger"
-        okText="Delete"
-        destroyOnClose
-      >
-        <Form
-          form={deleteForm}
-          layout="vertical"
-          onFinish={handleDelete}
-          preserve={false}
-        >
-          <p>
-            Are you sure you want to delete the field{" "}
-            <strong>"{operationField?.label}"</strong>?
-          </p>
-          <p className="console-text-danger">
-            This action cannot be undone and will permanently delete this field.
-          </p>
-
-          <Form.Item
-            name="confirmText"
-            label={`Type "DELETE" to confirm deletion`}
-            rules={[
-              { required: true, message: "Please type DELETE to confirm" },
-              {
-                validator: (_, value) =>
-                  value === "DELETE"
-                    ? Promise.resolve()
-                    : Promise.reject(new Error("You must type DELETE exactly")),
-              },
-            ]}
-          >
-            <Input placeholder="Type DELETE to confirm" autoFocus />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      {/* Change Type Field Modal */}
-      <Modal
-        title={`Change Field Type: ${operationField?.label || ""}`}
-        open={isChangeTypeModalVisible}
-        onCancel={() => {
-          setIsChangeTypeModalVisible(false);
-          changeTypeForm.resetFields();
-        }}
-        onOk={() => changeTypeForm.submit()}
-        confirmLoading={operationLoading}
-        okText="Change Type"
-        destroyOnClose
-      >
-        <Form
-          form={changeTypeForm}
-          layout="vertical"
-          onFinish={handleChangeType}
-          preserve={false}
-        >
-          <Alert
-            message="Warning"
-            description="Changing the field type will remove all previous data for this field and will reset the Field Validation Settings and index. This action cannot be undone."
-            type="warning"
-            showIcon
-            className="console-mb-md"
-          />
-
-          <Form.Item
-            name="newFieldType"
-            label="New Field Type"
-            rules={[{ required: true, message: "Please select a field type" }]}
-          >
-            <Select placeholder="Select field type" autoFocus>
-              <Select.Option value="text">Text Field</Select.Option>
-              <Select.Option value="multiline">Rich Text Field</Select.Option>
-              <Select.Option value="number">Number Field</Select.Option>
-              <Select.Option value="boolean">Boolean Field</Select.Option>
-              <Select.Option value="date">Date Field</Select.Option>
-              <Select.Option value="media">Media Field</Select.Option>
-              <Select.Option value="list">List Field</Select.Option>
-              <Select.Option value="object">Object Field</Select.Option>
-              <Select.Option value="repeated">Repeated Field</Select.Option>
-            </Select>
-          </Form.Item>
-        </Form>
-      </Modal>
+      />
 
       <RelationshipConfigurationDrawer
         open={isConnectionSettingDrawer}
@@ -1629,106 +1153,27 @@ const ModelPage: React.FC = () => {
         onStaged={refreshSchemaView}
       />
 
-      {/* Model Settings Drawer */}
-      <Drawer
-        title="Model Settings"
-        width={400}
-        placement="right"
+      {/* Nothing here can be edited, so it only shows facts. */}
+      <FormDrawer
+        title="Model details"
         open={isModelSettingsDrawerVisible}
-        onClose={() => {
-          setIsModelSettingsDrawerVisible(false);
-          modelSettingsForm.resetFields();
-        }}
-        destroyOnClose
+        onClose={() => setIsModelSettingsDrawerVisible(false)}
+        width={440}
       >
-        <Form
-          form={modelSettingsForm}
-          layout="vertical"
-          onFinish={async () => {
-            setModelUpdateLoading(true);
-            try {
-              await updateModelMutation({
-                type: UpdateModelTypeEnum.Update,
-                model_name: resolvedModelName,
-              });
-              message.success("Model settings updated successfully");
-              setIsModelSettingsDrawerVisible(false);
-              modelSettingsForm.resetFields();
-              await refreshSchemaView();
-              if (!skipLiveModelDetails) {
-                await refetchModelDetails();
-              }
-            } catch (error: unknown) {
-              const errorMessage =
-                error instanceof Error
-                  ? error.message
-                  : "Failed to update model";
-              message.error(`Failed to update model: ${errorMessage}`);
-            } finally {
-              setModelUpdateLoading(false);
-            }
-          }}
-        >
-          <Form.Item label="Model Name">
-            <Input
-              value={modelInfo?.name || ""}
-              disabled
-              placeholder="Model name"
-              className="console-text-disabled"
-            />
-            <div className="console-help-text">
-              Use the rename model option to change the model name
+        <dl className="data-facts">
+          {[
+            ["Name", modelInfo?.name],
+            ["Holds", modelInfo?.single_page ? "One record" : "Many records"],
+            ...(modelInfo?.single_page_uuid ? [["Record ID", modelInfo.single_page_uuid]] : []),
+            ["Made by", modelInfo?.system_generated ? "Apito" : "You"],
+          ].map(([label, value]) => (
+            <div key={label} className="data-facts__row">
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
-          </Form.Item>
-
-          <Form.Item label="Single Page">
-            <div className="console-inline-row">
-              <Text>{modelInfo?.single_page ? "Yes" : "No"}</Text>
-              <Text type="secondary" className="console-text-xs">
-                (Fixed, non-toggleable)
-              </Text>
-            </div>
-          </Form.Item>
-
-          <Form.Item label="Single Page UUID">
-            <Input
-              value={modelInfo?.single_page_uuid || "N/A"}
-              disabled
-              placeholder="Auto-generated UUID"
-              className="console-text-disabled"
-            />
-          </Form.Item>
-
-          <Form.Item label="System Generated">
-            <div className="console-inline-row">
-              <Text>{modelInfo?.system_generated ? "Yes" : "No"}</Text>
-              <Text type="secondary" className="console-text-xs">
-                (Non-editable)
-              </Text>
-            </div>
-          </Form.Item>
-
-          <div className="console-form-footer">
-            <Space>
-              <Button
-                onClick={() => {
-                  setIsModelSettingsDrawerVisible(false);
-                  modelSettingsForm.resetFields();
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={modelUpdateLoading}
-              >
-                Update Model
-              </Button>
-            </Space>
-          </div>
-        </Form>
-      </Drawer>
+          ))}
+        </dl>
+      </FormDrawer>
     </div>
   );
 };

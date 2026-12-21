@@ -1,17 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Button,
-  Drawer,
-  Grid,
-  Modal,
-  Space,
-  Tabs,
-  Tag,
-  Typography,
-  message,
-} from "antd";
+import { Button, Tabs, Tag, message } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCookies } from "react-cookie";
+import FormDrawer from "../../../components/ui/FormDrawer";
+import { useCompactShell } from "../../../components/mobile/useCompactShell";
 import { LogicCodeEditor } from "./LogicCodeEditor";
 import { FunctionTestPanel } from "./FunctionTestPanel";
 import { FunctionDeploymentsPanel } from "./FunctionDeploymentsPanel";
@@ -22,25 +14,11 @@ import {
   statusLabel,
   upsertProjectFunction,
   type FunctionDeployStatus,
-  type FunctionGraphQLExposure,
   type ProjectFunctionRow,
 } from "../logicApi";
+import { settingsKey, type EditorDraft } from "../draft";
 
 const LOGIC_QUERY_KEY = ["logic", "projectFunctions"];
-
-export type EditorDraft = {
-  name: string;
-  source: string;
-  description: string;
-  runtime: "deno" | "wasm";
-  graphqlExposure: FunctionGraphQLExposure;
-  capabilities: string[];
-  restSecret?: string;
-  activeRevisionId?: string | null;
-  baselineSource: string;
-  isCreate: boolean;
-  existsOnServer: boolean;
-};
 
 type Props = {
   open: boolean;
@@ -50,15 +28,8 @@ type Props = {
   onDraftChange: (patch: Partial<EditorDraft>) => void;
 };
 
-export function FunctionEditorDrawer({
-  open,
-  draft,
-  projectId,
-  onClose,
-  onDraftChange,
-}: Props) {
-  const screens = Grid.useBreakpoint();
-  const wide = !!screens.lg;
+export function FunctionEditorDrawer({ open, draft, projectId, onClose, onDraftChange }: Props) {
+  const compact = useCompactShell();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [deploying, setDeploying] = useState(false);
@@ -74,39 +45,22 @@ export function FunctionEditorDrawer({
   useEffect(() => {
     if (!open) return;
     const fromCookie =
-      typeof cookies.temp_tenant_id === "string"
-        ? cookies.temp_tenant_id.trim()
-        : "";
+      typeof cookies.temp_tenant_id === "string" ? cookies.temp_tenant_id.trim() : "";
     if (fromCookie) {
       setTenantId(fromCookie);
     }
   }, [open, draft?.name, cookies.temp_tenant_id]);
 
-  const dirty = useMemo(() => {
-    if (!draft) return false;
-    return draft.source !== draft.baselineSource;
-  }, [draft]);
+  const codeChanged = !!draft && draft.source !== draft.baselineSource;
+  const settingsChanged = !!draft && settingsKey(draft) !== draft.baselineSettings;
+  const dirty = codeChanged || settingsChanged;
 
   const deployStatus: FunctionDeployStatus = useMemo(() => {
     if (!draft) return "never_deployed";
     if (!draft.activeRevisionId) return "never_deployed";
-    if (dirty) return "draft_changes";
+    if (codeChanged) return "draft_changes";
     return "deployed";
-  }, [draft, dirty]);
-
-  const requestClose = useCallback(() => {
-    if (!dirty) {
-      onClose();
-      return;
-    }
-    Modal.confirm({
-      title: "Discard unsaved draft changes?",
-      content: "You have local edits that are not saved.",
-      okText: "Discard",
-      okButtonProps: { danger: true },
-      onOk: () => onClose(),
-    });
-  }, [dirty, onClose]);
+  }, [draft, codeChanged]);
 
   const saveDraft = useCallback(async () => {
     if (!draft) return;
@@ -131,6 +85,7 @@ export function FunctionEditorDrawer({
         restSecret: saved.rest_api_secret_url_key ?? draft.restSecret,
         activeRevisionId: saved.active_revision_id,
         baselineSource: draft.source,
+        baselineSettings: settingsKey(draft),
         isCreate: false,
         existsOnServer: true,
       });
@@ -169,6 +124,7 @@ export function FunctionEditorDrawer({
         activeRevisionId: fn?.active_revision_id ?? out.revision?.id,
         restSecret: fn?.rest_api_secret_url_key ?? draft.restSecret,
         baselineSource: draft.source,
+        baselineSettings: settingsKey(draft),
         existsOnServer: true,
         isCreate: false,
       });
@@ -179,9 +135,7 @@ export function FunctionEditorDrawer({
       await queryClient.invalidateQueries({
         queryKey: ["logic", "deployments", trimmed],
       });
-      message.success(
-        `Deployed revision ${String(out.revision?.id ?? "").slice(0, 8)}…`,
-      );
+      message.success(`Deployed revision ${String(out.revision?.id ?? "").slice(0, 8)}…`);
     } catch (err) {
       message.error(err instanceof Error ? err.message : "Deploy failed");
     } finally {
@@ -192,64 +146,48 @@ export function FunctionEditorDrawer({
   if (!draft) return null;
 
   return (
-    <Drawer
+    <FormDrawer
       open={open}
-      onClose={requestClose}
-      width={wide ? "80vw" : "100%"}
-      destroyOnClose
+      onClose={onClose}
+      dirty={dirty}
+      saving={saving || deploying}
+      width={1040}
       title={
-        <Space wrap>
-          <Typography.Text strong>
-            {draft.isCreate ? "Create function" : draft.name}
-          </Typography.Text>
+        <span className="logic-title">
+          {draft.isCreate ? "New function" : draft.name}
           <Tag color={statusColor(deployStatus)}>{statusLabel(deployStatus)}</Tag>
           {dirty ? <Tag color="orange">Unsaved</Tag> : null}
-          {draft.activeRevisionId ? (
-            <Typography.Text type="secondary" code>
-              rev {draft.activeRevisionId.slice(0, 8)}…
-            </Typography.Text>
-          ) : null}
-        </Space>
+        </span>
       }
-      styles={{
-        body: { paddingTop: 8, display: "flex", flexDirection: "column", height: "100%" },
-        footer: { borderTop: "1px solid var(--ant-color-border-secondary, #f0f0f0)" },
-      }}
+      description={
+        draft.activeRevisionId ? `Live revision ${draft.activeRevisionId.slice(0, 8)}` : undefined
+      }
       footer={
-        <Space style={{ width: "100%", justifyContent: "flex-end" }} wrap>
-          <Button onClick={requestClose}>Close</Button>
-          <Button loading={saving} onClick={saveDraft} aria-label="Save draft">
+        <div className="form-drawer__footer">
+          <Button loading={saving} disabled={deploying} onClick={saveDraft}>
             Save draft
           </Button>
-          <Button
-            type="primary"
-            loading={deploying}
-            onClick={deploy}
-            aria-label="Deploy function"
-          >
+          <Button type="primary" loading={deploying} disabled={saving} onClick={deploy}>
             Deploy
           </Button>
-        </Space>
+        </div>
       }
     >
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
-        style={{ flex: 1, minHeight: 0 }}
         items={[
           {
             key: "code",
             label: "Code",
             children: (
-              <div style={{ minHeight: wide ? "60vh" : 360 }}>
-                <LogicCodeEditor
-                  value={draft.source}
-                  onChange={(source) => onDraftChange({ source })}
-                  language="typescript"
-                  height={wide ? "60vh" : "360px"}
-                  ariaLabel="Function TypeScript source"
-                />
-              </div>
+              <LogicCodeEditor
+                value={draft.source}
+                onChange={(source) => onDraftChange({ source })}
+                language="typescript"
+                height={compact ? "360px" : "60vh"}
+                ariaLabel="Function TypeScript source"
+              />
             ),
           },
           {
@@ -286,25 +224,19 @@ export function FunctionEditorDrawer({
                 isCreate={draft.isCreate}
                 onNameChange={(name) => onDraftChange({ name })}
                 graphqlExposure={draft.graphqlExposure}
-                onGraphqlExposureChange={(graphqlExposure) =>
-                  onDraftChange({ graphqlExposure })
-                }
+                onGraphqlExposureChange={(graphqlExposure) => onDraftChange({ graphqlExposure })}
                 runtime={draft.runtime}
                 onRuntimeChange={(runtime) => onDraftChange({ runtime })}
                 capabilities={draft.capabilities}
-                onCapabilitiesChange={(capabilities) =>
-                  onDraftChange({ capabilities })
-                }
+                onCapabilitiesChange={(capabilities) => onDraftChange({ capabilities })}
                 restSecret={draft.restSecret}
                 description={draft.description}
-                onDescriptionChange={(description) =>
-                  onDraftChange({ description })
-                }
+                onDescriptionChange={(description) => onDraftChange({ description })}
               />
             ),
           },
         ]}
       />
-    </Drawer>
+    </FormDrawer>
   );
 }

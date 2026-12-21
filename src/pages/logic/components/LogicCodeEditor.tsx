@@ -13,9 +13,7 @@ type Props = {
   ariaLabel: string;
 };
 
-async function loadExtensions(
-  language: "typescript" | "json",
-): Promise<Extension[]> {
+async function loadExtensions(language: "typescript" | "json"): Promise<Extension[]> {
   if (language === "json") {
     const { json } = await import("@codemirror/lang-json");
     return [json()];
@@ -49,15 +47,8 @@ export function LogicCodeEditor({
 
   if (!extensions) {
     return (
-      <div
-        style={{
-          minHeight: 240,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Spin tip="Loading editor…" />
+      <div className="logic-editor__loading">
+        <Spin />
       </div>
     );
   }
@@ -65,15 +56,8 @@ export function LogicCodeEditor({
   return (
     <Suspense
       fallback={
-        <div
-          style={{
-            minHeight: 240,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Spin tip="Loading editor…" />
+        <div className="logic-editor__loading">
+          <Spin />
         </div>
       }
     >
@@ -89,7 +73,7 @@ export function LogicCodeEditor({
           bracketMatching: true,
           highlightActiveLine: true,
         }}
-        style={{ fontSize: 13 }}
+        className="logic-editor"
         aria-label={ariaLabel}
       />
     </Suspense>

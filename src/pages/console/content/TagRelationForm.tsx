@@ -1,35 +1,23 @@
-import React, { useState, useEffect, useMemo } from "react";
-import {
-  Card,
-  Typography,
-  Tabs,
-  Space,
-  Tag,
-  Alert,
-  Spin,
-  Empty,
-  Button,
-  Drawer,
-  message,
-  Divider,
-} from "antd";
+import React, { useMemo, useState } from "react";
+import { Alert, Button, Empty, Modal, Skeleton, Tabs, message } from "antd";
 import {
   useGetModelDetailsQuery,
   useGetMultipleDataQuery,
   useUpdateSingleDataMutation,
 } from "../../../generated_gql/tanstack-query";
-import { capitalize } from "lodash";
 import pluralize from "pluralize";
-
 import TableGenerator from "../../../components/common/TableGenerator";
-import { Link, Minus, Plus, Tags, User } from "lucide-react";
-import "../../../components/console/ConsoleShell.css";
+import FormDrawer from "../../../components/ui/FormDrawer";
+import { Plus } from "lucide-react";
 import "../../../components/console/ConsoleShell.css";
 
-const { Title, Text } = Typography;
-const { TabPane } = Tabs;
+/** The engine is asked for this many at once. */
+const LINKED_LIMIT = 50;
+const AVAILABLE_LIMIT = 100;
 
 interface TagRelationFormProps {
+  open: boolean;
+  onClose: () => void;
   recordId: string;
   modelName: string;
 }
@@ -41,10 +29,15 @@ interface ConnectionData {
   known_as: string;
 }
 
+const connectionKey = (connection: ConnectionData) =>
+  `${connection.model}:${connection.known_as}:${connection.type}`;
+const isMany = (connection: ConnectionData) => connection.relation === "has_many";
+const otherSide = (connection: ConnectionData) =>
+  isMany(connection) ? pluralize(connection.model) : connection.model;
+
 interface RelationSelectionDrawerProps {
   visible: boolean;
   onClose: () => void;
-  title: string;
   connectionData: ConnectionData | null;
   recordId: string;
   modelName: string;
@@ -54,7 +47,6 @@ interface RelationSelectionDrawerProps {
 const RelationSelectionDrawer: React.FC<RelationSelectionDrawerProps> = ({
   visible,
   onClose,
-  title,
   connectionData,
   recordId,
   modelName,
@@ -65,16 +57,14 @@ const RelationSelectionDrawer: React.FC<RelationSelectionDrawerProps> = ({
 
   const { mutateAsync: updateSingleData } = useUpdateSingleDataMutation({
     onSuccess: () => {
-      message.success("Relations updated successfully!");
+      message.success("Relations updated");
       setSelectedRowKeys([]);
       onSuccess();
       onClose();
     },
     onError: (error) => {
       message.error(
-        `Failed to update relations: ${
-          error instanceof Error ? error.message : "Update failed"
-        }`
+        `Could not update: ${error instanceof Error ? error.message : "Update failed"}`,
       );
     },
   });
@@ -87,7 +77,7 @@ const RelationSelectionDrawer: React.FC<RelationSelectionDrawerProps> = ({
   } = useGetMultipleDataQuery(
     {
       model: connectionData?.model || "",
-      limit: 100,
+      limit: AVAILABLE_LIMIT,
       page: 1,
       connection: connectionData
         ? {
@@ -101,7 +91,7 @@ const RelationSelectionDrawer: React.FC<RelationSelectionDrawerProps> = ({
         : undefined,
       intersect: true,
     },
-    { enabled: Boolean(connectionData && visible) }
+    { enabled: Boolean(connectionData && visible) },
   );
 
   const availableRecords = useMemo(() => {
@@ -121,18 +111,10 @@ const RelationSelectionDrawer: React.FC<RelationSelectionDrawerProps> = ({
 
     setLoading(true);
     try {
-      const model =
-        connectionData.known_as !== ""
-          ? connectionData.known_as
-          : connectionData.model;
-      const key = model.concat(
-        connectionData.relation === "has_many" ? "_ids" : "_id"
-      );
+      const model = connectionData.known_as !== "" ? connectionData.known_as : connectionData.model;
+      const key = model.concat(connectionData.relation === "has_many" ? "_ids" : "_id");
       const connect = {
-        [key]:
-          connectionData.relation === "has_many"
-            ? selectedRowKeys
-            : selectedRowKeys[0],
+        [key]: connectionData.relation === "has_many" ? selectedRowKeys : selectedRowKeys[0],
       };
 
       await updateSingleData({
@@ -147,103 +129,81 @@ const RelationSelectionDrawer: React.FC<RelationSelectionDrawerProps> = ({
     }
   };
 
-  const handleRowSelection = (keys: React.Key[]) => {
-    setSelectedRowKeys(keys as string[]);
-  };
-
   if (!connectionData) return null;
 
   return (
-    <Drawer
-      title={title}
-      width="60%"
-      placement="right"
-      onClose={onClose}
+    <FormDrawer
+      title={`Connect ${otherSide(connectionData)}`}
+      description={isMany(connectionData) ? "Choose one or more records." : "Choose one record."}
+      width={760}
       open={visible}
-      destroyOnClose
-      mask={true}
-      maskClosable={true}
-      className="console-drawer-raised"
-      extra={
-        <Button type="link" onClick={onClose}>
-          {"< Back"}
-        </Button>
+      onClose={onClose}
+      saving={loading}
+      footer={
+        <div className="form-drawer__footer">
+          <Button onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button
+            type="primary"
+            loading={loading}
+            disabled={selectedRowKeys.length === 0}
+            onClick={handleConnect}
+          >
+            {selectedRowKeys.length > 1 ? `Connect ${selectedRowKeys.length}` : "Connect"}
+          </Button>
+        </div>
       }
     >
-      <div className="console-mb-md">
-        <Space>
-          <Text strong>Select records to connect:</Text>
-          {selectedRowKeys.length > 0 && (
-            <>
-              <Divider type="vertical" />
-              <Button
-                type="primary"
-                icon={<Tags size={16} strokeWidth={1.75} />}
-                loading={loading}
-                onClick={handleConnect}
-              >
-                {`CONNECT SELECTED ${capitalize(
-                  connectionData.relation === "has_many"
-                    ? pluralize(connectionData.model)
-                    : connectionData.model
-                )}`.toUpperCase()}
-              </Button>
-            </>
-          )}
-        </Space>
-      </div>
-
-      {availableDataLoading ? (
-        <div className="console-center-pad--lg">
-          <Spin size="large" />
-        </div>
-      ) : availableDataError ? (
+      {availableDataError ? (
         <Alert
-          message="Error"
-          description={`Failed to load available records: ${availableDataError instanceof Error ? availableDataError.message : "Unknown error"}`}
+          title="The records could not be loaded"
+          description={availableDataError instanceof Error ? availableDataError.message : undefined}
           type="error"
           showIcon
-          action={
-            <Button size="small" onClick={() => refetchAvailable()}>
-              Retry
-            </Button>
-          }
+          action={<Button onClick={() => refetchAvailable()}>Retry</Button>}
         />
       ) : (
         <TableGenerator
+          title={
+            availableRecords.length >= AVAILABLE_LIMIT
+              ? `First ${AVAILABLE_LIMIT} records`
+              : undefined
+          }
           data={availableRecords}
           loading={availableDataLoading}
-          showRelationButton={false}
-          showSelection={true}
-          showMetaColumns={true}
-          onSelectionChange={handleRowSelection}
-          selectedRowKeys={selectedRowKeys}
+          emptyText="Nothing left to connect."
+          selection={{
+            keys: selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys.map(String)),
+            type: isMany(connectionData) ? "checkbox" : "radio",
+          }}
         />
       )}
-    </Drawer>
+    </FormDrawer>
   );
 };
 
 const TagRelationForm: React.FC<TagRelationFormProps> = ({
+  open,
+  onClose,
   recordId,
   modelName,
 }) => {
-  const [activeTab, setActiveTab] = useState<string>("");
+  const [modal, modalHolder] = Modal.useModal();
+  const [chosenTab, setChosenTab] = useState("");
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const [drawerTitle, setDrawerTitle] = useState("");
 
   const { mutateAsync: updateSingleData } = useUpdateSingleDataMutation({
     onSuccess: () => {
-      message.success("Relations updated successfully!");
+      message.success("Relations updated");
       setSelectedRowKeys([]);
       void refetchRelationData();
     },
     onError: (error) => {
       message.error(
-        `Failed to update relations: ${
-          error instanceof Error ? error.message : "Update failed"
-        }`
+        `Could not update: ${error instanceof Error ? error.message : "Update failed"}`,
       );
     },
   });
@@ -252,10 +212,7 @@ const TagRelationForm: React.FC<TagRelationFormProps> = ({
     data: modelDetailsData,
     isLoading: modelLoading,
     error: modelError,
-  } = useGetModelDetailsQuery(
-    { model_name: modelName },
-    { enabled: Boolean(modelName) }
-  );
+  } = useGetModelDetailsQuery({ model_name: modelName }, { enabled: Boolean(open && modelName) });
 
   const modelInfo = modelDetailsData?.projectModelsInfo?.[0];
   const connections: ConnectionData[] = useMemo(() => {
@@ -269,15 +226,9 @@ const TagRelationForm: React.FC<TagRelationFormProps> = ({
       }));
   }, [modelInfo]);
 
-  // Set initial active tab
-  useEffect(() => {
-    if (connections.length > 0 && !activeTab) {
-      setActiveTab(connections[0].model);
-    }
-  }, [connections, activeTab]);
-
-  // Get the active connection details
-  const activeConnection = connections.find((conn) => conn.model === activeTab);
+  // Two relations can lead to the same model, so the model's name alone is not enough.
+  const activeConnection =
+    connections.find((connection) => connectionKey(connection) === chosenTab) ?? connections[0];
 
   // Fetch data for the active connection
   const {
@@ -287,8 +238,8 @@ const TagRelationForm: React.FC<TagRelationFormProps> = ({
     refetch: refetchRelationData,
   } = useGetMultipleDataQuery(
     {
-      model: activeTab,
-      limit: 50,
+      model: activeConnection?.model ?? "",
+      limit: LINKED_LIMIT,
       page: 1,
       connection: activeConnection
         ? {
@@ -301,7 +252,7 @@ const TagRelationForm: React.FC<TagRelationFormProps> = ({
           }
         : undefined,
     },
-    { enabled: Boolean(activeTab && recordId && activeConnection) }
+    { enabled: Boolean(open && recordId && activeConnection) },
   );
 
   // Transform relation data to table format
@@ -317,31 +268,14 @@ const TagRelationForm: React.FC<TagRelationFormProps> = ({
       }));
   }, [relationData]);
 
-  const handleAddRelation = (connection: ConnectionData) => {
-    const actualRelationName = capitalize(
-      connection.relation === "has_many"
-        ? pluralize(connection.model)
-        : connection.model
-    );
-    setDrawerTitle(`Add ${actualRelationName} to ${capitalize(modelName)}`);
-    setDrawerVisible(true);
-  };
-
   const handleDisconnectSelected = async () => {
     if (!activeConnection || selectedRowKeys.length === 0) return;
 
     const model =
-      activeConnection.known_as !== ""
-        ? activeConnection.known_as
-        : activeConnection.model;
-    const key = model.concat(
-      activeConnection.relation === "has_many" ? "_ids" : "_id"
-    );
+      activeConnection.known_as !== "" ? activeConnection.known_as : activeConnection.model;
+    const key = model.concat(activeConnection.relation === "has_many" ? "_ids" : "_id");
     const disconnect = {
-      [key]:
-        activeConnection.relation === "has_many"
-          ? selectedRowKeys
-          : selectedRowKeys[0],
+      [key]: activeConnection.relation === "has_many" ? selectedRowKeys : selectedRowKeys[0],
     };
 
     try {
@@ -355,166 +289,111 @@ const TagRelationForm: React.FC<TagRelationFormProps> = ({
     }
   };
 
-  const handleRowSelection = (keys: React.Key[]) => {
-    setSelectedRowKeys(keys as string[]);
+  const confirmDisconnect = () => {
+    modal.confirm({
+      title:
+        selectedRowKeys.length > 1
+          ? `Disconnect ${selectedRowKeys.length} records?`
+          : "Disconnect this record?",
+      content: "The records themselves stay.",
+      okText: "Disconnect",
+      onOk: handleDisconnectSelected,
+    });
   };
 
-  const handleDrawerSuccess = () => {
-    refetchRelationData();
-  };
-
-  if (modelLoading) {
-    return (
-      <div className="console-pad-md console-text-center">
-        <Spin size="large" />
-      </div>
-    );
-  }
-
-  if (modelError) {
-    return (
-      <Alert
-        message="Error"
-        description={`Failed to load model details: ${modelError instanceof Error ? modelError.message : "Unknown error"}`}
-        type="error"
-        showIcon
-        className="console-pad-md"
-      />
-    );
-  }
-
-  if (!connections.length) {
-    return (
-      <div className="console-pad-md">
-        <Empty
-          description="No relationships found for this model"
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
+  const renderBody = () => {
+    if (modelLoading) return <Skeleton active />;
+    if (modelError) {
+      return (
+        <Alert
+          title="The relations could not be loaded"
+          description={modelError instanceof Error ? modelError.message : undefined}
+          type="error"
+          showIcon
         />
-      </div>
-    );
-  }
-
-  return (
-    <div className="console-pad-sm console-relative">
-      <Card size="small" className="relation-header-card">
-        <div className="console-flex-between">
-          <div>
-            <Title level={5} className="relation-header-title">
-              <Link size={16} strokeWidth={1.75} className="console-icon-gap" />
-              Relations for {modelName}
-            </Title>
-            <Text type="secondary">Record ID: {recordId}</Text>
-          </div>
-          <Space>
-            <Tag icon={<User size={16} strokeWidth={1.75} />} color="blue">
-              {connections.length} Connection
-              {connections.length !== 1 ? "s" : ""}
-            </Tag>
-          </Space>
-        </div>
-      </Card>
-
-      {/* Relations Tabs */}
-      <Card className="console-surface-card">
+      );
+    }
+    if (!activeConnection) {
+      return (
+        <Empty description="This model has no relations." image={Empty.PRESENTED_IMAGE_SIMPLE} />
+      );
+    }
+    return (
+      <>
         <Tabs
-          activeKey={activeTab}
+          activeKey={connectionKey(activeConnection)}
           onChange={(key) => {
-            setActiveTab(key);
-            setSelectedRowKeys([]); // Clear selection when switching tabs
+            setChosenTab(key);
+            setSelectedRowKeys([]);
           }}
-          type="card"
-          tabBarExtraContent={
-            <Space>
-              {selectedRowKeys.length > 0 && activeConnection && (
-                <>
-                  <Button
-                    danger
-                    size="small"
-                    icon={<Minus size={16} strokeWidth={1.75} />}
-                    onClick={handleDisconnectSelected}
-                  >
-                    {`DISCONNECT SELECTED ${capitalize(
-                      activeConnection.relation === "has_many"
-                        ? pluralize(activeConnection.model)
-                        : activeConnection.model
-                    )}`.toUpperCase()}
-                  </Button>
-                  <Divider type="vertical" />
-                </>
-              )}
-              {activeTab && activeConnection && (
+          items={connections.map((connection) => ({
+            key: connectionKey(connection),
+            label: connection.known_as || otherSide(connection),
+          }))}
+        />
+        {relationError ? (
+          <Alert
+            title="The records could not be loaded"
+            description={relationError instanceof Error ? relationError.message : undefined}
+            type="error"
+            showIcon
+            action={<Button onClick={() => refetchRelationData()}>Retry</Button>}
+          />
+        ) : (
+          <TableGenerator
+            title={
+              relationTableData.length >= LINKED_LIMIT
+                ? `First ${LINKED_LIMIT} records`
+                : "Connected"
+            }
+            extra={
+              selectedRowKeys.length > 0 ? (
+                <Button danger onClick={confirmDisconnect}>
+                  Disconnect{selectedRowKeys.length > 1 ? ` ${selectedRowKeys.length}` : ""}
+                </Button>
+              ) : (
                 <Button
                   type="primary"
-                  size="small"
-                  icon={<Plus size={16} strokeWidth={1.75} />}
-                  onClick={() => handleAddRelation(activeConnection)}
+                  icon={<Plus size={16} />}
+                  onClick={() => setDrawerVisible(true)}
                 >
-                  Add {capitalize(activeConnection.model)}
+                  Connect
                 </Button>
-              )}
-            </Space>
-          }
-        >
-          {connections.map((connection) => (
-            <TabPane
-              tab={
-                <Space>
-                  <span className="console-capitalize">
-                    {connection.known_as || connection.model}
-                  </span>
-                  <Tag color="geekblue">{connection.type}</Tag>
-                </Space>
-              }
-              key={connection.model}
-            >
-              <div className="console-mt-md">
-                {relationLoading ? (
-                  <div className="console-center-pad--lg">
-                    <Spin size="large" />
-                  </div>
-                ) : relationError ? (
-                  <Alert
-                    message="Error"
-                    description={`Failed to load ${connection.model} data: ${relationError instanceof Error ? relationError.message : "Unknown error"}`}
-                    type="error"
-                    showIcon
-                    action={
-                      <Button
-                        size="small"
-                        onClick={() => refetchRelationData()}
-                      >
-                        Retry
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <TableGenerator
-                    data={relationTableData}
-                    loading={relationLoading}
-                    showRelationButton={false}
-                    showSelection={true}
-                    showMetaColumns={true}
-                    onSelectionChange={handleRowSelection}
-                    selectedRowKeys={selectedRowKeys}
-                  />
-                )}
-              </div>
-            </TabPane>
-          ))}
-        </Tabs>
-      </Card>
+              )
+            }
+            data={relationTableData}
+            loading={relationLoading}
+            emptyText="Nothing connected yet."
+            selection={{
+              keys: selectedRowKeys,
+              onChange: (keys) => setSelectedRowKeys(keys.map(String)),
+              type: isMany(activeConnection) ? "checkbox" : "radio",
+            }}
+          />
+        )}
+      </>
+    );
+  };
 
-      {/* Relation Selection Drawer */}
+  return (
+    <FormDrawer
+      title={`Relations of this ${modelName}`}
+      description={`ID ${recordId}`}
+      width={760}
+      open={open}
+      onClose={onClose}
+    >
+      {modalHolder}
+      {renderBody()}
       <RelationSelectionDrawer
         visible={drawerVisible}
         onClose={() => setDrawerVisible(false)}
-        title={drawerTitle}
-        connectionData={activeConnection || null}
+        connectionData={activeConnection ?? null}
         recordId={recordId}
         modelName={modelName}
-        onSuccess={handleDrawerSuccess}
+        onSuccess={() => void refetchRelationData()}
       />
-    </div>
+    </FormDrawer>
   );
 };
 

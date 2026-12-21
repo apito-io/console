@@ -209,34 +209,6 @@
   max-width: 100%;
 }
 
-/* Model page */
-.model-drop-indicator {
-  height: 6px;
-  background: var(--console-primary);
-  border-radius: 3px;
-  margin: 6px 4px;
-  opacity: 0.35;
-}
-
-.model-drag-overlay {
-  padding: var(--apito-space-xs) var(--apito-space-sm);
-  background: var(--console-surface);
-  border: 1px solid var(--console-border-muted);
-  border-radius: var(--console-radius-md);
-  font-size: 14px;
-}
-
-/* Relation form */
-.relation-header-card {
-  margin-bottom: var(--apito-space-md);
-}
-
-.relation-header-title.ant-typography {
-  margin: 0;
-  display: flex;
-  align-items: center;
-}
-
 /* Spacing & layout utilities */
 .console-scroll-fill {
   height: 100%;
@@ -397,66 +369,6 @@
   border-radius: var(--console-radius-md);
   box-shadow: var(--apito-box-shadow-secondary);
   font-size: 14px;
-}
-
-.model-nested-add-btn.ant-btn-primary {
-  background: var(--apito-color-error);
-  border-color: var(--apito-color-error);
-  margin-top: var(--apito-margin-sm);
-  width: 100%;
-}
-
-/* Content editor forms */
-.content-form-layout {
-  min-height: 100%;
-  background: var(--console-surface);
-}
-
-.content-form-layout__main {
-  padding: var(--apito-padding-lg);
-}
-
-.content-form-layout__sider {
-  margin-left: 25px;
-  background: var(--console-surface);
-}
-
-.content-form-loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 400px;
-}
-
-.content-form-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 10px;
-  width: 100%;
-}
-
-.content-form-meta .ant-descriptions-item-label {
-  font-weight: 700;
-}
-
-.content-form-meta-label {
-  display: flex;
-  align-items: center;
-}
-
-.content-form-meta-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: var(--apito-margin-xs);
-}
-
-.content-form-meta-dot--created {
-  background: var(--console-primary);
-}
-
-.content-form-meta-dot--edited {
-  background: var(--apito-color-warning);
 }
 
 /* API explorer */
@@ -940,20 +852,6 @@
 
 .login-icon-muted {
   color: var(--console-text-muted);
-}
-
-/* Content editor */
-.content-form-layout.ant-layout {
-  min-height: 100%;
-  background: var(--console-surface);
-}
-
-.content-form-toolbar {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-  width: 100%;
-  justify-content: flex-end;
 }
 
 /* Plugin card */
