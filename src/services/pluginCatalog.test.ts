@@ -3,10 +3,13 @@ import {
   canInstall,
   catalogVersionLabel,
   filterMarketplace,
+  installSourceLabel,
   installedVersionLabel,
+  localNewerNote,
   pluginActionLabel,
   projectAttachablePlugins,
   updateButtonLabel,
+  withInstalledManifest,
   type CatalogPlugin,
 } from "../services/pluginCatalog";
 
@@ -88,5 +91,44 @@ describe("version labels", () => {
   it("omits installed label when not installed", () => {
     expect(installedVersionLabel({ ...discord, plugin_version: "0.0.4" })).toBeNull();
     expect(catalogVersionLabel({ ...discord, plugin_version: "0.0.4" })).toBe("latest v0.0.4");
+  });
+});
+
+describe("installed plugins", () => {
+  const local: CatalogPlugin = {
+    id: "hc-webhook-plugin",
+    name: "Webhook Dispatcher",
+    description: "Catalog text",
+    status: "catalog-stub",
+    plugin_version: "1.0.0",
+    installed: true,
+    installed_version: "0.2.0",
+    source: "local",
+    installed_manifest: { name: "Webhooks", description: "Send engine events", author: "Apito" },
+  };
+
+  it("shows a local install's own manifest", () => {
+    const p = withInstalledManifest(local);
+    expect(p.name).toBe("Webhooks");
+    expect(p.description).toBe("Send engine events");
+    expect(p.publisher).toBe("Apito");
+    expect(installSourceLabel(p)).toBe("Local");
+    expect(catalogVersionLabel(p)).toBeNull();
+  });
+
+  it("keeps catalog metadata for catalog installs", () => {
+    const p = withInstalledManifest({ ...local, source: "catalog", status: "available" });
+    expect(p.name).toBe("Webhook Dispatcher");
+    expect(installSourceLabel(p)).toBe("From catalog");
+    expect(catalogVersionLabel(p)).toBe("latest v1.0.0");
+  });
+
+  it("notes a local build newer than the catalog", () => {
+    expect(localNewerNote({ ...local, plugin_version: "0.0.1", local_newer: true })).toBe(
+      "v0.2.0 is newer than the catalog's v0.0.1.",
+    );
+    expect(localNewerNote(local)).toBeNull();
+    expect(installSourceLabel({ id: "x", name: "x" })).toBeNull();
+    expect(installSourceLabel({ id: "x", name: "x", installed: true })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { Typography, Tag, Avatar } from "antd";
+import { Typography, Tag, Avatar, Badge, Tooltip } from "antd";
 import ConsoleCard from "../console/ConsoleCard";
 import type { PluginDetailsRow } from "./pluginTypes";
 import { isProjectPluginActivated } from "./pluginActivation";
@@ -10,6 +10,8 @@ const { Title, Text } = Typography;
 export interface PluginCardProps {
   plugin: PluginDetailsRow | null;
   onSettingsClick: (plugin: PluginDetailsRow) => void;
+  /** Failed event deliveries in this project; undefined when the plugin does not listen to events. */
+  eventFailures?: number;
 }
 
 const getStatusColor = (status: string | null | undefined) => {
@@ -45,7 +47,11 @@ const getInitials = (text: string | null | undefined) => {
   return text.charAt(0).toUpperCase();
 };
 
-const PluginCard: React.FC<PluginCardProps> = ({ plugin, onSettingsClick }) => {
+const PluginCard: React.FC<PluginCardProps> = ({
+  plugin,
+  onSettingsClick,
+  eventFailures,
+}) => {
   if (!plugin) {
     return null;
   }
@@ -116,6 +122,20 @@ const PluginCard: React.FC<PluginCardProps> = ({ plugin, onSettingsClick }) => {
             {isProjectPluginActivated(plugin) ? "Activated" : "Not activated"}
           </Tag>
           {plugin.role && <Tag className="plugin-card__tag">{plugin.role}</Tag>}
+          {eventFailures !== undefined ? (
+            <Tag color="purple" className="plugin-card__tag">
+              Listens to events
+            </Tag>
+          ) : null}
+          {eventFailures ? (
+            <Tooltip title="Failed event deliveries. Open the plugin's Events tab to retry or discard them.">
+              <Badge
+                count={eventFailures}
+                overflowCount={99}
+                title={`${eventFailures} failed deliveries`}
+              />
+            </Tooltip>
+          ) : null}
         </div>
       </div>
     </ConsoleCard>

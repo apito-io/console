@@ -1,10 +1,12 @@
 import React from "react";
-import { Button, Popconfirm, Tag } from "antd";
+import { Button, Popconfirm, Tag, Tooltip } from "antd";
 import { ConsoleCard } from "../console";
 import {
   canInstall,
   catalogVersionLabel,
+  installSourceLabel,
   installedVersionLabel,
+  localNewerNote,
   pluginActionLabel,
   updateButtonLabel,
   type CatalogPlugin,
@@ -78,8 +80,24 @@ const MarketplacePluginCard: React.FC<MarketplacePluginCardProps> = ({
               {catalogVersionLabel(plugin) ? (
                 <span>{catalogVersionLabel(plugin)}</span>
               ) : null}
-              {plugin.trust ? (
+              {plugin.trust && !(plugin.installed && plugin.source === "local") ? (
                 <Tag className="marketplace-plugin-card__chip">{plugin.trust}</Tag>
+              ) : null}
+              {installSourceLabel(plugin) ? (
+                <Tooltip
+                  title={
+                    plugin.source === "catalog"
+                      ? "Installed from the signed catalog."
+                      : "Placed in this engine's plugins folder, not installed from the catalog."
+                  }
+                >
+                  <Tag
+                    color={plugin.source === "catalog" ? "blue" : "purple"}
+                    className="marketplace-plugin-card__chip"
+                  >
+                    {installSourceLabel(plugin)}
+                  </Tag>
+                </Tooltip>
               ) : null}
               {installedVersionLabel(plugin) ? (
                 <Tag color="success" className="marketplace-plugin-card__chip">
@@ -100,6 +118,10 @@ const MarketplacePluginCard: React.FC<MarketplacePluginCardProps> = ({
 
         {plugin.description ? (
           <p className="marketplace-plugin-card__desc">{plugin.description}</p>
+        ) : null}
+
+        {localNewerNote(plugin) ? (
+          <p className="marketplace-plugin-card__hint">{localNewerNote(plugin)}</p>
         ) : null}
 
         {plugin.installed ? (

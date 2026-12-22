@@ -13,6 +13,8 @@ import PluginCard from "../../components/plugins/PluginCard";
 import PluginSettingsDrawer from "../../components/plugins/PluginSettingsDrawer";
 import type { PluginDetailsRow } from "../../components/plugins/pluginTypes";
 import { isProjectPluginActivated } from "../../components/plugins/pluginActivation";
+import { usePluginEventFailureCounts } from "../../components/plugins/pluginEventsApi";
+import { useAuth } from "../../contexts/AuthContext";
 import { Package } from "lucide-react";
 import { ConsoleCard, ConsoleCardTitle } from "../../components/console";
 import "../../components/console/ConsoleShell.css";
@@ -26,6 +28,14 @@ const ProjectPluginsPage: React.FC = () => {
   const { data, isLoading: loading, error, refetch } = useGetProjectPluginsQuery(
     { limit: 100, page: 1 },
   );
+  const { decodeTokenData } = useAuth();
+  const { data: eventCounts } = usePluginEventFailureCounts(
+    decodeTokenData()?.project_id ?? "",
+  );
+  const eventFailuresFor = (plugin: PluginDetailsRow) =>
+    plugin.id && eventCounts && plugin.id in eventCounts
+      ? eventCounts[plugin.id]
+      : undefined;
 
   const projectPlugins = (data?.getProjectPlugins ?? []).filter(
     Boolean,
@@ -112,6 +122,7 @@ const ProjectPluginsPage: React.FC = () => {
                             <PluginCard
                               plugin={plugin}
                               onSettingsClick={handleSettingsClick}
+                              eventFailures={eventFailuresFor(plugin)}
                             />
                           </Col>
                         ))}
@@ -138,6 +149,7 @@ const ProjectPluginsPage: React.FC = () => {
                             <PluginCard
                               plugin={plugin}
                               onSettingsClick={handleSettingsClick}
+                              eventFailures={eventFailuresFor(plugin)}
                             />
                           </Col>
                         ))}

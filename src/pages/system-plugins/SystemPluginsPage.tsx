@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Alert, Button, Col, Empty, Pagination, Row, Space, Spin, Tabs, message } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../contexts/AuthContext";
@@ -18,6 +18,7 @@ import {
   updateCatalogPlugin,
   type CatalogPlugin,
   type MarketplaceTab,
+  withInstalledManifest,
 } from "../../services/pluginCatalog";
 import "../../components/console/ConsoleShell.css";
 
@@ -42,7 +43,10 @@ const SystemPluginsPage: React.FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detail, setDetail] = useState<CatalogPlugin | null>(null);
 
-  const plugins = catalogQuery.data?.plugins ?? [];
+  const plugins = useMemo(
+    () => (catalogQuery.data?.plugins ?? []).map(withInstalledManifest),
+    [catalogQuery.data?.plugins],
+  );
   const categories = [
     ...new Set(
       [category, ...plugins.map((p) => p.category)].filter((c): c is string => Boolean(c)),

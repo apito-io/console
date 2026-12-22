@@ -53,4 +53,12 @@ describe("contributionBadges", () => {
       }),
     ).toEqual(["API", "UI", "Fields", "Settings", "Events"]);
   });
+
+  it("shows Events for contributions.events subscribers", () => {
+    expect(
+      contributionBadges({
+        events: { contract_version: 1, handler: "on_event", subscribe: ["*"] },
+      }),
+    ).toEqual(["Events"]);
+  });
 });

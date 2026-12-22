@@ -152,3 +152,11 @@ export const projectFileKeys = {
     offset?: number;
   }) => [...projectFileKeys.all, "list", filters ?? {}] as const,
 };
+
+export const pluginEventKeys = {
+  all: ["pluginEvents"] as const,
+  types: () => [...pluginEventKeys.all, "types"] as const,
+  counts: (projectId: string) => [...pluginEventKeys.all, "counts", projectId] as const,
+  plugin: (projectId: string, pluginId: string) =>
+    [...pluginEventKeys.all, "plugin", projectId, pluginId] as const,
+};

@@ -279,6 +279,17 @@ class PluginRegistry {
           fields: fromBundle?.config.fields?.length
             ? fromBundle.config.fields
             : config.fields,
+          // The manifest decides where the settings page sits; the bundle names its component.
+          settings:
+            config.settings || fromBundle?.config.settings
+              ? {
+                  ...fromBundle?.config.settings,
+                  ...config.settings,
+                  component:
+                    fromBundle?.config.settings?.component ??
+                    config.settings?.component,
+                }
+              : undefined,
         });
         return;
       } catch (error) {

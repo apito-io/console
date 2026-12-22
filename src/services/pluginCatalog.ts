@@ -51,6 +51,17 @@ export type CatalogPlugin = {
   compatible?: boolean;
   platform_supported?: boolean;
   blocked_reason?: string;
+  /** Installed plugins: "catalog" (installed from the catalog) or "local" (plugins folder). */
+  source?: "catalog" | "local";
+  /** What the installed plugin's own config.yml says. */
+  installed_manifest?: {
+    name?: string;
+    description?: string;
+    icon?: string;
+    author?: string;
+  };
+  /** The installed version is newer than the catalog's (a local build). */
+  local_newer?: boolean;
 };
 
 export type PluginCatalogResponse = {
@@ -150,8 +161,39 @@ function withV(version?: string): string {
 }
 
 /** Catalog / registry version. Never show this as the installed version. */
+/**
+ * A local install shows what is actually installed: its own name, description and icon,
+ * not the catalog entry that happens to share its id.
+ */
+export function withInstalledManifest(p: CatalogPlugin): CatalogPlugin {
+  const mf = p.installed_manifest;
+  if (!p.installed || p.source !== "local" || !mf) return p;
+  return {
+    ...p,
+    name: mf.name?.trim() || p.name,
+    description: mf.description?.trim() || p.description,
+    icon: mf.icon?.trim() || p.icon,
+    publisher: mf.author?.trim() || p.publisher,
+  };
+}
+
+/** Short source label for installed plugins. */
+export function installSourceLabel(p: CatalogPlugin): string | null {
+  // Engines before the source field report nothing: show no label rather than a guess.
+  if (!p.installed || !p.source) return null;
+  return p.source === "catalog" ? "From catalog" : "Local";
+}
+
+/** Note for a local build newer than the catalog's release. */
+export function localNewerNote(p: CatalogPlugin): string | null {
+  if (!p.installed || !p.local_newer || !p.plugin_version) return null;
+  const installed = p.installed_version ? withV(p.installed_version) : "This build";
+  return `${installed} is newer than the catalog's ${withV(p.plugin_version)}.`;
+}
+
 export function catalogVersionLabel(p: CatalogPlugin): string | null {
   if (!p.plugin_version) return null;
+  if (p.status === "catalog-stub" || p.status === "installed-local") return null;
   return `latest ${withV(p.plugin_version)}`;
 }
 

@@ -60,10 +60,18 @@ export type PluginFieldContribution = {
   content_form?: boolean;
 };
 
+/** contributions.events: the engine events a plugin subscribes to. */
+export type PluginEventsContribution = {
+  contract_version?: number;
+  handler?: string;
+  subscribe?: string[];
+};
+
 export type PluginContributions = {
   api?: PluginAPIContribution;
   ui?: PluginUIContribution;
   fields?: PluginFieldContribution[];
+  events?: PluginEventsContribution;
 };
 
 export type ContributionBadge = "API" | "UI" | "Fields" | "Settings" | "Events";
@@ -92,7 +100,11 @@ export function contributionBadges(
   if (ui?.settings && ui.settings.length > 0) {
     badges.push("Settings");
   }
-  if (api?.events && api.events.length > 0) {
+  if (
+    (contributions.events?.subscribe &&
+      contributions.events.subscribe.length > 0) ||
+    (api?.events && api.events.length > 0)
+  ) {
     badges.push("Events");
   }
   return badges;
