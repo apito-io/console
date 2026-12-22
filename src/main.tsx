@@ -9,6 +9,9 @@ if (typeof window !== "undefined") {
 
 import "./index.css";
 import App from "./App.tsx";
+import { installStaleChunkReload } from "./utils/staleChunkReload";
+
+installStaleChunkReload();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
