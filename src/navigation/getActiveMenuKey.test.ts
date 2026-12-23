@@ -42,7 +42,7 @@ describe("getActiveMenuKey", () => {
   it("does not treat /administrator as /admin", () => {
     expect(getActiveMenuKey("/administrator/logs")).toBe("logs");
     expect(getActiveMenuKey("/administrator/admin")).toBe("admin");
-    expect(getActiveMenuKey("/administrator/workspace")).toBe("workspace-settings");
+    expect(getActiveMenuKey("/administrator/system")).toBe("system-monitor");
   });
   it("maps backups", () => {
     expect(getActiveMenuKey("/backups")).toBe("backups");

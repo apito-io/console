@@ -65,6 +65,12 @@ export function formatRelative(value: DateInput, empty = EMPTY_VALUE): string {
   return date ? dayjs(date).fromNow() : empty;
 }
 
+/** "PostgreSQL", "PostgreSQL or MongoDB", "PostgreSQL, MySQL or MongoDB". */
+export function joinOr(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+}
+
 /** Keeps both ends of a long id: "01J8ZK…9QXT". */
 export function shortId(id?: string | null, head = 6, tail = 4): string {
   if (!id) return EMPTY_VALUE;

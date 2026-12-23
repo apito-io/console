@@ -2,6 +2,8 @@ import React from "react";
 import { Tooltip } from "antd";
 import type { DatabaseConnection, DatabaseEngine } from "./api";
 import { DATABASE_SETUP_HINT } from "./api";
+import { Link as RouterLink } from "../../../router/navigation";
+import { joinOr } from "../../../lib/format";
 import "./database-engine-cards.css";
 
 const ORDER: DatabaseEngine[] = ["sqlite", "postgresql", "mysql", "mongodb"];
@@ -30,20 +32,48 @@ type DatabaseEngineCardsProps = {
   selected: DatabaseEngine;
   mode: "create" | "settings";
   onSelect: (engine: DatabaseEngine) => void;
+  /**
+   * Create mode: where this reader can add a connection. Without it the hint
+   * asks them to get an admin to add one.
+   */
+  connectionsHref?: string;
 };
+
+function MissingDatabasesHint({ labels, href }: { labels: string[]; href?: string }) {
+  const one = labels.length === 1;
+  return (
+    <aside className="database-engine-hint">
+      <span className="database-engine-card__label">Need {joinOr(labels)}?</span>
+      <span className="database-engine-card__meta">
+        {href ? (
+          <>
+            Add {one ? "its" : "the"} connection first in{" "}
+            <RouterLink to={href}>Connections</RouterLink>, then it shows up here.
+          </>
+        ) : (
+          <>Ask a workspace admin to add {one ? "its" : "the"} connection first.</>
+        )}
+      </span>
+    </aside>
+  );
+}
 
 const DatabaseEngineCards: React.FC<DatabaseEngineCardsProps> = ({
   connections,
   selected,
   mode,
   onSelect,
+  connectionsHref,
 }) => {
+  const all = orderedConnections(connections);
   const rows =
+    mode === "create" ? all.filter((row) => row.connected || row.engine === "sqlite") : all;
+  const missing =
     mode === "create"
-      ? orderedConnections(connections).filter((row) => row.connected || row.engine === "sqlite")
-      : orderedConnections(connections);
+      ? all.filter((row) => !row.connected && row.engine !== "sqlite").map((row) => row.label)
+      : [];
 
-  return (
+  const list = (
     <div className="database-engine-cards" role="listbox" aria-label="Database">
       {rows.map((row) => {
         const disabled = mode === "settings" && !row.connected;
@@ -74,6 +104,14 @@ const DatabaseEngineCards: React.FC<DatabaseEngineCardsProps> = ({
           </Tooltip>
         );
       })}
+    </div>
+  );
+
+  if (missing.length === 0) return list;
+  return (
+    <div className="database-engine-picker">
+      {list}
+      <MissingDatabasesHint labels={missing} href={connectionsHref} />
     </div>
   );
 };

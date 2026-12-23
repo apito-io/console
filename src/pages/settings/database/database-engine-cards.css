@@ -39,3 +39,28 @@
   color: var(--ant-color-text-secondary, #667085);
   font-size: 12px;
 }
+
+/* Create mode: connected databases on one half, how to add the others on the other. */
+.database-engine-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.database-engine-picker > .database-engine-cards {
+  margin-top: 0;
+}
+
+.database-engine-hint {
+  border: 1px dashed var(--ant-color-border, #d9d9d9);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--ant-color-fill-quaternary, #f8fafc);
+}
+
+@media (max-width: 600px) {
+  .database-engine-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

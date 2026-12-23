@@ -11,3 +11,26 @@
 .db-connection-tabs__tag.ant-tag {
   margin-inline-end: 0;
 }
+
+/* Status on the left, Disconnect / Connect on the right; stacks on phones. */
+.db-connection__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.db-connection__head > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.db-connection__head > .ant-btn {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .db-connection__head {
+    flex-direction: column;
+  }
+}

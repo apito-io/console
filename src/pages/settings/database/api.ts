@@ -16,6 +16,8 @@ export type DatabaseConnection = {
   engine: DatabaseEngine;
   label: string;
   connected: boolean;
+  /** Turned off by an admin. The saved values are kept, so it can be connected again. */
+  disconnected?: boolean;
   source: string;
   host?: string;
   port?: string;
@@ -93,6 +95,33 @@ export async function testDatabaseConnection(
     return res.data?.body as ConnectionTestResult;
   } catch (err) {
     throw apiError(err, "Connection failed");
+  }
+}
+
+/**
+ * Stops offering and using a connection but keeps its saved values. The server
+ * refuses while any project runs on it.
+ */
+export async function disconnectDatabaseConnection(
+  engine: DatabaseEngine,
+): Promise<DatabaseConnection> {
+  try {
+    const res = await httpService.post(`${ROOT}/${engine}/disconnect`, {});
+    return res.data?.body as DatabaseConnection;
+  } catch (err) {
+    throw apiError(err, "Could not disconnect");
+  }
+}
+
+/** Connects a disconnected connection again with its kept values, after a server check. */
+export async function reconnectDatabaseConnection(
+  engine: DatabaseEngine,
+): Promise<ConnectionTestResult> {
+  try {
+    const res = await httpService.post(`${ROOT}/${engine}/connect`, {}, { timeout: 30000 });
+    return res.data?.body as ConnectionTestResult;
+  } catch (err) {
+    throw apiError(err, "Could not connect");
   }
 }
 

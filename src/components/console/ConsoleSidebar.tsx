@@ -33,6 +33,7 @@ import ModelOperationsDropdown from "../model/ModelOperationsDropdown";
 import HelpMenu from "./HelpMenu";
 import { assetUrl } from "../../utils/url";
 import { getLogoPath, getProductName } from "../../utils/env";
+import { groupSidebarItems } from "../../lib/sidebarGroups";
 import "./ConsoleShell.css";
 
 export interface ConsoleSidebarModel {
@@ -310,8 +311,12 @@ const ConsoleSidebar: React.FC<ConsoleSidebarProps> = ({
     );
   };
 
-  const renderNavigationItems = () =>
-    navItems.map((item) => {
+  const sidebarGroups = useMemo(
+    () => groupSidebarItems(navItems, projectSettingsItems),
+    [navItems, projectSettingsItems],
+  );
+
+  const renderNavItem = (item: (typeof navItems)[number]) => {
       const Icon = item.icon;
       const active = isConsoleNavActive(item, location.pathname);
       const isExpandable = item.expandable;
@@ -348,7 +353,7 @@ const ConsoleSidebar: React.FC<ConsoleSidebarProps> = ({
             : null}
         </div>
       );
-    });
+  };
 
   return (
     <aside className="console-sidebar">
@@ -400,18 +405,20 @@ const ConsoleSidebar: React.FC<ConsoleSidebarProps> = ({
       ) : null}
 
       <div className="console-sidebar-nav">
-        <section className="console-sidebar-section" aria-label="Navigation">
-          <div className="console-sidebar-section-label">Navigation</div>
-          {renderNavigationItems()}
-        </section>
-
-        <section
-          className="console-sidebar-section"
-          aria-label="Project settings"
-        >
-          <div className="console-sidebar-section-label">Project Settings</div>
-          {projectSettingsItems.map(renderSettingsNavButton)}
-        </section>
+        {sidebarGroups.map((group) => (
+          <section
+            key={group.key}
+            className="console-sidebar-section"
+            aria-label={group.label}
+          >
+            <div className="console-sidebar-section-label">{group.label}</div>
+            {group.entries.map((entry) =>
+              entry.list === "nav"
+                ? renderNavItem(entry.item)
+                : renderSettingsNavButton(entry.item),
+            )}
+          </section>
+        ))}
 
         {monetizationSettingsItems.length > 0 ? (
           <section

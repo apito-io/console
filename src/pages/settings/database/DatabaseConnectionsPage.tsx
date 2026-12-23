@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Button, Form, Input, Space, Tabs, Tag, Typography } from "antd";
+import { Alert, Button, Form, Input, Popconfirm, Space, Tabs, Tag, Tooltip, Typography } from "antd";
 import { ConsoleCard } from "../../../components/console";
 import FormSection from "../../../components/ui/FormSection";
+import { formatDateTime, formatRelative } from "../../../lib/format";
 import {
+  disconnectDatabaseConnection,
   fetchDatabaseConnections,
+  reconnectDatabaseConnection,
   saveDatabaseConnection,
   testDatabaseConnection,
   type ConnectionTestResult,
@@ -36,16 +39,33 @@ export function connectionValuesKey(values: DatabaseConnectionInput): string {
   return JSON.stringify(FIELDS.map((k) => String(values[k] ?? "").trim()));
 }
 
-function checkedLabel(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
+/** " · checked 3 days ago", with the exact time on hover. */
+function Checked({ iso }: { iso?: string }) {
+  if (!iso || Number.isNaN(new Date(iso).getTime())) return null;
+  return (
+    <>
+      {" · checked "}
+      <Tooltip title={formatDateTime(iso)}>
+        <time dateTime={iso}>{formatRelative(iso)}</time>
+      </Tooltip>
+    </>
+  );
 }
 
 function StatusLine({ row }: { row?: DatabaseConnection }) {
   if (!row) return null;
   const version = row.server_version ? ` · ${row.server_version}` : "";
-  const checked = checkedLabel(row.checked_at);
+  if (row.disconnected) {
+    return (
+      <Space size={8} wrap>
+        <Tag>Disconnected</Tag>
+        <Text type="secondary">
+          Not offered for new projects. The saved values are kept, so you can connect again.
+          <Checked iso={row.checked_at} />
+        </Text>
+      </Space>
+    );
+  }
   if (row.connected) {
     return (
       <Space size={8} wrap>
@@ -57,7 +77,7 @@ function StatusLine({ row }: { row?: DatabaseConnection }) {
               ? "Embedded, always available"
               : "Saved connection"}
           {version}
-          {checked ? ` · checked ${checked}` : ""}
+          <Checked iso={row.checked_at} />
         </Text>
       </Space>
     );
@@ -97,9 +117,11 @@ const ConnectionPanel: React.FC<PanelProps> = ({ engine, label, row, onChanged }
   const [form] = Form.useForm<DatabaseConnectionInput>();
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [passedKey, setPassedKey] = useState("");
   const [result, setResult] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const fromEnv = row?.source === "env";
+  const disconnected = Boolean(row?.disconnected);
 
   useEffect(() => {
     form.setFieldsValue({
@@ -160,9 +182,59 @@ const ConnectionPanel: React.FC<PanelProps> = ({ engine, label, row, onChanged }
     }
   };
 
+  const onDisconnect = async () => {
+    setResult(null);
+    setSwitching(true);
+    try {
+      await disconnectDatabaseConnection(engine);
+      setResult({
+        type: "success",
+        text: `Disconnected. ${label} is no longer offered for new projects. Its values are kept.`,
+      });
+      await onChanged();
+    } catch (err) {
+      setResult({ type: "error", text: err instanceof Error ? err.message : "Could not disconnect" });
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const onConnect = async () => {
+    setResult(null);
+    setSwitching(true);
+    try {
+      const res = await reconnectDatabaseConnection(engine);
+      setResult({ type: "success", text: `${resultText(label, res)}. Available for new projects again.` });
+      await onChanged();
+    } catch (err) {
+      setResult({ type: "error", text: err instanceof Error ? err.message : "Could not connect" });
+    } finally {
+      setSwitching(false);
+    }
+  };
+
   return (
     <div className="db-connection">
-      <StatusLine row={row} />
+      <div className="db-connection__head">
+        <StatusLine row={row} />
+        {row?.connected ? (
+          <Popconfirm
+            title={`Disconnect ${label}?`}
+            description="It stops being offered for new projects. The saved values are kept, so you can connect it again."
+            okText="Disconnect"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => onDisconnect()}
+          >
+            <Button danger size="small" loading={switching}>
+              Disconnect
+            </Button>
+          </Popconfirm>
+        ) : disconnected ? (
+          <Button type="primary" size="small" onClick={() => void onConnect()} loading={switching}>
+            Connect
+          </Button>
+        ) : null}
+      </div>
       {fromEnv ? (
         <Alert
           type="info"
@@ -305,6 +377,8 @@ const DatabaseConnectionsPage: React.FC<DatabaseConnectionsPageProps> = ({ foote
                     <Tag color="green" className="db-connection-tabs__tag">
                       Active
                     </Tag>
+                  ) : row?.disconnected ? (
+                    <Tag className="db-connection-tabs__tag">Disconnected</Tag>
                   ) : null}
                 </Space>
               ),
