@@ -1,6 +1,6 @@
 import type { PluginConfig, LoadedPlugin, PluginRegistryState } from "./types";
 import type { PluginContributions } from "./contributions";
-import { primaryNavPlacement } from "./contributions";
+import { primaryNavPlacement, workspaceNavPlacements } from "./contributions";
 import { getRestUrl } from "../constants/api";
 
 export const PLUGIN_MANIFEST_PATH = "/system/plugin/manifest";
@@ -244,11 +244,29 @@ class PluginRegistry {
       }));
     }
 
+    if (
+      entry.activated &&
+      !blockedReason &&
+      ((entry.capabilities || []).includes("console.routes") ||
+        contributions?.ui?.ui_available)
+    ) {
+      const workspace = workspaceNavPlacements(contributions);
+      if (workspace.length > 0) {
+        config.workspaceNav = workspace.map((placement) => ({
+          label: placement.label || entry.title || entry.id,
+          path: placement.path || `/plugin/${entry.id}`,
+          icon: placement.icon,
+          placement,
+        }));
+      }
+    }
+
     const settings = contributions?.ui?.settings?.[0];
     if (entry.activated && !blockedReason && settings) {
       config.settings = {
         label: settings.label || entry.title || entry.id,
         section: "plugins",
+        group: settings.group || undefined,
         menu: {
           label: settings.label || entry.title || entry.id,
           path: settings.path || `/console/settings/plugins/${entry.id}`,

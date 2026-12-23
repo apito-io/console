@@ -118,6 +118,8 @@ export interface BuildSettingsNavItemsOptions {
     label: string;
     path: string;
     icon?: string;
+    /** Settings section from the plugin manifest (ui.settings[].group). */
+    group?: string;
   }>;
 }
 
@@ -159,14 +161,17 @@ export function buildSettingsNavItems(
     key: `plugin-${plugin.pluginName}`,
     label: plugin.label,
     path: plugin.path,
-    group: "project" as const,
+    group: plugin.group === "monetization" ? ("monetization" as const) : ("project" as const),
     icon: <AppWindow size={16} strokeWidth={1.75} />,
   }));
+  const pluginProject = pluginItems.filter((it) => it.group !== "monetization");
+  const pluginMonetization = pluginItems.filter((it) => it.group === "monetization");
 
   return [
     ...mergeAfterGeneral(coreItems, projectExtensions),
-    ...pluginItems,
+    ...pluginProject,
     ...monetizationItems,
+    ...pluginMonetization,
   ];
 }
 

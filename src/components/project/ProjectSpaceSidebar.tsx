@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Button } from "antd";
-import { ArrowRight, ChevronDown, ChevronRight, FolderKanban } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, FolderKanban, Puzzle } from "lucide-react";
 import { useLocation, useNavigate } from "../../router/navigation";
 import {
   buildProjectNavGroups,
@@ -11,6 +11,7 @@ import {
   type ProjectNavItem,
 } from "../../constants/projectNavigation";
 import { useAuth } from "../../contexts/AuthContext";
+import { usePluginManager } from "../../plugins/PluginManager";
 import { useConsoleExtensions } from "../../contexts/ConsoleExtensionsContext";
 import { readFlag, writeFlag } from "../../lib/localFlags";
 import { useProjectsQuery } from "../../pages/projects/queries";
@@ -128,7 +129,24 @@ const ProjectSpaceSidebar: React.FC<ProjectSpaceSidebarProps> = ({
       : undefined;
   }, [projectsData]);
 
-  const groups = useMemo(() => buildProjectNavGroups(extraNavItems), [extraNavItems]);
+  const [pluginState, pluginAPI] = usePluginManager();
+  const pluginNavItems = useMemo(
+    () =>
+      pluginAPI.getPluginWorkspaceNavItems().map((item) => ({
+        key: item.key,
+        label: item.label,
+        path: item.path,
+        icon: Puzzle,
+        placement: item.placement,
+      })),
+    // The registry state changes when plugins load; the API object is new each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pluginState],
+  );
+  const groups = useMemo(
+    () => buildProjectNavGroups(extraNavItems, pluginNavItems),
+    [extraNavItems, pluginNavItems],
+  );
   const footer = groups.find((group) => group.key === "footer");
 
   return (

@@ -75,6 +75,34 @@ describe("buildProjectNavGroups", () => {
   it("keeps one item per key", () => {
     expect(shape([item("mcp", "build")])).toEqual(shape());
   });
+
+  it("puts plugin items in their group, after or before the item they name", () => {
+    const plugin = (key: string, placement: Record<string, string>) => ({
+      key,
+      label: key,
+      path: `/plugin/${key}`,
+      icon: User,
+      placement,
+    });
+    const groups = buildProjectNavGroups(
+      [item("subscriptions", "billing"), item("invoice-settings", "billing")],
+      [
+        plugin("plugin-a", { group: "billing", after: "subscriptions" }),
+        plugin("plugin-b", { group: "billing", before: "subscriptions" }),
+        plugin("plugin-c", { group: "billing", after: "missing" }),
+        plugin("plugin-d", { group: "people" }),
+        plugin("plugin-e", { group: "footer" }),
+        plugin("subscriptions", { group: "billing" }),
+      ],
+    );
+    expect(groups.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
+      ["main", ["projects", "plugin-e"]],
+      ["people", ["plugin-d"]],
+      ["developers", ["access-token", "mcp", "cli"]],
+      ["billing", ["plugin-b", "subscriptions", "plugin-a", "invoice-settings", "plugin-c"]],
+    ]);
+    expect(groups.find((g) => g.key === "people")?.items[0].group).toBe("people");
+  });
 });
 
 describe("getProjectPageConfig", () => {

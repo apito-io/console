@@ -5,7 +5,7 @@ import type { PluginRegistryState, PluginManagerAPI } from "./types";
 import pluginRegistry from "./PluginRegistry";
 import { prefetchPluginRegistryScan } from "./queries";
 import { useAuth } from "../contexts/AuthContext";
-import { installPluginSDK, setPluginSDKProjectIdReader } from "./sdk";
+import { installPluginSDK, setPluginSDKProjectIdReader, setPluginSDKQueryClient } from "./sdk";
 
 // Error Boundary for Plugin System
 class PluginErrorBoundary extends React.Component<
@@ -119,6 +119,27 @@ export const usePluginManager = (): [PluginRegistryState, PluginManagerAPI] => {
       }
     },
 
+    getPluginWorkspaceNavItems() {
+      try {
+        const plugins = Array.from(pluginRegistry.getState().plugins.values());
+        return plugins
+          .filter((plugin) => plugin.loaded && !plugin.config.blockedReason)
+          .flatMap((plugin) =>
+            (plugin.config.workspaceNav ?? []).map((item, i) => ({
+              key: `plugin-${plugin.config.name}${i > 0 ? `-${i}` : ""}`,
+              label: item.label,
+              path: item.path,
+              icon: item.icon,
+              pluginName: plugin.config.name,
+              placement: item.placement,
+            })),
+          );
+      } catch (error) {
+        console.error("Failed to get plugin workspace items:", error);
+        return [];
+      }
+    },
+
     getPluginSettingsItems() {
       try {
         const plugins = Array.from(pluginRegistry.getState().plugins.values());
@@ -131,6 +152,7 @@ export const usePluginManager = (): [PluginRegistryState, PluginManagerAPI] => {
               `/console/settings/plugins/${plugin.config.name}`,
             icon: plugin.config.settings!.menu!.icon,
             section: plugin.config.settings!.section || "general",
+            group: plugin.config.settings!.group,
             pluginName: plugin.config.name,
           }));
       } catch (error) {
@@ -211,6 +233,10 @@ export const PluginManagerProvider: React.FC<{ children: React.ReactNode }> = ({
     installPluginSDK();
     setPluginSDKProjectIdReader(() => decodeTokenData()?.project_id ?? "");
   }, [decodeTokenData]);
+
+  useEffect(() => {
+    setPluginSDKQueryClient(queryClient);
+  }, [queryClient]);
 
   useEffect(() => {
     const waitForReact = (): Promise<void> => {

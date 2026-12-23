@@ -11,6 +11,8 @@ import {
   type NavigationConfig,
 } from "./navigation";
 import { getActiveMenuKey } from "../navigation/getActiveMenuKey";
+import type { PluginNavPlacement } from "../plugins/contributions";
+import { insertByPlacement } from "../plugins/navPlacement";
 
 export type ProjectNavGroupKey =
   | "main"
@@ -112,12 +114,26 @@ export const PROJECT_PRIMARY_NAV: ProjectNavItem[] = [
   },
 ];
 
+/** A plugin's workspace sidebar entry: its group and anchor come from the plugin manifest. */
+export type ProjectPluginNavItem = Omit<ProjectNavItem, "group"> & {
+  placement?: PluginNavPlacement;
+};
+
+/** The group a plugin item asks for; unknown groups and the footer fall back to main. */
+export function pluginNavGroup(placement?: PluginNavPlacement): ProjectNavGroupKey {
+  const key = placement?.group;
+  const known = PROJECT_NAV_GROUPS.some((g) => g.key === key);
+  return known && key !== "footer" ? (key as ProjectNavGroupKey) : "main";
+}
+
 /**
  * Built-in items plus the host app's, in the fixed group order. Items keep the
  * order they come in, empty groups are left out, and a repeated key counts once.
+ * Plugin items go into their group, after/before the item they name (else at its end).
  */
 export function buildProjectNavGroups(
   extraItems: ProjectNavItem[] = [],
+  pluginItems: ProjectPluginNavItem[] = [],
 ): ProjectNavGroup[] {
   const seen = new Set<string>();
   const items = [...PROJECT_PRIMARY_NAV, ...extraItems].filter((item) => {
@@ -125,10 +141,18 @@ export function buildProjectNavGroups(
     seen.add(item.key);
     return true;
   });
-  return PROJECT_NAV_GROUPS.map((group) => ({
-    ...group,
-    items: items.filter((item) => (item.group ?? "main") === group.key),
-  })).filter((group) => group.items.length > 0);
+  const plugins = pluginItems.filter((item) => {
+    if (seen.has(item.key)) return false;
+    seen.add(item.key);
+    return true;
+  });
+  return PROJECT_NAV_GROUPS.map((group) => {
+    const core = items.filter((item) => (item.group ?? "main") === group.key);
+    const extras = plugins
+      .filter((item) => pluginNavGroup(item.placement) === group.key)
+      .map((item) => ({ ...item, group: group.key }));
+    return { ...group, items: insertByPlacement(core, extras) };
+  }).filter((group) => group.items.length > 0);
 }
 
 /** Default title and subtitle of a page. Undefined on pages the menu does not know. */

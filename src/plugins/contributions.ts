@@ -1,4 +1,8 @@
+/** console: the project console sidebar (default). workspace: the workspace sidebar. */
+export type PluginNavArea = "console" | "workspace";
+
 export type PluginNavPlacement = {
+  area?: PluginNavArea | string;
   after?: string;
   before?: string;
   group?: string;
@@ -39,6 +43,8 @@ export type PluginUIRoute = {
 export type PluginSettingsSurface = {
   path?: string;
   label?: string;
+  /** Host settings section, e.g. "monetization". Empty: the plugin pages. */
+  group?: string;
 };
 
 export type PluginUIContribution = {
@@ -67,11 +73,56 @@ export type PluginEventsContribution = {
   subscribe?: string[];
 };
 
+export type PluginRecordFieldType =
+  | "text"
+  | "select"
+  | "number"
+  | "money"
+  | "date"
+  | "boolean";
+
+/** contributions.record_fields: a value the plugin keeps on a host record. */
+export type PluginRecordFieldContribution = {
+  /** Host entity, e.g. tenant or subscription. */
+  entity: string;
+  key: string;
+  label: string;
+  type: PluginRecordFieldType | string;
+  help?: string;
+  /** Select options: fixed values, or a GET route of the plugin answering [{value, label}]. */
+  options?: {
+    rest?: string;
+    values?: Array<{ value: string; label?: string }>;
+  };
+  required?: boolean;
+  /** Only the plugin itself sets it; the console shows it. */
+  read_only?: boolean;
+  list_column?: boolean;
+  filter?: boolean;
+};
+
+/** contributions.billing: the plugin checks billing changes before the engine saves them. */
+export type PluginBillingContribution = {
+  contract_version?: number;
+  handler?: string;
+  on?: string[];
+  timeout_ms?: number;
+};
+
+/** contributions.engine_access: the plugin gets an engine token with these capabilities. */
+export type PluginEngineAccessContribution = {
+  capabilities?: string[];
+  scope?: "system" | "project" | string;
+};
+
 export type PluginContributions = {
   api?: PluginAPIContribution;
   ui?: PluginUIContribution;
   fields?: PluginFieldContribution[];
   events?: PluginEventsContribution;
+  record_fields?: PluginRecordFieldContribution[];
+  billing?: PluginBillingContribution;
+  engine_access?: PluginEngineAccessContribution;
 };
 
 export type ContributionBadge = "API" | "UI" | "Fields" | "Settings" | "Events";
@@ -110,10 +161,21 @@ export function contributionBadges(
   return badges;
 }
 
+/** The plugin's sidebar entry in the project console (area console or unset). */
 export function primaryNavPlacement(
   contributions?: PluginContributions | null,
 ): PluginNavPlacement | undefined {
   return contributions?.ui?.navigation?.find(
-    (item) => !item.hidden && !item.settings,
+    (item) =>
+      !item.hidden && !item.settings && (item.area ?? "console") === "console",
+  );
+}
+
+/** The plugin's entries in the workspace sidebar. */
+export function workspaceNavPlacements(
+  contributions?: PluginContributions | null,
+): PluginNavPlacement[] {
+  return (contributions?.ui?.navigation ?? []).filter(
+    (item) => !item.hidden && !item.settings && item.area === "workspace",
   );
 }

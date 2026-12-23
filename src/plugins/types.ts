@@ -19,6 +19,8 @@ export interface PluginFieldDefinition {
 export interface PluginSettingsConfig {
   label?: string
   section?: string
+  /** Host settings section the item sits in (e.g. monetization). Empty: plugin pages. */
+  group?: string
   menu?: {
     label: string
     path?: string
@@ -51,6 +53,8 @@ export interface PluginConfig {
     position?: string
     placement?: PluginNavPlacement
   }
+  /** Entries in the workspace sidebar (system plugins). */
+  workspaceNav?: PluginWorkspaceNavItem[]
   routes: PluginRoute[]
   components?: PluginComponentRegistry
   settings?: PluginSettingsConfig
@@ -64,6 +68,13 @@ export interface PluginConfig {
   declarative?: boolean
   blockedReason?: string
   contributions?: PluginContributions
+}
+
+export interface PluginWorkspaceNavItem {
+  label: string
+  path: string
+  icon?: string
+  placement: PluginNavPlacement
 }
 
 export interface PluginRoute {
@@ -105,7 +116,17 @@ export interface PluginManagerAPI {
     path: string
     icon?: string
     section: string
+    group?: string
     pluginName: string
+  }>
+  /** Workspace sidebar entries of activated plugins, with their group and anchor. */
+  getPluginWorkspaceNavItems: () => Array<{
+    key: string
+    label: string
+    path: string
+    icon?: string
+    pluginName: string
+    placement: PluginNavPlacement
   }>
   getPluginFields: () => PluginFieldDefinition[]
   getPluginComponent: (pluginName: string, componentType: 'pages' | 'menu' | 'settings' | 'fields' | 'forms' | 'slots', componentName: string) => React.ComponentType | undefined
