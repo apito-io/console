@@ -65,6 +65,7 @@
     "@graphql-codegen/typescript": "^4.1.6",
     "@graphql-codegen/typescript-operations": "^4.6.1",
     "@graphql-codegen/typescript-react-query": "^7.0.5",
+    "@graphql-typed-document-node/core": "^3.2.0",
     "@tanstack/eslint-plugin-query": "^5.108.8",
     "@types/lodash": "^4.17.28",
     "@types/pluralize": "^0.0.33",

@@ -1,4 +1,4 @@
-import { TypedDocumentString } from '../lib/typedDocumentString';
+import { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 import { useMutation, useQuery, UseMutationOptions, UseQueryOptions } from '@tanstack/react-query';
 import { graphqlFetcher } from '../lib/graphqlFetcher';
 export type Maybe<T> = T | null;
@@ -85,6 +85,99 @@ export type BackupCapabilities = {
   restore_in_place?: Maybe<Scalars['Boolean']['output']>;
 };
 
+export type BackupCopyResult = {
+  __typename?: 'BackupCopyResult';
+  copied?: Maybe<Scalars['Int']['output']>;
+  errors?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  failed?: Maybe<Scalars['Int']['output']>;
+  skipped?: Maybe<Scalars['Int']['output']>;
+};
+
+export type BackupDestination = {
+  __typename?: 'BackupDestination';
+  access_key?: Maybe<Scalars['String']['output']>;
+  bucket?: Maybe<Scalars['String']['output']>;
+  created_at?: Maybe<Scalars['String']['output']>;
+  enabled?: Maybe<Scalars['Boolean']['output']>;
+  endpoint?: Maybe<Scalars['String']['output']>;
+  force_path_style?: Maybe<Scalars['Boolean']['output']>;
+  id?: Maybe<Scalars['String']['output']>;
+  is_primary?: Maybe<Scalars['Boolean']['output']>;
+  kind?: Maybe<Scalars['String']['output']>;
+  last_error?: Maybe<Scalars['String']['output']>;
+  last_success_at?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  prefix?: Maybe<Scalars['String']['output']>;
+  preset?: Maybe<Scalars['String']['output']>;
+  region?: Maybe<Scalars['String']['output']>;
+  restore_points?: Maybe<Scalars['Int']['output']>;
+  scope?: Maybe<Scalars['String']['output']>;
+  scope_project_ids?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  secret_set?: Maybe<Scalars['Boolean']['output']>;
+  size_bytes?: Maybe<Scalars['Float']['output']>;
+  source?: Maybe<Scalars['String']['output']>;
+  state?: Maybe<Scalars['String']['output']>;
+};
+
+export type BackupDestinationDeleteResult = {
+  __typename?: 'BackupDestinationDeleteResult';
+  deleted?: Maybe<Scalars['Boolean']['output']>;
+  detached?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type BackupDestinationInput = {
+  access_key?: InputMaybe<Scalars['String']['input']>;
+  bucket?: InputMaybe<Scalars['String']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  endpoint?: InputMaybe<Scalars['String']['input']>;
+  force_path_style?: InputMaybe<Scalars['Boolean']['input']>;
+  id?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  prefix?: InputMaybe<Scalars['String']['input']>;
+  preset?: InputMaybe<Scalars['String']['input']>;
+  region?: InputMaybe<Scalars['String']['input']>;
+  scope?: InputMaybe<Scalars['String']['input']>;
+  scope_project_ids?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  secret_key?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type BackupDestinationPreset = {
+  __typename?: 'BackupDestinationPreset';
+  endpoint_template?: Maybe<Scalars['String']['output']>;
+  force_path_style?: Maybe<Scalars['Boolean']['output']>;
+  help?: Maybe<Scalars['String']['output']>;
+  id?: Maybe<Scalars['String']['output']>;
+  label?: Maybe<Scalars['String']['output']>;
+  region?: Maybe<Scalars['String']['output']>;
+};
+
+export type BackupDestinationTestResult = {
+  __typename?: 'BackupDestinationTestResult';
+  message?: Maybe<Scalars['String']['output']>;
+  ok?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type BackupEngine = {
+  __typename?: 'BackupEngine';
+  enabled?: Maybe<Scalars['Boolean']['output']>;
+  engine?: Maybe<Scalars['String']['output']>;
+  image?: Maybe<Scalars['String']['output']>;
+  last_test_at?: Maybe<Scalars['String']['output']>;
+  last_test_error?: Maybe<Scalars['String']['output']>;
+  method?: Maybe<Scalars['String']['output']>;
+  network?: Maybe<Scalars['String']['output']>;
+  retention_days?: Maybe<Scalars['Int']['output']>;
+  schedule?: Maybe<Scalars['String']['output']>;
+};
+
+export type BackupEngineTestResult = {
+  __typename?: 'BackupEngineTestResult';
+  docker_version?: Maybe<Scalars['String']['output']>;
+  engine?: Maybe<BackupEngine>;
+  message?: Maybe<Scalars['String']['output']>;
+  ok?: Maybe<Scalars['Boolean']['output']>;
+};
+
 export type BackupFieldOption = {
   __typename?: 'BackupFieldOption';
   label?: Maybe<Scalars['String']['output']>;
@@ -104,6 +197,16 @@ export type BackupFieldSpec = {
   type?: Maybe<Scalars['String']['output']>;
 };
 
+export type BackupPointLocation = {
+  __typename?: 'BackupPointLocation';
+  destination_id?: Maybe<Scalars['String']['output']>;
+  destination_name?: Maybe<Scalars['String']['output']>;
+  error?: Maybe<Scalars['String']['output']>;
+  size_bytes?: Maybe<Scalars['Float']['output']>;
+  state?: Maybe<Scalars['String']['output']>;
+  verified_at?: Maybe<Scalars['String']['output']>;
+};
+
 export type BackupProvider = {
   __typename?: 'BackupProvider';
   capabilities?: Maybe<BackupCapabilities>;
@@ -113,8 +216,22 @@ export type BackupProvider = {
   label?: Maybe<Scalars['String']['output']>;
 };
 
+export type BackupRestorePreview = {
+  __typename?: 'BackupRestorePreview';
+  backup_schema_version?: Maybe<Scalars['Int']['output']>;
+  backup_schema_version_id?: Maybe<Scalars['String']['output']>;
+  compatibility?: Maybe<Scalars['String']['output']>;
+  current_schema_version?: Maybe<Scalars['Int']['output']>;
+  current_schema_version_id?: Maybe<Scalars['String']['output']>;
+  force_eligible?: Maybe<Scalars['Boolean']['output']>;
+  maintenance_expected?: Maybe<Scalars['Boolean']['output']>;
+  mismatch_reasons?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  restore_enabled?: Maybe<Scalars['Boolean']['output']>;
+};
+
 export type BackupRun = {
   __typename?: 'BackupRun';
+  destination_id?: Maybe<Scalars['String']['output']>;
   error?: Maybe<Scalars['String']['output']>;
   finished_at?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
@@ -131,28 +248,62 @@ export type BackupRun = {
 
 export type BackupSnapshot = {
   __typename?: 'BackupSnapshot';
+  compatibility?: Maybe<Scalars['String']['output']>;
   created_at?: Maybe<Scalars['String']['output']>;
+  effective_at?: Maybe<Scalars['String']['output']>;
+  expires_at?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   kind?: Maybe<Scalars['String']['output']>;
   label?: Maybe<Scalars['String']['output']>;
+  locations?: Maybe<Array<Maybe<BackupPointLocation>>>;
+  mismatch_reasons?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  schema_version?: Maybe<Scalars['Int']['output']>;
+  schema_version_id?: Maybe<Scalars['String']['output']>;
   size_bytes?: Maybe<Scalars['Float']['output']>;
+  source?: Maybe<Scalars['String']['output']>;
+  txid?: Maybe<Scalars['String']['output']>;
+  verification_state?: Maybe<Scalars['String']['output']>;
+  verified?: Maybe<Scalars['Boolean']['output']>;
 };
 
 export type BackupTarget = {
   __typename?: 'BackupTarget';
+  attached?: Maybe<Scalars['Boolean']['output']>;
   available_providers?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  backup_schema_version?: Maybe<Scalars['Int']['output']>;
   config?: Maybe<Scalars['String']['output']>;
   configured?: Maybe<Scalars['Boolean']['output']>;
+  databases_protected?: Maybe<Scalars['Int']['output']>;
+  databases_total?: Maybe<Scalars['Int']['output']>;
   enabled?: Maybe<Scalars['Boolean']['output']>;
   engine?: Maybe<Scalars['String']['output']>;
+  expected_points?: Maybe<Scalars['Int']['output']>;
+  explicit_opt_out?: Maybe<Scalars['Boolean']['output']>;
+  full_dump_status?: Maybe<Scalars['String']['output']>;
   inherit_default?: Maybe<Scalars['Boolean']['output']>;
+  lag_seconds?: Maybe<Scalars['Int']['output']>;
+  last_error?: Maybe<Scalars['String']['output']>;
+  last_successful_slot?: Maybe<Scalars['String']['output']>;
+  latest_replicated_at?: Maybe<Scalars['String']['output']>;
+  lineage_health?: Maybe<Scalars['String']['output']>;
+  maintenance?: Maybe<Scalars['Boolean']['output']>;
+  maintenance_reason?: Maybe<Scalars['String']['output']>;
+  missed_slots?: Maybe<Scalars['Int']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+  newest_recoverable_at?: Maybe<Scalars['String']['output']>;
+  next_slot?: Maybe<Scalars['String']['output']>;
+  offline_gaps?: Maybe<Scalars['Int']['output']>;
+  oldest_recoverable_at?: Maybe<Scalars['String']['output']>;
   provider_id?: Maybe<Scalars['String']['output']>;
+  restore_actions_enabled?: Maybe<Scalars['Boolean']['output']>;
+  restore_point_count?: Maybe<Scalars['Int']['output']>;
   retention_days?: Maybe<Scalars['Int']['output']>;
   schedule_cron?: Maybe<Scalars['String']['output']>;
+  schema_version?: Maybe<Scalars['Int']['output']>;
   secrets_set?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   target_id?: Maybe<Scalars['String']['output']>;
   target_type?: Maybe<Scalars['String']['output']>;
+  tenants?: Maybe<Array<Maybe<BackupTenant>>>;
 };
 
 export type BackupTargetToggleInput = {
@@ -161,10 +312,46 @@ export type BackupTargetToggleInput = {
   target_type: Scalars['String']['input'];
 };
 
+export type BackupTenant = {
+  __typename?: 'BackupTenant';
+  attached?: Maybe<Scalars['Boolean']['output']>;
+  backup_schema_version?: Maybe<Scalars['Int']['output']>;
+  enabled?: Maybe<Scalars['Boolean']['output']>;
+  expected_points?: Maybe<Scalars['Int']['output']>;
+  explicit_opt_out?: Maybe<Scalars['Boolean']['output']>;
+  full_dump_status?: Maybe<Scalars['String']['output']>;
+  lag_seconds?: Maybe<Scalars['Int']['output']>;
+  last_error?: Maybe<Scalars['String']['output']>;
+  latest_replicated_at?: Maybe<Scalars['String']['output']>;
+  lineage_health?: Maybe<Scalars['String']['output']>;
+  maintenance?: Maybe<Scalars['Boolean']['output']>;
+  maintenance_reason?: Maybe<Scalars['String']['output']>;
+  missed_slots?: Maybe<Scalars['Int']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  newest_recoverable_at?: Maybe<Scalars['String']['output']>;
+  next_slot?: Maybe<Scalars['String']['output']>;
+  offline_gaps?: Maybe<Scalars['Int']['output']>;
+  oldest_recoverable_at?: Maybe<Scalars['String']['output']>;
+  restore_point_count?: Maybe<Scalars['Int']['output']>;
+  schema_version?: Maybe<Scalars['Int']['output']>;
+  target_id?: Maybe<Scalars['String']['output']>;
+  target_type?: Maybe<Scalars['String']['output']>;
+};
+
 export type BackupTestResult = {
   __typename?: 'BackupTestResult';
   message?: Maybe<Scalars['String']['output']>;
   ok?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type BackupToolHealth = {
+  __typename?: 'BackupToolHealth';
+  engine?: Maybe<Scalars['String']['output']>;
+  message?: Maybe<Scalars['String']['output']>;
+  runner?: Maybe<Scalars['String']['output']>;
+  status?: Maybe<Scalars['String']['output']>;
+  tool?: Maybe<Scalars['String']['output']>;
+  version?: Maybe<Scalars['String']['output']>;
 };
 
 export type BulkHardDeleteTenantReport = {
@@ -179,6 +366,14 @@ export type BulkTenantDeleteReport = {
   requested?: Maybe<Scalars['Int']['output']>;
   skipped?: Maybe<Scalars['Int']['output']>;
   soft_deleted?: Maybe<Scalars['Int']['output']>;
+};
+
+export type BulkTenantRestoreReport = {
+  __typename?: 'BulkTenantRestoreReport';
+  errors?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
+  requested?: Maybe<Scalars['Int']['output']>;
+  restored?: Maybe<Scalars['Int']['output']>;
+  skipped?: Maybe<Scalars['Int']['output']>;
 };
 
 export type CloudFunctionRequestResponse = {
@@ -237,11 +432,6 @@ export type CommonModelReconcileResult = {
   promoted?: Maybe<Scalars['Int']['output']>;
   shadows_fixed?: Maybe<Scalars['Int']['output']>;
   tables_reduced?: Maybe<Scalars['Int']['output']>;
-};
-
-export type ConnectSupportResponse = {
-  __typename?: 'ConnectSupportResponse';
-  id_token?: Maybe<Scalars['String']['output']>;
 };
 
 export type ConnectionType = {
@@ -684,17 +874,22 @@ export type MutationQuery = {
   approveSchemaChanges?: Maybe<ApproveSchemaChangesResponse>;
   /** Permanently delete soft-deleted tenants. confirm_text must be exactly "yes delete them all". Fail-closed if any id is not soft-deleted. */
   bulkHardDeleteTenants?: Maybe<BulkHardDeleteTenantReport>;
+  /** Restore soft-deleted tenant catalog rows. A domain or owner conflict is reported per id and does not roll back the others. */
+  bulkRestoreTenants?: Maybe<BulkTenantRestoreReport>;
   /** Soft-delete multiple tenant catalog rows. Skips already-deleted ids. */
   bulkSoftDeleteTenants?: Maybe<BulkTenantDeleteReport>;
   cancelTenantSubscription?: Maybe<ProjectTenantSubscription>;
+  copyBackupsToDestination?: Maybe<BackupCopyResult>;
   /** Create a Personal or Client workspace owned by the caller */
   createAccountWorkspace?: Maybe<AccountWorkspace>;
-  createPartner?: Maybe<ProPartner>;
   createTenant?: Maybe<ProTenantCatalogRow>;
   createTenantInvoice?: Maybe<ProjectTenantInvoice>;
+  /** Hosted payment link (e.g. EPS) for an issued invoice. Paying it marks that invoice paid. */
+  createTenantInvoicePaymentLink?: Maybe<Scalars['JSON']['output']>;
   createTenantSubscription?: Maybe<ProjectTenantSubscription>;
   createUser?: Maybe<UserItem>;
   createWebHook?: Maybe<Webhook>;
+  deleteBackupDestination?: Maybe<BackupDestinationDeleteResult>;
   deleteConnectionFromModel?: Maybe<Array<Maybe<ConnectionType>>>;
   deleteFunctionFromProject?: Maybe<Array<Maybe<CloudFunctionType>>>;
   deleteModelData?: Maybe<DeleteModelDataResponse>;
@@ -703,10 +898,14 @@ export type MutationQuery = {
   deleteRoleFromProject?: Maybe<DeleteApitoFunctionResponse>;
   /** Soft-delete tenant catalog row (status=deleted). Content and mirror remain until hardDeleteTenant. */
   deleteTenant?: Maybe<Scalars['Boolean']['output']>;
+  deleteTenantInvoice?: Maybe<Scalars['Boolean']['output']>;
+  deleteTenantSubscription?: Maybe<Scalars['Boolean']['output']>;
   deleteUniqueKey?: Maybe<UniqueKey>;
   deleteUser?: Maybe<Scalars['Boolean']['output']>;
   deleteWebHook?: Maybe<DeleteWebHookResponse>;
   deployFunctionToProject?: Maybe<DeployFunctionToProjectResponse>;
+  /** Delete failed events. Returns how many were deleted. */
+  discardPluginEvents?: Maybe<Scalars['Int']['output']>;
   discardSchemaDraft?: Maybe<Scalars['Boolean']['output']>;
   duplicateModelData?: Maybe<DuplicateModelDataResponse>;
   duplicatePlanInProject?: Maybe<Plan>;
@@ -727,6 +926,7 @@ export type MutationQuery = {
   publishSchemaChangeExecutionRecord?: Maybe<SchemaChangeRepairResponse>;
   rearrangeSerialOfField?: Maybe<ModelType>;
   reconcileCommonModels?: Maybe<CommonModelReconcileResult>;
+  refundTenantInvoice?: Maybe<ProjectTenantInvoice>;
   registerUser?: Maybe<UserItem>;
   rejectSchemaChangeExecutionRecord?: Maybe<SchemaChangeRepairResponse>;
   rejectSchemaChanges?: Maybe<Scalars['Boolean']['output']>;
@@ -737,18 +937,30 @@ export type MutationQuery = {
   requestFreelanceClientBilling?: Maybe<Scalars['Boolean']['output']>;
   resetUserPassword?: Maybe<Scalars['Boolean']['output']>;
   restoreBackup?: Maybe<BackupRun>;
+  /** Restore a soft-deleted tenant catalog row (status=active). Content, owner, and relations are unchanged. Fails if another live tenant has the same domain or owner. */
+  restoreTenant?: Maybe<Scalars['Boolean']['output']>;
+  /** Send failed events to the plugin again. Returns how many were queued. */
+  retryPluginEvents?: Maybe<Scalars['Int']['output']>;
   retrySchemaChangeExecutionRecord?: Maybe<SchemaChangeRepairResponse>;
   retrySchemaOperation?: Maybe<SchemaOperation>;
   rollbackFunctionDeployment?: Maybe<RollbackFunctionDeploymentResponse>;
   rollbackSchemaVersion?: Maybe<RollbackSchemaVersionResponse>;
   runBackupNow?: Maybe<BackupRun>;
+  runFullDump?: Maybe<BackupRun>;
   runModelMigrations?: Maybe<Array<Maybe<ModelType>>>;
+  saveBackupDestination?: Maybe<BackupDestination>;
+  saveBackupEngine?: Maybe<BackupEngine>;
   send?: Maybe<SendMutationResponse>;
+  /** Deliver a test event to the plugin now. */
+  sendPluginTestEvent?: Maybe<Scalars['JSON']['output']>;
+  setPrimaryBackupDestination?: Maybe<Array<Maybe<BackupDestination>>>;
   stageRelationTransition?: Maybe<RelationTransitionStageResult>;
   stageSchemaVersionRevert?: Maybe<SchemaVersionRevertStageResponse>;
   submitSchemaChanges?: Maybe<Scalars['Boolean']['output']>;
   /** Block shop login and API. status stays active. reason banned is a ban. */
   suspendTenant?: Maybe<ProTenantCatalogRow>;
+  testBackupDestination?: Maybe<BackupDestinationTestResult>;
+  testBackupEngine?: Maybe<BackupEngineTestResult>;
   testBackupSettings?: Maybe<BackupTestResult>;
   testFunctionDraft?: Maybe<TestFunctionDraftResponse>;
   /** Change the primary owner/payer. Requires typed confirmation TRANSFER. */
@@ -759,7 +971,6 @@ export type MutationQuery = {
   updateBackupTargets?: Maybe<Array<Maybe<BackupTarget>>>;
   updateInvoiceProfile?: Maybe<ProInvoiceProfile>;
   updateModel?: Maybe<ModelType>;
-  updatePartner?: Maybe<ProPartner>;
   updateProfile?: Maybe<SystemUserInfo>;
   updateProject?: Maybe<ProjectModel>;
   updateProjectAuthenticationSettings?: Maybe<ProjectAuthenticationSettingsPayload>;
@@ -774,11 +985,12 @@ export type MutationQuery = {
   upsertFieldToModel?: Maybe<FieldInfo>;
   upsertFunctionToProject?: Maybe<CloudFunctionType>;
   upsertModelData?: Maybe<DocumentModelType>;
-  upsertPartnerProjectRate?: Maybe<ProPartnerProjectRate>;
   upsertPlanToProject?: Maybe<Plan>;
   upsertPlugin?: Maybe<PluginDetailsFields>;
   upsertRoleToProject?: Maybe<Role>;
   upsertUniqueKey?: Maybe<UniqueKey>;
+  /** Void an unpaid (draft or issued) invoice. Paid invoices are refunded instead. */
+  voidTenantInvoice?: Maybe<ProjectTenantInvoice>;
 };
 
 
@@ -807,6 +1019,11 @@ export type MutationQueryBulkHardDeleteTenantsArgs = {
 };
 
 
+export type MutationQueryBulkRestoreTenantsArgs = {
+  tenant_ids: Array<Scalars['String']['input']>;
+};
+
+
 export type MutationQueryBulkSoftDeleteTenantsArgs = {
   tenant_ids: Array<Scalars['String']['input']>;
 };
@@ -819,19 +1036,16 @@ export type MutationQueryCancelTenantSubscriptionArgs = {
 };
 
 
-export type MutationQueryCreateAccountWorkspaceArgs = {
-  kind?: InputMaybe<Scalars['String']['input']>;
-  name: Scalars['String']['input'];
+export type MutationQueryCopyBackupsToDestinationArgs = {
+  id: Scalars['String']['input'];
+  target_id?: InputMaybe<Scalars['String']['input']>;
+  target_type?: InputMaybe<Scalars['String']['input']>;
 };
 
 
-export type MutationQueryCreatePartnerArgs = {
-  avatar_url?: InputMaybe<Scalars['String']['input']>;
-  commission_percent?: InputMaybe<Scalars['Int']['input']>;
-  email: Scalars['String']['input'];
-  name?: InputMaybe<Scalars['String']['input']>;
-  phone?: InputMaybe<Scalars['String']['input']>;
-  status?: InputMaybe<Scalars['String']['input']>;
+export type MutationQueryCreateAccountWorkspaceArgs = {
+  kind?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
 };
 
 
@@ -839,33 +1053,54 @@ export type MutationQueryCreateTenantArgs = {
   data?: InputMaybe<Scalars['String']['input']>;
   domain?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
-  partner_id?: InputMaybe<Scalars['String']['input']>;
   plan_tier?: InputMaybe<Scalars['String']['input']>;
+  plugin_fields?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 
 export type MutationQueryCreateTenantInvoiceArgs = {
   amount: Scalars['Float']['input'];
   billing_purpose?: InputMaybe<Scalars['String']['input']>;
+  charge_kind?: InputMaybe<Scalars['String']['input']>;
   currency?: InputMaybe<Scalars['String']['input']>;
+  issued_at?: InputMaybe<Scalars['String']['input']>;
+  months_covered?: InputMaybe<Scalars['Int']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
+  period_start?: InputMaybe<Scalars['String']['input']>;
   provider?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
   subscription_id: Scalars['String']['input'];
 };
 
 
+export type MutationQueryCreateTenantInvoicePaymentLinkArgs = {
+  invoice_id: Scalars['String']['input'];
+  provider: Scalars['String']['input'];
+  return_url?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type MutationQueryCreateTenantSubscriptionArgs = {
   amount?: InputMaybe<Scalars['Float']['input']>;
+  auto_renew?: InputMaybe<Scalars['Boolean']['input']>;
+  auto_renew_invoice_status?: InputMaybe<Scalars['String']['input']>;
   billing_contact_user_id?: InputMaybe<Scalars['String']['input']>;
   billing_interval_months?: InputMaybe<Scalars['Int']['input']>;
   billing_purpose?: InputMaybe<Scalars['String']['input']>;
   currency?: InputMaybe<Scalars['String']['input']>;
+  custom_monthly_amount?: InputMaybe<Scalars['Float']['input']>;
+  grace_days?: InputMaybe<Scalars['Int']['input']>;
   issue_invoice?: InputMaybe<Scalars['Boolean']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
-  partner_id?: InputMaybe<Scalars['String']['input']>;
   plan_tier: Scalars['String']['input'];
+  plugin_fields?: InputMaybe<Scalars['JSON']['input']>;
+  price_override_reason?: InputMaybe<Scalars['String']['input']>;
+  replace?: InputMaybe<Scalars['Boolean']['input']>;
+  setup_amount?: InputMaybe<Scalars['Float']['input']>;
+  starts_at?: InputMaybe<Scalars['String']['input']>;
   tenant_id: Scalars['String']['input'];
+  trial_days?: InputMaybe<Scalars['Int']['input']>;
+  trial_ends_at?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -886,6 +1121,12 @@ export type MutationQueryCreateWebHookArgs = {
   model: Scalars['String']['input'];
   name: Scalars['String']['input'];
   url?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationQueryDeleteBackupDestinationArgs = {
+  drop_history?: InputMaybe<Scalars['Boolean']['input']>;
+  id: Scalars['String']['input'];
 };
 
 
@@ -929,6 +1170,16 @@ export type MutationQueryDeleteTenantArgs = {
 };
 
 
+export type MutationQueryDeleteTenantInvoiceArgs = {
+  invoice_id: Scalars['String']['input'];
+};
+
+
+export type MutationQueryDeleteTenantSubscriptionArgs = {
+  subscription_id: Scalars['String']['input'];
+};
+
+
 export type MutationQueryDeleteUniqueKeyArgs = {
   model_name: Scalars['String']['input'];
   name: Scalars['String']['input'];
@@ -948,6 +1199,12 @@ export type MutationQueryDeleteWebHookArgs = {
 export type MutationQueryDeployFunctionToProjectArgs = {
   name: Scalars['String']['input'];
   source?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationQueryDiscardPluginEventsArgs = {
+  ids?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  plugin_id: Scalars['String']['input'];
 };
 
 
@@ -981,7 +1238,7 @@ export type MutationQueryFlushSchemaSyncArgs = {
 
 
 export type MutationQueryGenerateProjectTokenArgs = {
-  duration: Scalars['String']['input'];
+  duration?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
   role: Scalars['String']['input'];
 };
@@ -1059,6 +1316,12 @@ export type MutationQueryReconcileCommonModelsArgs = {
 };
 
 
+export type MutationQueryRefundTenantInvoiceArgs = {
+  invoice_id: Scalars['String']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type MutationQueryRegisterUserArgs = {
   email?: InputMaybe<Scalars['String']['input']>;
   password: Scalars['String']['input'];
@@ -1105,9 +1368,23 @@ export type MutationQueryResetUserPasswordArgs = {
 export type MutationQueryRestoreBackupArgs = {
   allow_system_restore?: InputMaybe<Scalars['Boolean']['input']>;
   confirm: Scalars['String']['input'];
+  destination_id?: InputMaybe<Scalars['String']['input']>;
+  force_schema_mismatch?: InputMaybe<Scalars['Boolean']['input']>;
+  reason?: InputMaybe<Scalars['String']['input']>;
   snapshot_id: Scalars['String']['input'];
   target_id?: InputMaybe<Scalars['String']['input']>;
   target_type: Scalars['String']['input'];
+};
+
+
+export type MutationQueryRestoreTenantArgs = {
+  tenant_id: Scalars['String']['input'];
+};
+
+
+export type MutationQueryRetryPluginEventsArgs = {
+  ids?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
+  plugin_id: Scalars['String']['input'];
 };
 
 
@@ -1139,13 +1416,44 @@ export type MutationQueryRunBackupNowArgs = {
 };
 
 
+export type MutationQueryRunFullDumpArgs = {
+  target_id?: InputMaybe<Scalars['String']['input']>;
+  target_type: Scalars['String']['input'];
+};
+
+
 export type MutationQueryRunModelMigrationsArgs = {
   force_recreate?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
+export type MutationQuerySaveBackupDestinationArgs = {
+  input: BackupDestinationInput;
+};
+
+
+export type MutationQuerySaveBackupEngineArgs = {
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  engine: Scalars['String']['input'];
+  image?: InputMaybe<Scalars['String']['input']>;
+  network?: InputMaybe<Scalars['String']['input']>;
+  retention_days?: InputMaybe<Scalars['Int']['input']>;
+  schedule?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type MutationQuerySendArgs = {
   message: Scalars['String']['input'];
+};
+
+
+export type MutationQuerySendPluginTestEventArgs = {
+  plugin_id: Scalars['String']['input'];
+};
+
+
+export type MutationQuerySetPrimaryBackupDestinationArgs = {
+  id: Scalars['String']['input'];
 };
 
 
@@ -1178,6 +1486,18 @@ export type MutationQuerySubmitSchemaChangesArgs = {
 export type MutationQuerySuspendTenantArgs = {
   reason?: InputMaybe<Scalars['String']['input']>;
   tenant_id: Scalars['String']['input'];
+};
+
+
+export type MutationQueryTestBackupDestinationArgs = {
+  input: BackupDestinationInput;
+};
+
+
+export type MutationQueryTestBackupEngineArgs = {
+  engine: Scalars['String']['input'];
+  image?: InputMaybe<Scalars['String']['input']>;
+  network?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1246,17 +1566,6 @@ export type MutationQueryUpdateModelArgs = {
 };
 
 
-export type MutationQueryUpdatePartnerArgs = {
-  avatar_url?: InputMaybe<Scalars['String']['input']>;
-  commission_percent?: InputMaybe<Scalars['Int']['input']>;
-  email?: InputMaybe<Scalars['String']['input']>;
-  id: Scalars['String']['input'];
-  name?: InputMaybe<Scalars['String']['input']>;
-  phone?: InputMaybe<Scalars['String']['input']>;
-  status?: InputMaybe<Scalars['String']['input']>;
-};
-
-
 export type MutationQueryUpdateProfileArgs = {
   first_name?: InputMaybe<Scalars['String']['input']>;
   last_name?: InputMaybe<Scalars['String']['input']>;
@@ -1284,12 +1593,6 @@ export type MutationQueryUpdateProjectAuthenticationSettingsArgs = {
 };
 
 
-export type MutationQueryUpdateProjectPaymentProvidersArgs = {
-  google_play?: InputMaybe<Scalars['JSON']['input']>;
-  paddle?: InputMaybe<Scalars['JSON']['input']>;
-};
-
-
 export type MutationQueryUpdateProjectStorageSettingsArgs = {
   input: UpdateProjectStorageInput;
 };
@@ -1299,21 +1602,30 @@ export type MutationQueryUpdateTenantArgs = {
   data?: InputMaybe<Scalars['String']['input']>;
   domain?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
-  partner_id?: InputMaybe<Scalars['String']['input']>;
   plan_tier?: InputMaybe<Scalars['String']['input']>;
+  plugin_fields?: InputMaybe<Scalars['JSON']['input']>;
+  subscription_discount?: InputMaybe<Scalars['Float']['input']>;
   tenant_id: Scalars['String']['input'];
 };
 
 
 export type MutationQueryUpdateTenantSubscriptionArgs = {
+  auto_renew?: InputMaybe<Scalars['Boolean']['input']>;
+  auto_renew_invoice_status?: InputMaybe<Scalars['String']['input']>;
   billing_contact_user_id?: InputMaybe<Scalars['String']['input']>;
   billing_interval_months?: InputMaybe<Scalars['Int']['input']>;
   current_period_end?: InputMaybe<Scalars['String']['input']>;
+  current_period_start?: InputMaybe<Scalars['String']['input']>;
+  custom_currency?: InputMaybe<Scalars['String']['input']>;
+  custom_monthly_amount?: InputMaybe<Scalars['Float']['input']>;
+  grace_days?: InputMaybe<Scalars['Int']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
-  partner_id?: InputMaybe<Scalars['String']['input']>;
   plan_tier?: InputMaybe<Scalars['String']['input']>;
+  plugin_fields?: InputMaybe<Scalars['JSON']['input']>;
+  price_override_reason?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
   subscription_id: Scalars['String']['input'];
+  trial_ends_at?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1399,15 +1711,6 @@ export type MutationQueryUpsertModelDataArgs = {
 };
 
 
-export type MutationQueryUpsertPartnerProjectRateArgs = {
-  active?: InputMaybe<Scalars['Boolean']['input']>;
-  clear?: InputMaybe<Scalars['Boolean']['input']>;
-  commission_percent?: InputMaybe<Scalars['Int']['input']>;
-  partner_id: Scalars['String']['input'];
-  project_id: Scalars['String']['input'];
-};
-
-
 export type MutationQueryUpsertPlanToProjectArgs = {
   api_permissions?: InputMaybe<Scalars['JSON']['input']>;
   currency?: InputMaybe<Scalars['String']['input']>;
@@ -1447,6 +1750,12 @@ export type MutationQueryUpsertUniqueKeyArgs = {
   name: Scalars['String']['input'];
 };
 
+
+export type MutationQueryVoidTenantInvoiceArgs = {
+  invoice_id: Scalars['String']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type OAuthStatePayload = {
   __typename?: 'OAuthStatePayload';
   state?: Maybe<Scalars['String']['output']>;
@@ -1480,12 +1789,6 @@ export enum Plugin_Type_Enum {
   /** System-installed plugin. Project exposure is via activation, not a second type. */
   System = 'system'
 }
-
-export type PartnerSearchPayload = {
-  __typename?: 'PartnerSearchPayload';
-  results?: Maybe<Array<Maybe<ProPartner>>>;
-  total?: Maybe<Scalars['Int']['output']>;
-};
 
 export type Plan = {
   __typename?: 'Plan';
@@ -1533,6 +1836,20 @@ export type PlatformAccountSearchPayload = {
   total?: Maybe<Scalars['Int']['output']>;
 };
 
+export type PlatformClientRuntime = {
+  __typename?: 'PlatformClientRuntime';
+  extras?: Maybe<Scalars['JSON']['output']>;
+  force_update?: Maybe<Scalars['Boolean']['output']>;
+  maintenance?: Maybe<Scalars['Boolean']['output']>;
+  maintenance_hours?: Maybe<Scalars['Int']['output']>;
+  message_bn?: Maybe<Scalars['String']['output']>;
+  message_en?: Maybe<Scalars['String']['output']>;
+  min_build_number?: Maybe<Scalars['Int']['output']>;
+  min_version_name?: Maybe<Scalars['String']['output']>;
+  platform?: Maybe<Scalars['String']['output']>;
+  store_url?: Maybe<Scalars['String']['output']>;
+};
+
 export type PluginConfigEnvVarsPayload = {
   key?: InputMaybe<Scalars['String']['input']>;
   value?: InputMaybe<Scalars['String']['input']>;
@@ -1564,6 +1881,28 @@ export type PluginDetailsFields = {
   version?: Maybe<Scalars['String']['output']>;
 };
 
+/** Rows whose plugin field plugin.key equals value (as text). Without value: rows that have the field. */
+export type PluginFieldFilter = {
+  key: Scalars['String']['input'];
+  plugin: Scalars['String']['input'];
+  value?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** One plugin's state for the current project. */
+export type PluginStatus = {
+  __typename?: 'PluginStatus';
+  /** The plugin is activated in this project. */
+  activated: Scalars['Boolean']['output'];
+  /** This engine has the plugin installed. */
+  installed: Scalars['Boolean']['output'];
+  plugin_id: Scalars['String']['output'];
+  project_id: Scalars['String']['output'];
+  /** The plugin's process is running. */
+  running: Scalars['Boolean']['output'];
+  title?: Maybe<Scalars['String']['output']>;
+  version?: Maybe<Scalars['String']['output']>;
+};
+
 export type ProInvoiceProfile = {
   __typename?: 'ProInvoiceProfile';
   address?: Maybe<Scalars['String']['output']>;
@@ -1575,39 +1914,17 @@ export type ProInvoiceProfile = {
   updated_at?: Maybe<Scalars['String']['output']>;
 };
 
-export type ProPartner = {
-  __typename?: 'ProPartner';
-  avatar_url?: Maybe<Scalars['String']['output']>;
-  commission_percent?: Maybe<Scalars['Int']['output']>;
-  created_at?: Maybe<Scalars['String']['output']>;
-  email?: Maybe<Scalars['String']['output']>;
-  id?: Maybe<Scalars['String']['output']>;
-  is_default?: Maybe<Scalars['Boolean']['output']>;
-  name?: Maybe<Scalars['String']['output']>;
-  organization_id?: Maybe<Scalars['String']['output']>;
-  phone?: Maybe<Scalars['String']['output']>;
-  status?: Maybe<Scalars['String']['output']>;
-  updated_at?: Maybe<Scalars['String']['output']>;
-};
-
-export type ProPartnerProjectRate = {
-  __typename?: 'ProPartnerProjectRate';
-  active?: Maybe<Scalars['Boolean']['output']>;
-  commission_percent?: Maybe<Scalars['Int']['output']>;
-  organization_id?: Maybe<Scalars['String']['output']>;
-  partner_id?: Maybe<Scalars['String']['output']>;
-  project_id?: Maybe<Scalars['String']['output']>;
-};
-
 export type ProTenantCatalogRow = {
   __typename?: 'ProTenantCatalogRow';
   data?: Maybe<Scalars['String']['output']>;
   domain?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
-  partner_id?: Maybe<Scalars['String']['output']>;
   plan_tier?: Maybe<Scalars['String']['output']>;
+  /** Plugin fields: plugin id → key → value. */
+  plugin_fields?: Maybe<Scalars['JSON']['output']>;
   status?: Maybe<Scalars['String']['output']>;
+  subscription_discount?: Maybe<Scalars['Float']['output']>;
   suspended_at?: Maybe<Scalars['String']['output']>;
   suspension_reason?: Maybe<Scalars['String']['output']>;
 };
@@ -1645,6 +1962,13 @@ export type ProjectAuthenticationSettings = {
 export type ProjectAuthenticationSettingsPayload = {
   __typename?: 'ProjectAuthenticationSettingsPayload';
   authentication_settings: ProjectAuthenticationSettings;
+};
+
+export type ProjectClientRuntime = {
+  __typename?: 'ProjectClientRuntime';
+  android?: Maybe<PlatformClientRuntime>;
+  ios?: Maybe<PlatformClientRuntime>;
+  web?: Maybe<PlatformClientRuntime>;
 };
 
 export type ProjectModel = {
@@ -1685,8 +2009,6 @@ export type ProjectModel = {
 
 export type ProjectPaymentProviderConfig = {
   __typename?: 'ProjectPaymentProviderConfig';
-  google_play?: Maybe<Scalars['JSON']['output']>;
-  paddle?: Maybe<Scalars['JSON']['output']>;
   project_id?: Maybe<Scalars['String']['output']>;
   updated_at?: Maybe<Scalars['String']['output']>;
   webhook_urls?: Maybe<Scalars['JSON']['output']>;
@@ -1699,6 +2021,7 @@ export type ProjectPluginsWhereFilterArgObject = {
 export type ProjectSettings = {
   __typename?: 'ProjectSettings';
   auto_soft_delete_idle_tenants?: Maybe<Scalars['Boolean']['output']>;
+  client_runtime?: Maybe<ProjectClientRuntime>;
   default_function_plugin?: Maybe<Scalars['String']['output']>;
   default_locale?: Maybe<Scalars['String']['output']>;
   default_storage_plugin?: Maybe<Scalars['String']['output']>;
@@ -1730,42 +2053,81 @@ export type ProjectTenantInvoice = {
   __typename?: 'ProjectTenantInvoice';
   amount?: Maybe<Scalars['Float']['output']>;
   billing_purpose?: Maybe<Scalars['String']['output']>;
+  charge_kind?: Maybe<Scalars['String']['output']>;
   created_at?: Maybe<Scalars['String']['output']>;
   currency?: Maybe<Scalars['String']['output']>;
   external_payment_id?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   issued_at?: Maybe<Scalars['String']['output']>;
   line_items_json?: Maybe<Scalars['String']['output']>;
+  months_covered?: Maybe<Scalars['Int']['output']>;
   notes?: Maybe<Scalars['String']['output']>;
   paid_at?: Maybe<Scalars['String']['output']>;
+  /** End of the period the invoice pays for (empty when it states none) */
+  period_end?: Maybe<Scalars['String']['output']>;
+  /** Start of the period the invoice pays for (empty when it states none) */
+  period_start?: Maybe<Scalars['String']['output']>;
+  plan_name?: Maybe<Scalars['String']['output']>;
+  plan_tier?: Maybe<Scalars['String']['output']>;
   project_id?: Maybe<Scalars['String']['output']>;
   provider?: Maybe<Scalars['String']['output']>;
+  refunded_at?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['String']['output']>;
   subscription_id?: Maybe<Scalars['String']['output']>;
   tenant_id?: Maybe<Scalars['String']['output']>;
+  tenant_name?: Maybe<Scalars['String']['output']>;
   updated_at?: Maybe<Scalars['String']['output']>;
 };
 
 export type ProjectTenantSubscription = {
   __typename?: 'ProjectTenantSubscription';
+  auto_renew?: Maybe<Scalars['Boolean']['output']>;
+  auto_renew_invoice_status?: Maybe<Scalars['String']['output']>;
   billing_contact_user_id?: Maybe<Scalars['String']['output']>;
   billing_interval_months?: Maybe<Scalars['Int']['output']>;
+  /** revenue, demo, comp or test. Demo, comp and test bill nothing. */
+  billing_purpose?: Maybe<Scalars['String']['output']>;
   cancel_at?: Maybe<Scalars['String']['output']>;
   created_at?: Maybe<Scalars['String']['output']>;
   created_by?: Maybe<Scalars['String']['output']>;
   current_period_end?: Maybe<Scalars['String']['output']>;
   current_period_start?: Maybe<Scalars['String']['output']>;
+  custom_currency?: Maybe<Scalars['String']['output']>;
+  /** Monthly price that replaces the plan price (0 = plan price). */
+  custom_monthly_amount?: Maybe<Scalars['Float']['output']>;
+  /** Unpaid (draft/issued) subscription invoices. Filled by listTenantSubscribers. */
+  due_amount?: Maybe<Scalars['Float']['output']>;
+  /** Grace period in effect (own or default). */
+  effective_grace_days?: Maybe<Scalars['Int']['output']>;
+  ended_at?: Maybe<Scalars['String']['output']>;
   external_subscription_id?: Maybe<Scalars['String']['output']>;
+  /** This subscription's grace period (null = default). */
+  grace_days?: Maybe<Scalars['Int']['output']>;
   id?: Maybe<Scalars['String']['output']>;
+  /** Latest paid invoice. Filled by listTenantSubscribers. */
+  last_paid_at?: Maybe<Scalars['String']['output']>;
   manage_url?: Maybe<Scalars['String']['output']>;
+  /** First invoice total billed when the trial ends. */
+  next_invoice_amount?: Maybe<Scalars['Float']['output']>;
+  next_invoice_currency?: Maybe<Scalars['String']['output']>;
   notes?: Maybe<Scalars['String']['output']>;
-  partner_id?: Maybe<Scalars['String']['output']>;
+  /** Unpaid (draft/issued) invoices. Filled by listTenantSubscribers. */
+  open_invoice_count?: Maybe<Scalars['Int']['output']>;
+  payment_required?: Maybe<Scalars['Boolean']['output']>;
   plan_tier?: Maybe<Scalars['String']['output']>;
+  /** Plugin fields: plugin id → key → value. */
+  plugin_fields?: Maybe<Scalars['JSON']['output']>;
   product_id?: Maybe<Scalars['String']['output']>;
   project_id?: Maybe<Scalars['String']['output']>;
   provider?: Maybe<Scalars['String']['output']>;
+  replaced_by?: Maybe<Scalars['String']['output']>;
+  replaces?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['String']['output']>;
   tenant_id?: Maybe<Scalars['String']['output']>;
+  /** Payment transactions linked to this subscription, newest first. */
+  transactions?: Maybe<Array<Maybe<SubscriptionTransaction>>>;
+  /** Free trial end (status trialing). No invoice until then. */
+  trial_ends_at?: Maybe<Scalars['String']['output']>;
   updated_at?: Maybe<Scalars['String']['output']>;
 };
 
@@ -1794,11 +2156,16 @@ export type QueryType = {
   /** Workspaces the caller owns or belongs to */
   accountWorkspaces?: Maybe<Array<Maybe<AccountWorkspace>>>;
   auditLogs?: Maybe<Array<Maybe<AuditLogInfo>>>;
+  backupArtifactURL?: Maybe<Scalars['String']['output']>;
+  backupDestinationPresets?: Maybe<Array<Maybe<BackupDestinationPreset>>>;
+  backupDestinations?: Maybe<Array<Maybe<BackupDestination>>>;
+  backupEngines?: Maybe<Array<Maybe<BackupEngine>>>;
   backupProviders?: Maybe<Array<Maybe<BackupProvider>>>;
   backupRuns?: Maybe<Array<Maybe<BackupRun>>>;
   backupSnapshots?: Maybe<Array<Maybe<BackupSnapshot>>>;
   backupTargets?: Maybe<Array<Maybe<BackupTarget>>>;
-  connectSupport?: Maybe<ConnectSupportResponse>;
+  backupToolHealth?: Maybe<Array<Maybe<BackupToolHealth>>>;
+  clientRuntime?: Maybe<PlatformClientRuntime>;
   currentProject?: Maybe<ProjectModel>;
   getInvoiceProfile?: Maybe<ProInvoiceProfile>;
   getModelData?: Maybe<GetModelDataResponse>;
@@ -1815,7 +2182,6 @@ export type QueryType = {
   listExecutableFunctions?: Maybe<ListExecutableFunctionsResponse>;
   listFunctionDeployments?: Maybe<Array<Maybe<FunctionDeploymentType>>>;
   listFunctionRevisions?: Maybe<Array<Maybe<FunctionRevisionType>>>;
-  listPartnerProjectRates?: Maybe<Array<Maybe<ProPartnerProjectRate>>>;
   listPermissionsAndScopes?: Maybe<ListPermissionsAndScopesResponse>;
   listPluginIds?: Maybe<ListPluginIDsResponse>;
   listProjects?: Maybe<Array<Maybe<ProjectModel>>>;
@@ -1832,6 +2198,15 @@ export type QueryType = {
   /** Freelance Project engagements where the caller is the client */
   myFreelanceEngagements?: Maybe<Array<Maybe<FreelanceEngagement>>>;
   oauthState?: Maybe<OAuthStatePayload>;
+  /** Every plugin that listens to events, with its failed deliveries in this project (0 included). */
+  pluginEventFailureCounts?: Maybe<Scalars['JSON']['output']>;
+  /** Every event type plugins can listen to. */
+  pluginEventTypes?: Maybe<Scalars['JSON']['output']>;
+  /** What a plugin listens to, its recent deliveries and failed deliveries in this project. */
+  pluginEvents?: Maybe<Scalars['JSON']['output']>;
+  /** Whether a plugin is installed, running and activated in the current project. */
+  pluginStatus: PluginStatus;
+  previewRestore?: Maybe<BackupRestorePreview>;
   previewSchemaRelationTransition?: Maybe<RelationTransitionPreview>;
   previewSchemaVersionRevert?: Maybe<SchemaVersionRevertPreview>;
   projectFunctionsInfo?: Maybe<Array<Maybe<CloudFunctionType>>>;
@@ -1845,7 +2220,6 @@ export type QueryType = {
   schemaPreview?: Maybe<Scalars['String']['output']>;
   schemaVersioningStatus?: Maybe<SchemaVersioningStatus>;
   schemaVersions?: Maybe<Array<Maybe<SchemaVersionItem>>>;
-  searchPartners?: Maybe<PartnerSearchPayload>;
   searchPlatformAccounts?: Maybe<PlatformAccountSearchPayload>;
   searchSchemaOperations?: Maybe<Array<Maybe<SchemaOperation>>>;
   searchSystemLogs?: Maybe<SystemLogSearchPayload>;
@@ -1854,6 +2228,9 @@ export type QueryType = {
   searchTenantsByDomain?: Maybe<SearchTenantsByDomainPayload>;
   searchUsers?: Maybe<SearchUsersPayload>;
   slowQueryLogs?: Maybe<SlowQueryLogsPayload>;
+  systemAlerts?: Maybe<Array<Maybe<SystemAlert>>>;
+  systemHealth?: Maybe<SystemHealth>;
+  systemHealthHistory?: Maybe<Array<Maybe<SystemHealthPoint>>>;
   systemLog?: Maybe<SystemLogEvent>;
   systemLogFacets?: Maybe<SystemLogFacetsPayload>;
   systemLogHealth?: Maybe<Scalars['String']['output']>;
@@ -1873,6 +2250,14 @@ export type QueryTypeAuditLogsArgs = {
 };
 
 
+export type QueryTypeBackupArtifactUrlArgs = {
+  destination_id?: InputMaybe<Scalars['String']['input']>;
+  snapshot_id: Scalars['String']['input'];
+  target_id?: InputMaybe<Scalars['String']['input']>;
+  target_type: Scalars['String']['input'];
+};
+
+
 export type QueryTypeBackupRunsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   target_id?: InputMaybe<Scalars['String']['input']>;
@@ -1884,6 +2269,11 @@ export type QueryTypeBackupSnapshotsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   target_id?: InputMaybe<Scalars['String']['input']>;
   target_type: Scalars['String']['input'];
+};
+
+
+export type QueryTypeClientRuntimeArgs = {
+  platform: Scalars['String']['input'];
 };
 
 
@@ -1961,12 +2351,6 @@ export type QueryTypeListFunctionRevisionsArgs = {
 };
 
 
-export type QueryTypeListPartnerProjectRatesArgs = {
-  partner_id?: InputMaybe<Scalars['String']['input']>;
-  project_id?: InputMaybe<Scalars['String']['input']>;
-};
-
-
 export type QueryTypeListPluginIdsArgs = {
   _id?: InputMaybe<Scalars['String']['input']>;
   type: Plugin_Type_Enum;
@@ -1987,16 +2371,27 @@ export type QueryTypeListSingleModelRevisionDataArgs = {
 
 
 export type QueryTypeListTenantInvoicesArgs = {
+  charge_kind?: InputMaybe<Scalars['String']['input']>;
+  include_adjustments?: InputMaybe<Scalars['Boolean']['input']>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  plan_tier?: InputMaybe<Scalars['String']['input']>;
+  plugin_field?: InputMaybe<PluginFieldFilter>;
+  status?: InputMaybe<Scalars['String']['input']>;
   subscription_id?: InputMaybe<Scalars['String']['input']>;
+  tenant_id?: InputMaybe<Scalars['String']['input']>;
+  tenant_name?: InputMaybe<Scalars['String']['input']>;
 };
 
 
 export type QueryTypeListTenantSubscribersArgs = {
+  billing_purpose?: InputMaybe<Scalars['String']['input']>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   paying_only?: InputMaybe<Scalars['Boolean']['input']>;
+  plugin_field?: InputMaybe<PluginFieldFilter>;
+  status?: InputMaybe<Scalars['String']['input']>;
+  tenant_id?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2006,6 +2401,7 @@ export type QueryTypeListWebHooksArgs = {
 
 
 export type QueryTypeLoginUserArgs = {
+  access_token?: InputMaybe<Scalars['String']['input']>;
   auth_method?: InputMaybe<Scalars['String']['input']>;
   code?: InputMaybe<Scalars['String']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
@@ -2032,6 +2428,23 @@ export type QueryTypeModelPhysicalHealthArgs = {
 export type QueryTypeOauthStateArgs = {
   project_id: Scalars['String']['input'];
   provider: Scalars['String']['input'];
+};
+
+
+export type QueryTypePluginEventsArgs = {
+  plugin_id: Scalars['String']['input'];
+};
+
+
+export type QueryTypePluginStatusArgs = {
+  plugin_id: Scalars['String']['input'];
+};
+
+
+export type QueryTypePreviewRestoreArgs = {
+  snapshot_id: Scalars['String']['input'];
+  target_id?: InputMaybe<Scalars['String']['input']>;
+  target_type: Scalars['String']['input'];
 };
 
 
@@ -2103,13 +2516,6 @@ export type QueryTypeSchemaVersionsArgs = {
 };
 
 
-export type QueryTypeSearchPartnersArgs = {
-  limit?: InputMaybe<Scalars['Int']['input']>;
-  offset?: InputMaybe<Scalars['Int']['input']>;
-  q?: InputMaybe<Scalars['String']['input']>;
-};
-
-
 export type QueryTypeSearchPlatformAccountsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   page?: InputMaybe<Scalars['Int']['input']>;
@@ -2168,6 +2574,7 @@ export type QueryTypeSearchSystemUsersArgs = {
 export type QueryTypeSearchTenantsArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
+  plugin_field?: InputMaybe<PluginFieldFilter>;
   project_id: Scalars['String']['input'];
   q?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
@@ -2202,6 +2609,16 @@ export type QueryTypeSlowQueryLogsArgs = {
   status?: InputMaybe<Scalars['String']['input']>;
   tenant_id?: InputMaybe<Scalars['String']['input']>;
   to?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryTypeSystemHealthArgs = {
+  refresh?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+export type QueryTypeSystemHealthHistoryArgs = {
+  range?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2389,6 +2806,16 @@ export type SchemaChangeRepairResponse = {
   ok?: Maybe<Scalars['Boolean']['output']>;
 };
 
+export type SchemaDraftCapabilities = {
+  __typename?: 'SchemaDraftCapabilities';
+  async_publish?: Maybe<Scalars['Boolean']['output']>;
+  collaboration?: Maybe<Scalars['Boolean']['output']>;
+  history?: Maybe<Scalars['Boolean']['output']>;
+  remote_sync?: Maybe<Scalars['Boolean']['output']>;
+  repair?: Maybe<Scalars['Boolean']['output']>;
+  revert?: Maybe<Scalars['Boolean']['output']>;
+};
+
 export type SchemaOperation = {
   __typename?: 'SchemaOperation';
   attempt_count?: Maybe<Scalars['Int']['output']>;
@@ -2444,6 +2871,7 @@ export type SchemaVersionRevertStageResponse = {
 export type SchemaVersioningStatus = {
   __typename?: 'SchemaVersioningStatus';
   active_version?: Maybe<Scalars['Int']['output']>;
+  capabilities?: Maybe<SchemaDraftCapabilities>;
   changeset_id?: Maybe<Scalars['String']['output']>;
   changeset_status?: Maybe<Scalars['String']['output']>;
   enabled?: Maybe<Scalars['Boolean']['output']>;
@@ -2531,6 +2959,136 @@ export type SubFieldInfo = {
   sub_field_info?: Maybe<Array<Maybe<SubFieldInfo>>>;
   system_generated?: Maybe<Scalars['Boolean']['output']>;
   validation?: Maybe<Validation>;
+};
+
+/** A payment transaction linked to a tenant subscription (through its payment link). */
+export type SubscriptionTransaction = {
+  __typename?: 'SubscriptionTransaction';
+  amount?: Maybe<Scalars['String']['output']>;
+  completed_at?: Maybe<Scalars['String']['output']>;
+  created_at?: Maybe<Scalars['String']['output']>;
+  currency?: Maybe<Scalars['String']['output']>;
+  error_message?: Maybe<Scalars['String']['output']>;
+  flow?: Maybe<Scalars['String']['output']>;
+  fulfillment_status?: Maybe<Scalars['String']['output']>;
+  id?: Maybe<Scalars['String']['output']>;
+  invoice_id?: Maybe<Scalars['String']['output']>;
+  provider?: Maybe<Scalars['String']['output']>;
+  provider_payment_id?: Maybe<Scalars['String']['output']>;
+  status?: Maybe<Scalars['String']['output']>;
+  verified_amount?: Maybe<Scalars['String']['output']>;
+};
+
+export type SystemAlert = {
+  __typename?: 'SystemAlert';
+  detail?: Maybe<Scalars['String']['output']>;
+  key?: Maybe<Scalars['String']['output']>;
+  level?: Maybe<Scalars['String']['output']>;
+  threshold?: Maybe<Scalars['Float']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
+  value?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SystemAlertEvent = {
+  __typename?: 'SystemAlertEvent';
+  at?: Maybe<Scalars['String']['output']>;
+  from?: Maybe<Scalars['String']['output']>;
+  key?: Maybe<Scalars['String']['output']>;
+  title?: Maybe<Scalars['String']['output']>;
+  to?: Maybe<Scalars['String']['output']>;
+};
+
+export type SystemCpu = {
+  __typename?: 'SystemCPU';
+  available?: Maybe<Scalars['Boolean']['output']>;
+  container_pct?: Maybe<Scalars['Float']['output']>;
+  cores?: Maybe<Scalars['Int']['output']>;
+  load1?: Maybe<Scalars['Float']['output']>;
+  load5?: Maybe<Scalars['Float']['output']>;
+  load15?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SystemDiskFullEvent = {
+  __typename?: 'SystemDiskFullEvent';
+  at?: Maybe<Scalars['String']['output']>;
+  filesystem?: Maybe<Scalars['String']['output']>;
+  line?: Maybe<Scalars['String']['output']>;
+  path?: Maybe<Scalars['String']['output']>;
+  summary?: Maybe<Scalars['String']['output']>;
+  used_pct?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SystemFilesystem = {
+  __typename?: 'SystemFilesystem';
+  device?: Maybe<Scalars['String']['output']>;
+  free?: Maybe<Scalars['Float']['output']>;
+  fs_type?: Maybe<Scalars['String']['output']>;
+  inodes_total?: Maybe<Scalars['Float']['output']>;
+  inodes_used?: Maybe<Scalars['Float']['output']>;
+  inodes_used_pct?: Maybe<Scalars['Float']['output']>;
+  label?: Maybe<Scalars['String']['output']>;
+  mount?: Maybe<Scalars['String']['output']>;
+  role?: Maybe<Scalars['String']['output']>;
+  total?: Maybe<Scalars['Float']['output']>;
+  used?: Maybe<Scalars['Float']['output']>;
+  used_pct?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SystemHealth = {
+  __typename?: 'SystemHealth';
+  alerts?: Maybe<Array<Maybe<SystemAlert>>>;
+  cpu?: Maybe<SystemCpu>;
+  events?: Maybe<Array<Maybe<SystemAlertEvent>>>;
+  filesystems?: Maybe<Array<Maybe<SystemFilesystem>>>;
+  host_agent?: Maybe<SystemHostAgent>;
+  last_disk_full?: Maybe<SystemDiskFullEvent>;
+  log_tracker_enabled?: Maybe<Scalars['Boolean']['output']>;
+  memory?: Maybe<SystemMemory>;
+  sampled_at?: Maybe<Scalars['String']['output']>;
+  space?: Maybe<Array<Maybe<SystemSpaceItem>>>;
+  space_at?: Maybe<Scalars['String']['output']>;
+};
+
+export type SystemHealthPoint = {
+  __typename?: 'SystemHealthPoint';
+  at?: Maybe<Scalars['String']['output']>;
+  boot_pct?: Maybe<Scalars['Float']['output']>;
+  data_pct?: Maybe<Scalars['Float']['output']>;
+  load1?: Maybe<Scalars['Float']['output']>;
+  mem_pct?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SystemHostAgent = {
+  __typename?: 'SystemHostAgent';
+  configured?: Maybe<Scalars['Boolean']['output']>;
+  cpus?: Maybe<Scalars['Int']['output']>;
+  docker_container?: Maybe<Scalars['String']['output']>;
+  docker_images_bytes?: Maybe<Scalars['Float']['output']>;
+  docker_layer_bytes?: Maybe<Scalars['Float']['output']>;
+  docker_log_bytes?: Maybe<Scalars['Float']['output']>;
+  docker_running?: Maybe<Scalars['Boolean']['output']>;
+  error?: Maybe<Scalars['String']['output']>;
+  hostname?: Maybe<Scalars['String']['output']>;
+  journal_bytes?: Maybe<Scalars['Float']['output']>;
+  memory_available?: Maybe<Scalars['Float']['output']>;
+  memory_total?: Maybe<Scalars['Float']['output']>;
+  mounts?: Maybe<Array<Maybe<SystemHostMount>>>;
+  path?: Maybe<Scalars['String']['output']>;
+  reported_at?: Maybe<Scalars['String']['output']>;
+  reporting?: Maybe<Scalars['Boolean']['output']>;
+  syslog_bytes?: Maybe<Scalars['Float']['output']>;
+  uptime_seconds?: Maybe<Scalars['Float']['output']>;
+};
+
+export type SystemHostMount = {
+  __typename?: 'SystemHostMount';
+  device?: Maybe<Scalars['String']['output']>;
+  free?: Maybe<Scalars['Float']['output']>;
+  fs_type?: Maybe<Scalars['String']['output']>;
+  mount?: Maybe<Scalars['String']['output']>;
+  total?: Maybe<Scalars['Float']['output']>;
+  used?: Maybe<Scalars['Float']['output']>;
+  used_pct?: Maybe<Scalars['Float']['output']>;
 };
 
 export type SystemLogAggregates = {
@@ -2654,6 +3212,15 @@ export type SystemLogStoreStats = {
   total_events?: Maybe<Scalars['Int']['output']>;
 };
 
+export type SystemMemory = {
+  __typename?: 'SystemMemory';
+  available?: Maybe<Scalars['Boolean']['output']>;
+  container_limit?: Maybe<Scalars['Float']['output']>;
+  container_used?: Maybe<Scalars['Float']['output']>;
+  host_available?: Maybe<Scalars['Float']['output']>;
+  host_total?: Maybe<Scalars['Float']['output']>;
+};
+
 export type SystemMessage = {
   __typename?: 'SystemMessage';
   _key?: Maybe<Scalars['String']['output']>;
@@ -2665,6 +3232,16 @@ export type SystemMessage = {
 
 export type SystemPluginsWhereFilterArgObject = {
   name?: InputMaybe<CommonFilter>;
+};
+
+export type SystemSpaceItem = {
+  __typename?: 'SystemSpaceItem';
+  bytes?: Maybe<Scalars['Float']['output']>;
+  key?: Maybe<Scalars['String']['output']>;
+  label?: Maybe<Scalars['String']['output']>;
+  partial?: Maybe<Scalars['Boolean']['output']>;
+  path?: Maybe<Scalars['String']['output']>;
+  role?: Maybe<Scalars['String']['output']>;
 };
 
 export type SystemUserInfo = {
@@ -2704,7 +3281,6 @@ export type TenantDomainSearchItem = {
   domain?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
-  partner_id?: Maybe<Scalars['String']['output']>;
   plan_tier?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['String']['output']>;
   suspended_at?: Maybe<Scalars['String']['output']>;
@@ -2757,26 +3333,49 @@ export type TenantListItem = {
   icon?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
-  partner_id?: Maybe<Scalars['String']['output']>;
   plan_tier?: Maybe<Scalars['String']['output']>;
+  plugin_fields?: Maybe<Scalars['JSON']['output']>;
+  subscription_discount?: Maybe<Scalars['Float']['output']>;
   suspended_at?: Maybe<Scalars['String']['output']>;
   suspension_reason?: Maybe<Scalars['String']['output']>;
 };
 
+export type TenantPlanOffer = {
+  __typename?: 'TenantPlanOffer';
+  final_price?: Maybe<Scalars['Float']['output']>;
+  list_price?: Maybe<Scalars['Float']['output']>;
+  plan_tier?: Maybe<Scalars['String']['output']>;
+  price_currency?: Maybe<Scalars['String']['output']>;
+  price_error?: Maybe<Scalars['String']['output']>;
+};
+
 export type TenantSearchListItem = {
   __typename?: 'TenantSearchListItem';
+  billing_interval_months?: Maybe<Scalars['Int']['output']>;
   created_at?: Maybe<Scalars['String']['output']>;
+  current_period_end?: Maybe<Scalars['String']['output']>;
   data?: Maybe<Scalars['String']['output']>;
   domain?: Maybe<Scalars['String']['output']>;
+  final_price?: Maybe<Scalars['Float']['output']>;
+  grace_until?: Maybe<Scalars['String']['output']>;
   icon?: Maybe<Scalars['String']['output']>;
   id?: Maybe<Scalars['String']['output']>;
   last_login_at?: Maybe<Scalars['String']['output']>;
+  list_price?: Maybe<Scalars['Float']['output']>;
   name?: Maybe<Scalars['String']['output']>;
-  partner_id?: Maybe<Scalars['String']['output']>;
+  payment_required?: Maybe<Scalars['Boolean']['output']>;
+  plan_offers?: Maybe<Array<Maybe<TenantPlanOffer>>>;
   plan_tier?: Maybe<Scalars['String']['output']>;
+  /** Plugin fields: plugin id → key → value. */
+  plugin_fields?: Maybe<Scalars['JSON']['output']>;
+  price_currency?: Maybe<Scalars['String']['output']>;
+  price_error?: Maybe<Scalars['String']['output']>;
   status?: Maybe<Scalars['String']['output']>;
+  subscription_discount?: Maybe<Scalars['Float']['output']>;
+  subscription_status?: Maybe<Scalars['String']['output']>;
   suspended_at?: Maybe<Scalars['String']['output']>;
   suspension_reason?: Maybe<Scalars['String']['output']>;
+  trial_ends_at?: Maybe<Scalars['String']['output']>;
 };
 
 export type TenantSubscribersPage = {
@@ -2812,6 +3411,12 @@ export type UniqueKey = {
   staged?: Maybe<Scalars['Boolean']['output']>;
 };
 
+export type UpdateClientRuntimeInput = {
+  android?: InputMaybe<UpdatePlatformClientRuntimeInput>;
+  ios?: InputMaybe<UpdatePlatformClientRuntimeInput>;
+  web?: InputMaybe<UpdatePlatformClientRuntimeInput>;
+};
+
 export enum UpdateModelTypeEnum {
   Convert = 'convert',
   Delete = 'delete',
@@ -2819,6 +3424,18 @@ export enum UpdateModelTypeEnum {
   Rename = 'rename',
   Update = 'update'
 }
+
+export type UpdatePlatformClientRuntimeInput = {
+  extras?: InputMaybe<Scalars['JSON']['input']>;
+  force_update?: InputMaybe<Scalars['Boolean']['input']>;
+  maintenance?: InputMaybe<Scalars['Boolean']['input']>;
+  maintenance_hours?: InputMaybe<Scalars['Int']['input']>;
+  message_bn?: InputMaybe<Scalars['String']['input']>;
+  message_en?: InputMaybe<Scalars['String']['input']>;
+  min_build_number?: InputMaybe<Scalars['Int']['input']>;
+  min_version_name?: InputMaybe<Scalars['String']['input']>;
+  store_url?: InputMaybe<Scalars['String']['input']>;
+};
 
 export type UpdateProjectAuthenticationInput = {
   auto_provision_on_providers?: InputMaybe<Array<InputMaybe<Scalars['String']['input']>>>;
@@ -2873,6 +3490,8 @@ export type UpdateProjectStorageInput = {
 export type UpdateSettingsPayload = {
   /** When true, daily job soft-deletes free-tier idle tenants (never hard-deletes) */
   auto_soft_delete_idle_tenants?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Per-platform force update, maintenance, and one-key extras. Project system data, not a content model. */
+  client_runtime?: InputMaybe<UpdateClientRuntimeInput>;
   default_function_plugin?: InputMaybe<Scalars['String']['input']>;
   default_locale?: InputMaybe<Scalars['String']['input']>;
   default_storage_plugin?: InputMaybe<Scalars['String']['input']>;
@@ -3223,6 +3842,21 @@ export type DuplicateRoleInProjectMutationVariables = Exact<{
 
 export type DuplicateRoleInProjectMutation = { __typename?: 'MutationQuery', duplicateRoleInProject?: { __typename?: 'Role', administrative_permissions?: Array<string | null> | null, api_permissions?: { [key: string]: any } | null, is_admin?: boolean | null, logic_executions?: Array<string | null> | null, system_generated?: boolean | null } | null };
 
+export type ApproveSchemaChangesMutationVariables = Exact<{
+  changeset_id: Scalars['String']['input'];
+  message?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type ApproveSchemaChangesMutation = { __typename?: 'MutationQuery', approveSchemaChanges?: { __typename?: 'ApproveSchemaChangesResponse', version?: number | null, changeset_id?: string | null, message?: string | null, status?: string | null, total?: number | null, done?: number | null } | null };
+
+export type DiscardSchemaDraftMutationVariables = Exact<{
+  changeset_id: Scalars['String']['input'];
+}>;
+
+
+export type DiscardSchemaDraftMutation = { __typename?: 'MutationQuery', discardSchemaDraft?: boolean | null };
+
 export type UpdateSettingGeneralMutationVariables = Exact<{
   name?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -3239,7 +3873,7 @@ export type UpdateSettingsMutationVariables = Exact<{
 }>;
 
 
-export type UpdateSettingsMutation = { __typename?: 'MutationQuery', updateProject?: { __typename?: 'ProjectModel', _key?: string | null, id?: string | null, name?: string | null, description?: string | null, project_icon?: string | null, project_secret_key?: string | null, settings?: { __typename?: 'ProjectSettings', locals?: Array<string | null> | null, system_graphql_hooks?: boolean | null, enable_revision_history?: boolean | null, default_storage_plugin?: string | null, default_function_plugin?: string | null, default_locale?: string | null, idle_tenant_retention_days?: number | null, auto_soft_delete_idle_tenants?: boolean | null } | null } | null };
+export type UpdateSettingsMutation = { __typename?: 'MutationQuery', updateProject?: { __typename?: 'ProjectModel', _key?: string | null, id?: string | null, name?: string | null, description?: string | null, project_icon?: string | null, project_secret_key?: string | null, settings?: { __typename?: 'ProjectSettings', locals?: Array<string | null> | null, system_graphql_hooks?: boolean | null, enable_revision_history?: boolean | null, default_storage_plugin?: string | null, default_function_plugin?: string | null, default_locale?: string | null, idle_tenant_retention_days?: number | null, auto_soft_delete_idle_tenants?: boolean | null, client_runtime?: { __typename?: 'ProjectClientRuntime', android?: { __typename?: 'PlatformClientRuntime', min_version_name?: string | null, min_build_number?: number | null, force_update?: boolean | null, store_url?: string | null, message_en?: string | null, message_bn?: string | null, maintenance?: boolean | null, maintenance_hours?: number | null, extras?: { [key: string]: any } | null } | null, ios?: { __typename?: 'PlatformClientRuntime', min_version_name?: string | null, min_build_number?: number | null, force_update?: boolean | null, store_url?: string | null, message_en?: string | null, message_bn?: string | null, maintenance?: boolean | null, maintenance_hours?: number | null, extras?: { [key: string]: any } | null } | null, web?: { __typename?: 'PlatformClientRuntime', min_version_name?: string | null, min_build_number?: number | null, force_update?: boolean | null, store_url?: string | null, message_en?: string | null, message_bn?: string | null, maintenance?: boolean | null, maintenance_hours?: number | null, extras?: { [key: string]: any } | null } | null } | null } | null } | null };
 
 export type CreateSettingsWebhookMutationVariables = Exact<{
   events: Array<InputMaybe<Scalars['String']['input']>> | InputMaybe<Scalars['String']['input']>;
@@ -3526,6 +4160,43 @@ export type PreviewSchemaRelationTransitionQueryVariables = Exact<{
 
 export type PreviewSchemaRelationTransitionQuery = { __typename?: 'QueryType', previewSchemaRelationTransition?: { __typename?: 'RelationTransitionPreview', plan_hash?: string | null, kind?: string | null, safety?: string | null, reversibility?: string | null, blocked?: boolean | null, backup_required?: boolean | null, source_storage?: string | null, target_storage?: string | null, required_acknowledgement?: string | null, preview_json?: string | null, disclaimers?: Array<string | null> | null, warnings?: Array<string | null> | null, blockers?: Array<string | null> | null } | null };
 
+export type SchemaVersioningStatusQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SchemaVersioningStatusQuery = { __typename?: 'QueryType', schemaVersioningStatus?: { __typename?: 'SchemaVersioningStatus', enabled?: boolean | null, active_version?: number | null, has_draft?: boolean | null, changeset_id?: string | null, changeset_status?: string | null, pending_operations?: number | null, publish_total?: number | null, publish_done?: number | null, error?: string | null } | null };
+
+export type SchemaDiffQueryVariables = Exact<{
+  changeset_id?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type SchemaDiffQuery = { __typename?: 'QueryType', schemaDiff?: string | null };
+
+export type SchemaPreviewQueryVariables = Exact<{
+  source?: InputMaybe<Scalars['String']['input']>;
+  version?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type SchemaPreviewQuery = { __typename?: 'QueryType', schemaPreview?: string | null };
+
+export type SchemaChangeEventsQueryVariables = Exact<{
+  changeset_id?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type SchemaChangeEventsQuery = { __typename?: 'QueryType', schemaChangeEvents?: Array<{ __typename?: 'SchemaChangeEventItem', event_type?: string | null, actor_id?: string | null, created_at?: string | null, payload_json?: string | null } | null> | null };
+
+export type SchemaChangeExecutionRecordsQueryVariables = Exact<{
+  changeset_id?: InputMaybe<Scalars['String']['input']>;
+  version?: InputMaybe<Scalars['Int']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type SchemaChangeExecutionRecordsQuery = { __typename?: 'QueryType', schemaChangeExecutionRecords?: Array<{ __typename?: 'SchemaChangeExecutionRecord', id?: string | null, operation_id?: string | null, sequence?: number | null, scope_kind?: string | null, target_name?: string | null, action_key?: string | null, impact?: string | null, requires_ddl?: boolean | null, retryable?: boolean | null, system_message?: string | null, project_message?: string | null, local_status?: string | null, remote_status?: string | null, status?: string | null, error?: string | null, attempt_count?: number | null, created_at?: string | null } | null> | null };
+
 export type GetSettingsWebhooksQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -3571,7 +4242,7 @@ export type GetPermissionsAndScopesQuery = { __typename?: 'QueryType', listPermi
 export type GetSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type GetSettingsQuery = { __typename?: 'QueryType', currentProject?: { __typename?: 'ProjectModel', id?: string | null, name?: string | null, description?: string | null, project_icon?: string | null, roles?: { [key: string]: any } | null, project_secret_key?: string | null, created_at?: string | null, settings?: { __typename?: 'ProjectSettings', locals?: Array<string | null> | null, enable_revision_history?: boolean | null, system_graphql_hooks?: boolean | null, default_storage_plugin?: string | null, default_function_plugin?: string | null, default_locale?: string | null, idle_tenant_retention_days?: number | null, auto_soft_delete_idle_tenants?: boolean | null } | null } | null };
+export type GetSettingsQuery = { __typename?: 'QueryType', currentProject?: { __typename?: 'ProjectModel', id?: string | null, name?: string | null, description?: string | null, project_icon?: string | null, roles?: { [key: string]: any } | null, project_secret_key?: string | null, created_at?: string | null, settings?: { __typename?: 'ProjectSettings', locals?: Array<string | null> | null, enable_revision_history?: boolean | null, system_graphql_hooks?: boolean | null, default_storage_plugin?: string | null, default_function_plugin?: string | null, default_locale?: string | null, idle_tenant_retention_days?: number | null, auto_soft_delete_idle_tenants?: boolean | null, client_runtime?: { __typename?: 'ProjectClientRuntime', android?: { __typename?: 'PlatformClientRuntime', min_version_name?: string | null, min_build_number?: number | null, force_update?: boolean | null, store_url?: string | null, message_en?: string | null, message_bn?: string | null, maintenance?: boolean | null, maintenance_hours?: number | null, extras?: { [key: string]: any } | null } | null, ios?: { __typename?: 'PlatformClientRuntime', min_version_name?: string | null, min_build_number?: number | null, force_update?: boolean | null, store_url?: string | null, message_en?: string | null, message_bn?: string | null, maintenance?: boolean | null, maintenance_hours?: number | null, extras?: { [key: string]: any } | null } | null, web?: { __typename?: 'PlatformClientRuntime', min_version_name?: string | null, min_build_number?: number | null, force_update?: boolean | null, store_url?: string | null, message_en?: string | null, message_bn?: string | null, maintenance?: boolean | null, maintenance_hours?: number | null, extras?: { [key: string]: any } | null } | null } | null } | null } | null };
 
 export type SearchUsersQueryVariables = Exact<{
   project_id: Scalars['String']['input'];
@@ -3584,6 +4255,24 @@ export type SearchUsersQueryVariables = Exact<{
 export type SearchUsersQuery = { __typename?: 'QueryType', searchUsers?: { __typename?: 'SearchUsersPayload', count?: number | null, users?: Array<{ __typename?: 'UserItem', id?: string | null, email?: string | null, username?: string | null, phone?: string | null, role?: string | null, provider?: string | null, status?: string | null, created_at?: string | null, updated_at?: string | null } | null> | null } | null };
 
 
+export class TypedDocumentString<TResult, TVariables>
+  extends String
+  implements DocumentTypeDecoration<TResult, TVariables>
+{
+  __apiType?: NonNullable<DocumentTypeDecoration<TResult, TVariables>['__apiType']>;
+  private value: string;
+  public __meta__?: Record<string, any> | undefined;
+
+  constructor(value: string, __meta__?: Record<string, any> | undefined) {
+    super(value);
+    this.value = value;
+    this.__meta__ = __meta__;
+  }
+
+  override toString(): string & DocumentTypeDecoration<TResult, TVariables> {
+    return this.value;
+  }
+}
 
 export const UpsertFunctionToProjectDocument = new TypedDocumentString(`
     mutation upsertFunctionToProject($name: String!, $description: String, $function_connected: Boolean, $function_provider_id: String, $provider_exported_variable: String, $function_exported_variable: String, $graphql_schema_type: String, $function_path: String, $runtime_config: Function_Provider_Config_Payload, $env_vars: [Function_Provider_Env_Vars_Payload], $request: String, $request_payload_is_optional: Boolean, $response: String, $response_is_array: Boolean, $update: Boolean, $source: String, $trigger_type: String, $language: String, $capabilities: [String]) {
@@ -4404,6 +5093,57 @@ export const useDuplicateRoleInProjectMutation = <
 
 useDuplicateRoleInProjectMutation.fetcher = (variables: DuplicateRoleInProjectMutationVariables, options?: RequestInit['headers']) => graphqlFetcher<DuplicateRoleInProjectMutation, DuplicateRoleInProjectMutationVariables>(DuplicateRoleInProjectDocument, variables, options);
 
+export const ApproveSchemaChangesDocument = new TypedDocumentString(`
+    mutation approveSchemaChanges($changeset_id: String!, $message: String) {
+  approveSchemaChanges(changeset_id: $changeset_id, message: $message) {
+    version
+    changeset_id
+    message
+    status
+    total
+    done
+  }
+}
+    `);
+
+export const useApproveSchemaChangesMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<ApproveSchemaChangesMutation, TError, ApproveSchemaChangesMutationVariables, TContext>) => {
+    
+    return useMutation<ApproveSchemaChangesMutation, TError, ApproveSchemaChangesMutationVariables, TContext>(
+      {
+    mutationKey: ['approveSchemaChanges'],
+    mutationFn: (variables?: ApproveSchemaChangesMutationVariables) => graphqlFetcher<ApproveSchemaChangesMutation, ApproveSchemaChangesMutationVariables>(ApproveSchemaChangesDocument, variables)(),
+    ...options
+  }
+    )};
+
+
+useApproveSchemaChangesMutation.fetcher = (variables: ApproveSchemaChangesMutationVariables, options?: RequestInit['headers']) => graphqlFetcher<ApproveSchemaChangesMutation, ApproveSchemaChangesMutationVariables>(ApproveSchemaChangesDocument, variables, options);
+
+export const DiscardSchemaDraftDocument = new TypedDocumentString(`
+    mutation discardSchemaDraft($changeset_id: String!) {
+  discardSchemaDraft(changeset_id: $changeset_id)
+}
+    `);
+
+export const useDiscardSchemaDraftMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DiscardSchemaDraftMutation, TError, DiscardSchemaDraftMutationVariables, TContext>) => {
+    
+    return useMutation<DiscardSchemaDraftMutation, TError, DiscardSchemaDraftMutationVariables, TContext>(
+      {
+    mutationKey: ['discardSchemaDraft'],
+    mutationFn: (variables?: DiscardSchemaDraftMutationVariables) => graphqlFetcher<DiscardSchemaDraftMutation, DiscardSchemaDraftMutationVariables>(DiscardSchemaDraftDocument, variables)(),
+    ...options
+  }
+    )};
+
+
+useDiscardSchemaDraftMutation.fetcher = (variables: DiscardSchemaDraftMutationVariables, options?: RequestInit['headers']) => graphqlFetcher<DiscardSchemaDraftMutation, DiscardSchemaDraftMutationVariables>(DiscardSchemaDraftDocument, variables, options);
+
 export const UpdateSettingGeneralDocument = new TypedDocumentString(`
     mutation updateSettingGeneral($name: String, $description: String) {
   updateProject(name: $name, description: $description) {
@@ -4455,9 +5195,39 @@ export const UpdateSettingsDocument = new TypedDocumentString(`
       idle_tenant_retention_days
       auto_soft_delete_idle_tenants
       client_runtime {
-        android { min_version_name min_build_number force_update store_url message_en message_bn maintenance maintenance_hours extras }
-        ios { min_version_name min_build_number force_update store_url message_en message_bn maintenance maintenance_hours extras }
-        web { min_version_name min_build_number force_update store_url message_en message_bn maintenance maintenance_hours extras }
+        android {
+          min_version_name
+          min_build_number
+          force_update
+          store_url
+          message_en
+          message_bn
+          maintenance
+          maintenance_hours
+          extras
+        }
+        ios {
+          min_version_name
+          min_build_number
+          force_update
+          store_url
+          message_en
+          message_bn
+          maintenance
+          maintenance_hours
+          extras
+        }
+        web {
+          min_version_name
+          min_build_number
+          force_update
+          store_url
+          message_en
+          message_bn
+          maintenance
+          maintenance_hours
+          extras
+        }
       }
     }
   }
@@ -5843,6 +6613,179 @@ usePreviewSchemaRelationTransitionQuery.getKey = (variables: PreviewSchemaRelati
 
 usePreviewSchemaRelationTransitionQuery.fetcher = (variables: PreviewSchemaRelationTransitionQueryVariables, options?: RequestInit['headers']) => graphqlFetcher<PreviewSchemaRelationTransitionQuery, PreviewSchemaRelationTransitionQueryVariables>(PreviewSchemaRelationTransitionDocument, variables, options);
 
+export const SchemaVersioningStatusDocument = new TypedDocumentString(`
+    query schemaVersioningStatus {
+  schemaVersioningStatus {
+    enabled
+    active_version
+    has_draft
+    changeset_id
+    changeset_status
+    pending_operations
+    publish_total
+    publish_done
+    error
+  }
+}
+    `);
+
+export const useSchemaVersioningStatusQuery = <
+      TData = SchemaVersioningStatusQuery,
+      TError = unknown
+    >(
+      variables?: SchemaVersioningStatusQueryVariables,
+      options?: Omit<UseQueryOptions<SchemaVersioningStatusQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<SchemaVersioningStatusQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<SchemaVersioningStatusQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['schemaVersioningStatus'] : ['schemaVersioningStatus', variables],
+    queryFn: graphqlFetcher<SchemaVersioningStatusQuery, SchemaVersioningStatusQueryVariables>(SchemaVersioningStatusDocument, variables),
+    ...options
+  }
+    )};
+
+useSchemaVersioningStatusQuery.getKey = (variables?: SchemaVersioningStatusQueryVariables) => variables === undefined ? ['schemaVersioningStatus'] : ['schemaVersioningStatus', variables];
+
+
+useSchemaVersioningStatusQuery.fetcher = (variables?: SchemaVersioningStatusQueryVariables, options?: RequestInit['headers']) => graphqlFetcher<SchemaVersioningStatusQuery, SchemaVersioningStatusQueryVariables>(SchemaVersioningStatusDocument, variables, options);
+
+export const SchemaDiffDocument = new TypedDocumentString(`
+    query schemaDiff($changeset_id: String) {
+  schemaDiff(changeset_id: $changeset_id)
+}
+    `);
+
+export const useSchemaDiffQuery = <
+      TData = SchemaDiffQuery,
+      TError = unknown
+    >(
+      variables?: SchemaDiffQueryVariables,
+      options?: Omit<UseQueryOptions<SchemaDiffQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<SchemaDiffQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<SchemaDiffQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['schemaDiff'] : ['schemaDiff', variables],
+    queryFn: graphqlFetcher<SchemaDiffQuery, SchemaDiffQueryVariables>(SchemaDiffDocument, variables),
+    ...options
+  }
+    )};
+
+useSchemaDiffQuery.getKey = (variables?: SchemaDiffQueryVariables) => variables === undefined ? ['schemaDiff'] : ['schemaDiff', variables];
+
+
+useSchemaDiffQuery.fetcher = (variables?: SchemaDiffQueryVariables, options?: RequestInit['headers']) => graphqlFetcher<SchemaDiffQuery, SchemaDiffQueryVariables>(SchemaDiffDocument, variables, options);
+
+export const SchemaPreviewDocument = new TypedDocumentString(`
+    query schemaPreview($source: String, $version: Int) {
+  schemaPreview(source: $source, version: $version)
+}
+    `);
+
+export const useSchemaPreviewQuery = <
+      TData = SchemaPreviewQuery,
+      TError = unknown
+    >(
+      variables?: SchemaPreviewQueryVariables,
+      options?: Omit<UseQueryOptions<SchemaPreviewQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<SchemaPreviewQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<SchemaPreviewQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['schemaPreview'] : ['schemaPreview', variables],
+    queryFn: graphqlFetcher<SchemaPreviewQuery, SchemaPreviewQueryVariables>(SchemaPreviewDocument, variables),
+    ...options
+  }
+    )};
+
+useSchemaPreviewQuery.getKey = (variables?: SchemaPreviewQueryVariables) => variables === undefined ? ['schemaPreview'] : ['schemaPreview', variables];
+
+
+useSchemaPreviewQuery.fetcher = (variables?: SchemaPreviewQueryVariables, options?: RequestInit['headers']) => graphqlFetcher<SchemaPreviewQuery, SchemaPreviewQueryVariables>(SchemaPreviewDocument, variables, options);
+
+export const SchemaChangeEventsDocument = new TypedDocumentString(`
+    query schemaChangeEvents($changeset_id: String) {
+  schemaChangeEvents(changeset_id: $changeset_id) {
+    event_type
+    actor_id
+    created_at
+    payload_json
+  }
+}
+    `);
+
+export const useSchemaChangeEventsQuery = <
+      TData = SchemaChangeEventsQuery,
+      TError = unknown
+    >(
+      variables?: SchemaChangeEventsQueryVariables,
+      options?: Omit<UseQueryOptions<SchemaChangeEventsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<SchemaChangeEventsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<SchemaChangeEventsQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['schemaChangeEvents'] : ['schemaChangeEvents', variables],
+    queryFn: graphqlFetcher<SchemaChangeEventsQuery, SchemaChangeEventsQueryVariables>(SchemaChangeEventsDocument, variables),
+    ...options
+  }
+    )};
+
+useSchemaChangeEventsQuery.getKey = (variables?: SchemaChangeEventsQueryVariables) => variables === undefined ? ['schemaChangeEvents'] : ['schemaChangeEvents', variables];
+
+
+useSchemaChangeEventsQuery.fetcher = (variables?: SchemaChangeEventsQueryVariables, options?: RequestInit['headers']) => graphqlFetcher<SchemaChangeEventsQuery, SchemaChangeEventsQueryVariables>(SchemaChangeEventsDocument, variables, options);
+
+export const SchemaChangeExecutionRecordsDocument = new TypedDocumentString(`
+    query schemaChangeExecutionRecords($changeset_id: String, $version: Int, $limit: Int, $offset: Int) {
+  schemaChangeExecutionRecords(
+    changeset_id: $changeset_id
+    version: $version
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    operation_id
+    sequence
+    scope_kind
+    target_name
+    action_key
+    impact
+    requires_ddl
+    retryable
+    system_message
+    project_message
+    local_status
+    remote_status
+    status
+    error
+    attempt_count
+    created_at
+  }
+}
+    `);
+
+export const useSchemaChangeExecutionRecordsQuery = <
+      TData = SchemaChangeExecutionRecordsQuery,
+      TError = unknown
+    >(
+      variables?: SchemaChangeExecutionRecordsQueryVariables,
+      options?: Omit<UseQueryOptions<SchemaChangeExecutionRecordsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<SchemaChangeExecutionRecordsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<SchemaChangeExecutionRecordsQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['schemaChangeExecutionRecords'] : ['schemaChangeExecutionRecords', variables],
+    queryFn: graphqlFetcher<SchemaChangeExecutionRecordsQuery, SchemaChangeExecutionRecordsQueryVariables>(SchemaChangeExecutionRecordsDocument, variables),
+    ...options
+  }
+    )};
+
+useSchemaChangeExecutionRecordsQuery.getKey = (variables?: SchemaChangeExecutionRecordsQueryVariables) => variables === undefined ? ['schemaChangeExecutionRecords'] : ['schemaChangeExecutionRecords', variables];
+
+
+useSchemaChangeExecutionRecordsQuery.fetcher = (variables?: SchemaChangeExecutionRecordsQueryVariables, options?: RequestInit['headers']) => graphqlFetcher<SchemaChangeExecutionRecordsQuery, SchemaChangeExecutionRecordsQueryVariables>(SchemaChangeExecutionRecordsDocument, variables, options);
+
 export const GetSettingsWebhooksDocument = new TypedDocumentString(`
     query getSettingsWebhooks {
   listWebHooks {
@@ -6061,9 +7004,39 @@ export const GetSettingsDocument = new TypedDocumentString(`
       idle_tenant_retention_days
       auto_soft_delete_idle_tenants
       client_runtime {
-        android { min_version_name min_build_number force_update store_url message_en message_bn maintenance maintenance_hours extras }
-        ios { min_version_name min_build_number force_update store_url message_en message_bn maintenance maintenance_hours extras }
-        web { min_version_name min_build_number force_update store_url message_en message_bn maintenance maintenance_hours extras }
+        android {
+          min_version_name
+          min_build_number
+          force_update
+          store_url
+          message_en
+          message_bn
+          maintenance
+          maintenance_hours
+          extras
+        }
+        ios {
+          min_version_name
+          min_build_number
+          force_update
+          store_url
+          message_en
+          message_bn
+          maintenance
+          maintenance_hours
+          extras
+        }
+        web {
+          min_version_name
+          min_build_number
+          force_update
+          store_url
+          message_en
+          message_bn
+          maintenance
+          maintenance_hours
+          extras
+        }
       }
     }
     created_at

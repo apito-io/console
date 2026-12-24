@@ -33,11 +33,6 @@ const config: CodegenConfig = {
   generates: {
     "./src/generated_gql/tanstack-query.ts": {
       plugins: [
-        {
-          add: {
-            content: "import { TypedDocumentString } from '../lib/typedDocumentString';",
-          },
-        },
         "typescript",
         "typescript-operations",
         "typescript-react-query",
