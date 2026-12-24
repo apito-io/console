@@ -51,8 +51,10 @@ export type CatalogPlugin = {
   compatible?: boolean;
   platform_supported?: boolean;
   blocked_reason?: string;
-  /** Installed plugins: "catalog" (installed from the catalog) or "local" (plugins folder). */
-  source?: "catalog" | "local";
+  /** Installed plugins: "catalog" (signed catalog), "repository" (a plugin repository) or "local" (plugins folder). */
+  source?: "catalog" | "repository" | "local";
+  /** The plugin repository this entry comes from (empty: the signed catalog). */
+  source_repository?: string;
   /** What the installed plugin's own config.yml says. */
   installed_manifest?: {
     name?: string;
@@ -74,7 +76,78 @@ export type PluginCatalogResponse = {
   arch?: string;
   engine_version?: string;
   plugins?: CatalogPlugin[];
+  official?: OfficialRepository;
+  repositories?: PluginRepository[];
 };
+
+/** The default signed repository: always first, cannot be removed. */
+export type OfficialRepository = { url: string; enabled: boolean; error?: string };
+
+export type PluginRepositoryKind = "community" | "third_party" | "private";
+
+/** A GitHub repository whose releases carry a plugin. The token is never returned. */
+export type PluginRepository = {
+  id: string;
+  name: string;
+  kind: PluginRepositoryKind;
+  url: string;
+  enabled: boolean;
+  include_prereleases?: boolean;
+  has_token: boolean;
+  token_hint?: string;
+  created_by?: string;
+  created_at?: string;
+  updated_at?: string;
+  plugin_id?: string;
+  latest_version?: string;
+  checked_at?: string;
+  error?: string;
+};
+
+export type PluginRepositoryInput = {
+  name?: string;
+  kind?: PluginRepositoryKind;
+  url?: string;
+  enabled?: boolean;
+  include_prereleases?: boolean;
+  /** Omit to keep the saved token; "" removes it. */
+  token?: string;
+};
+
+export const PLUGIN_REPOSITORIES_PATH = "/system/plugin/repositories";
+
+export async function fetchPluginRepositories(
+  refresh = false,
+): Promise<{ official: OfficialRepository; repositories: PluginRepository[] }> {
+  const { data } = await httpService.get<{ official: OfficialRepository; repositories: PluginRepository[] }>(
+    refresh ? `${PLUGIN_REPOSITORIES_PATH}?refresh=1` : PLUGIN_REPOSITORIES_PATH,
+  );
+  return data;
+}
+
+export async function createPluginRepository(input: PluginRepositoryInput): Promise<PluginRepository> {
+  const { data } = await httpService.post<{ repository: PluginRepository }>(PLUGIN_REPOSITORIES_PATH, input);
+  return data.repository;
+}
+
+export async function updatePluginRepository(id: string, input: PluginRepositoryInput): Promise<PluginRepository> {
+  const { data } = await httpService.patch<{ repository: PluginRepository }>(
+    `${PLUGIN_REPOSITORIES_PATH}/${encodeURIComponent(id)}`,
+    input,
+  );
+  return data.repository;
+}
+
+export async function deletePluginRepository(id: string): Promise<void> {
+  await httpService.delete(`${PLUGIN_REPOSITORIES_PATH}/${encodeURIComponent(id)}`);
+}
+
+export async function checkPluginRepository(id: string): Promise<PluginRepository> {
+  const { data } = await httpService.post<{ repository: PluginRepository }>(
+    `${PLUGIN_REPOSITORIES_PATH}/${encodeURIComponent(id)}/check`,
+  );
+  return data.repository;
+}
 
 export type PluginOpResponse = {
   success: boolean;
@@ -85,6 +158,12 @@ export type PluginOpResponse = {
 
 export async function fetchPluginCatalog(): Promise<PluginCatalogResponse> {
   const { data } = await httpService.get<PluginCatalogResponse>(PLUGIN_CATALOG_PATH);
+  return data;
+}
+
+/** The catalog with every plugin repository read again from GitHub now. */
+export async function fetchPluginCatalogFresh(): Promise<PluginCatalogResponse> {
+  const { data } = await httpService.get<PluginCatalogResponse>(`${PLUGIN_CATALOG_PATH}?refresh=1`);
   return data;
 }
 
@@ -181,6 +260,7 @@ export function withInstalledManifest(p: CatalogPlugin): CatalogPlugin {
 export function installSourceLabel(p: CatalogPlugin): string | null {
   // Engines before the source field report nothing: show no label rather than a guess.
   if (!p.installed || !p.source) return null;
+  if (p.source === "repository") return "From repository";
   return p.source === "catalog" ? "From catalog" : "Local";
 }
 
@@ -188,12 +268,18 @@ export function installSourceLabel(p: CatalogPlugin): string | null {
 export function localNewerNote(p: CatalogPlugin): string | null {
   if (!p.installed || !p.local_newer || !p.plugin_version) return null;
   const installed = p.installed_version ? withV(p.installed_version) : "This build";
-  return `${installed} is newer than the catalog's ${withV(p.plugin_version)}.`;
+  return `${installed} is a local build, newer than the published ${withV(p.plugin_version)}.`;
 }
 
 export function catalogVersionLabel(p: CatalogPlugin): string | null {
   if (!p.plugin_version) return null;
   if (p.status === "catalog-stub" || p.status === "installed-local") return null;
+  if (p.installed) {
+    // A local build ahead of the release: that release is not "latest" here.
+    if (p.local_newer) return `published ${withV(p.plugin_version)}`;
+    // Up to date: the installed label already says the version.
+    if (p.installed_version && withV(p.installed_version) === withV(p.plugin_version)) return null;
+  }
   return `latest ${withV(p.plugin_version)}`;
 }
 

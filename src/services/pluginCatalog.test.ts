@@ -88,6 +88,30 @@ describe("version labels", () => {
     expect(updateButtonLabel(p)).toBe("Update to v0.0.4");
   });
 
+  it("never calls an older release latest next to a newer local build", () => {
+    const p: CatalogPlugin = {
+      ...discord,
+      status: "available",
+      plugin_version: "0.1.1",
+      installed: true,
+      installed_version: "0.2.0",
+      local_newer: true,
+    };
+    expect(catalogVersionLabel(p)).toBe("published v0.1.1");
+    expect(installedVersionLabel(p)).toBe("installed v0.2.0");
+  });
+
+  it("shows one version when the install is up to date", () => {
+    const p: CatalogPlugin = {
+      ...discord,
+      plugin_version: "0.1.1",
+      installed: true,
+      installed_version: "v0.1.1",
+    };
+    expect(catalogVersionLabel(p)).toBeNull();
+    expect(installedVersionLabel(p)).toBe("installed v0.1.1");
+  });
+
   it("omits installed label when not installed", () => {
     expect(installedVersionLabel({ ...discord, plugin_version: "0.0.4" })).toBeNull();
     expect(catalogVersionLabel({ ...discord, plugin_version: "0.0.4" })).toBe("latest v0.0.4");
@@ -125,7 +149,7 @@ describe("installed plugins", () => {
 
   it("notes a local build newer than the catalog", () => {
     expect(localNewerNote({ ...local, plugin_version: "0.0.1", local_newer: true })).toBe(
-      "v0.2.0 is newer than the catalog's v0.0.1.",
+      "v0.2.0 is a local build, newer than the published v0.0.1.",
     );
     expect(localNewerNote(local)).toBeNull();
     expect(installSourceLabel({ id: "x", name: "x" })).toBeNull();
