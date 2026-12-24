@@ -3,6 +3,7 @@ import type { ErrorInfo } from "react";
 import { useParams } from "../router/navigation";
 import { usePluginManager } from "./PluginManager";
 import type { LoadedPlugin, PluginRoute } from "./types";
+import { pluginPageNotice } from "./pluginPageNotice";
 import { Spin, Result, Alert } from "antd";
 
 // Error Boundary for individual plugin components
@@ -140,6 +141,17 @@ export const PluginRouter: React.FC = () => {
     return <PluginNotFound pluginName={pluginName} />;
   }
 
+  const notice = pluginPageNotice(plugin.config);
+  if (notice && notice.kind !== "declarative") {
+    return (
+      <Result
+        status={notice.kind === "blocked" ? "warning" : "info"}
+        title={plugin.config.displayName || pluginName}
+        subTitle={notice.message}
+      />
+    );
+  }
+
   const currentRoute = route || "/";
   const matchingRoute = plugin.config.routes?.find((r: PluginRoute) => {
     if (r.path === "/") return currentRoute === "/";
@@ -148,7 +160,7 @@ export const PluginRouter: React.FC = () => {
 
   const ComponentToRender = resolvePluginPage(plugin, matchingRoute?.component);
 
-  if (ComponentToRender && !plugin.config.blockedReason) {
+  if (ComponentToRender) {
     return (
       <PluginComponentErrorBoundary pluginName={pluginName}>
         <Suspense fallback={<PluginLoadingFallback pluginName={pluginName} />}>
@@ -160,13 +172,13 @@ export const PluginRouter: React.FC = () => {
     );
   }
 
-  if (!matchingRoute || plugin.config.declarative || plugin.config.blockedReason) {
+  if (!matchingRoute || notice) {
     return (
       <Result
-        status={plugin.config.blockedReason ? "warning" : "info"}
+        status="info"
         title={plugin.config.displayName || pluginName}
         subTitle={
-          plugin.config.blockedReason ||
+          notice?.message ??
           "This plugin has no signed Console bundle. Open Project Settings → Plugins to configure it."
         }
       />
