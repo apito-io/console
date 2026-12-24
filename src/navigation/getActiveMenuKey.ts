@@ -18,7 +18,6 @@ export function getActiveMenuKey(pathname: string): string {
   if (path.includes("/access-token") || path.includes("/sync")) return "access-token";
   if (path.includes("/mcp")) return "mcp";
   if (path === "/cli" || path.startsWith("/cli/")) return "cli";
-  if (path.includes("/ai-builder")) return "ai-builder";
   if (path.includes("/instances")) return "instances";
   if (path.includes("/administrator/database")) return "database-connections";
   if (path.includes("/system-api")) return "system-api";
