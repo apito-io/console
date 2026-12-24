@@ -3,7 +3,7 @@ import { pluginRestPath } from "./pluginRest";
 
 describe("pluginRestPath", () => {
   it("mounts workspace-only plugins without their id", () => {
-    expect(pluginRestPath("hc-x", "/partner/options", ["system.rest"])).toBe("/plugin/partner/options");
+    expect(pluginRestPath("hc-x", "/leads/options", ["system.rest"])).toBe("/plugin/leads/options");
   });
   it("mounts project plugins under their id", () => {
     expect(pluginRestPath("hc-x", "options", ["project.rest"])).toBe("/plugin/hc-x/options");

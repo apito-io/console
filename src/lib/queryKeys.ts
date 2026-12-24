@@ -31,11 +31,6 @@ export const subscriptionKeys = {
   instances: () => [...subscriptionKeys.all, "instances"] as const,
 };
 
-export const partnerKeys = {
-  all: ["partners"] as const,
-  list: (q?: string) => [...partnerKeys.all, "list", q ?? ""] as const,
-};
-
 export const pluginRegistryKeys = {
   all: ["plugins"] as const,
   registry: (projectId?: string) =>

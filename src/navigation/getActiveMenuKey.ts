@@ -27,7 +27,6 @@ export function getActiveMenuKey(pathname: string): string {
   if (path.includes("/backups")) return "backups";
   if (path.includes("/administrator/plugins")) return "administrator-plugins";
   if (path.includes("/invoice-settings")) return "invoice-settings";
-  if (path.includes("/channel-monetization") || path.includes("/partners")) return "partners";
   if (path.includes("/subscriptions")) return "subscriptions";
   if (path.includes("/administrator/logs") || path.includes("/audit-log") || path.includes("/slow-queries") || path.includes("/logs"))
     return "logs";

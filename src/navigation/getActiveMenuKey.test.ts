@@ -21,11 +21,6 @@ describe("getActiveMenuKey", () => {
   it("maps subscriptions", () => {
     expect(getActiveMenuKey("/subscriptions")).toBe("subscriptions");
   });
-  it("maps partners", () => {
-    expect(getActiveMenuKey("/partners")).toBe("partners");
-    expect(getActiveMenuKey("/channel-monetization")).toBe("partners");
-    expect(getActiveMenuKey("/invoice-settings")).toBe("invoice-settings");
-  });
   it("maps system-db", () => {
     expect(getActiveMenuKey("/system-db")).toBe("system-db");
     expect(getActiveMenuKey("/administrator/system-db")).toBe("system-db");
