@@ -42,7 +42,7 @@ import PaymentProvidersPage from "../pages/settings/payments/PaymentProvidersPag
 import LogicPage from "../pages/logic";
 import StoragePage from "../pages/storage";
 import { ProjectPluginsPage } from "../pages/plugins";
-import { PluginRouter } from "../plugins/PluginRouter";
+import { PluginRouter, WorkspacePluginRouter } from "../plugins/PluginRouter";
 
 const RootShell = () => (
   <AuthProvider>
@@ -182,12 +182,12 @@ const routeTree = rootRoute.addChildren([
     createRoute({
       getParentRoute: () => projectSpaceRoute,
       path: "/plugin/$pluginName",
-      component: PluginRouter,
+      component: WorkspacePluginRouter,
     }),
     createRoute({
       getParentRoute: () => projectSpaceRoute,
       path: "/plugin/$pluginName/$",
-      component: PluginRouter,
+      component: WorkspacePluginRouter,
     }),
   ]),
   consoleRoute.addChildren([

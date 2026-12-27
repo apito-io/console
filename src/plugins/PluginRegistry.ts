@@ -11,6 +11,8 @@ export interface EnginePluginManifestEntry {
   title?: string;
   capabilities?: string[];
   activated?: boolean;
+  /** Has workspace sidebar entries and is turned on in a project the caller belongs to. */
+  workspace_activated?: boolean;
   official?: boolean;
   signed?: boolean;
   publisher?: string;
@@ -212,6 +214,7 @@ class PluginRegistry {
       official: Boolean(entry.official),
       signed: Boolean(entry.signed),
       activated: Boolean(entry.activated),
+      workspaceActivated: Boolean(entry.workspace_activated),
       declarative,
       blockedReason,
       contributions,
@@ -244,8 +247,11 @@ class PluginRegistry {
       }));
     }
 
+    // Workspace pages belong to the workspace, not the project open right now: they show
+    // when the plugin is on in any of the caller's projects.
+    const workspaceOn = Boolean(entry.activated || entry.workspace_activated);
     if (
-      entry.activated &&
+      workspaceOn &&
       !blockedReason &&
       ((entry.capabilities || []).includes("console.routes") ||
         contributions?.ui?.ui_available)
@@ -275,7 +281,7 @@ class PluginRegistry {
     }
 
     if (
-      entry.activated &&
+      workspaceOn &&
       entry.official &&
       entry.signed &&
       entry.bundle_url &&
@@ -294,9 +300,11 @@ class PluginRegistry {
             ? fromBundle.config.routes
             : config.routes,
           components,
-          fields: fromBundle?.config.fields?.length
-            ? fromBundle.config.fields
-            : config.fields,
+          // Fields are per project: only where the plugin is on in this project.
+          fields:
+            entry.activated && fromBundle?.config.fields?.length
+              ? fromBundle.config.fields
+              : config.fields,
           // The manifest decides where the settings page sits; the bundle names its component.
           settings:
             config.settings || fromBundle?.config.settings

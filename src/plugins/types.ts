@@ -65,6 +65,8 @@ export interface PluginConfig {
   official?: boolean
   signed?: boolean
   activated?: boolean
+  /** On in at least one of the caller's projects; workspace pages follow this. */
+  workspaceActivated?: boolean
   declarative?: boolean
   blockedReason?: string
   contributions?: PluginContributions

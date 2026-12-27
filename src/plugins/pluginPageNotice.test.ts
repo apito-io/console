@@ -25,4 +25,20 @@ describe("pluginPageNotice", () => {
   it("explains a declarative plugin", () => {
     expect(pluginPageNotice({ ...base, declarative: true })?.kind).toBe("declarative");
   });
+
+  it("opens a workspace page in a project where the plugin is off, if it is on in another of yours", () => {
+    expect(pluginPageNotice({ ...base, activated: false, workspaceActivated: true }, "workspace")).toBeNull();
+    // The project console still follows the project.
+    expect(pluginPageNotice({ ...base, activated: false, workspaceActivated: true })?.kind).toBe("inactive");
+  });
+
+  it("explains a workspace page whose plugin is on in none of your projects", () => {
+    const n = pluginPageNotice({ ...base, activated: false, workspaceActivated: false }, "workspace");
+    expect(n?.kind).toBe("inactive");
+    expect(n?.message).toContain("not turned on in any of your projects");
+  });
+
+  it("still blocks a blocked workspace plugin", () => {
+    expect(pluginPageNotice({ ...base, workspaceActivated: true, blockedReason: "unsigned" }, "workspace")?.kind).toBe("blocked");
+  });
 });

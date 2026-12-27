@@ -89,7 +89,13 @@ function pluginSplatToRoute(splat?: string): string {
   return splat.startsWith("/") ? splat : `/${splat}`;
 }
 
-export const PluginRouter: React.FC = () => {
+type PluginRouterProps = {
+  /** workspace: a workspace sidebar page (/plugin/…), on when the plugin is on in any of
+   * the caller's projects; project (default): the project console (/console/plugin/…). */
+  scope?: "project" | "workspace";
+};
+
+export const PluginRouter: React.FC<PluginRouterProps> = ({ scope = "project" }) => {
   const params = useParams<{
     pluginName?: string;
     _splat?: string;
@@ -141,7 +147,7 @@ export const PluginRouter: React.FC = () => {
     return <PluginNotFound pluginName={pluginName} />;
   }
 
-  const notice = pluginPageNotice(plugin.config);
+  const notice = pluginPageNotice(plugin.config, scope);
   if (notice && notice.kind !== "declarative") {
     return (
       <Result
@@ -212,5 +218,8 @@ function resolvePluginPage(
   }
   return null;
 }
+
+/** The workspace sidebar's plugin pages (/plugin/$pluginName). */
+export const WorkspacePluginRouter: React.FC = () => <PluginRouter scope="workspace" />;
 
 export default PluginRouter;
