@@ -231,6 +231,50 @@ button.console-nav-model-item.active,
   border-top: 1px solid var(--console-border-muted);
 }
 
+.console-sidebar-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 4px;
+}
+
+.console-nav-icon {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: var(--console-radius-md);
+  background: transparent;
+  color: var(--console-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.console-nav-icon-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.console-nav-icon:hover {
+  background: var(--console-surface-muted);
+  color: var(--console-text);
+}
+
+.console-nav-icon.active {
+  background: var(--apito-color-fill-active);
+  color: var(--console-primary);
+}
+
 .console-sidebar-add-model {
   padding: 8px 12px 0;
   flex-shrink: 0;
@@ -667,6 +711,7 @@ button.console-nav-model-item.active,
 
 :is(
     .console-nav-item,
+    .console-nav-icon,
     .console-nav-model-item,
     .console-sidebar-section-toggle,
     .console-sidebar-brand,

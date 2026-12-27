@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { ArrowRight, ChevronDown, ChevronRight, FolderKanban, Puzzle } from "lucide-react";
 import { useLocation, useNavigate } from "../../router/navigation";
 import {
@@ -74,6 +74,38 @@ const NavRow: React.FC<{ item: ProjectNavItem }> = ({ item }) => {
         </div>
       ) : null}
     </>
+  );
+};
+
+/** A group shown under its label as a compact row: each item an icon with its short name under it. */
+const NavIconRow: React.FC<{ group: ProjectNavGroup }> = ({ group }) => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  return (
+    <section className="console-sidebar-section" aria-label={group.label}>
+      {group.label ? <div className="console-sidebar-section-label">{group.label}</div> : null}
+      <div className="console-sidebar-icon-row" role="group" aria-label={group.label}>
+        {group.items.map((item) => {
+          const Icon = item.icon;
+          const active = isProjectNavActive(item, pathname);
+          return (
+            <Tooltip key={item.key} title={item.label} placement="top">
+              <button
+                type="button"
+                className={`console-nav-icon${active ? " active" : ""}`}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
+                onClick={() => navigate(item.path)}
+              >
+                <Icon size={16} strokeWidth={1.75} />
+                <span className="console-nav-icon-label">{item.shortLabel ?? item.label}</span>
+              </button>
+            </Tooltip>
+          );
+        })}
+      </div>
+    </section>
   );
 };
 
@@ -191,9 +223,13 @@ const ProjectSpaceSidebar: React.FC<ProjectSpaceSidebarProps> = ({
       <nav className="console-sidebar-nav" aria-label="Workspace">
         {groups
           .filter((group) => group !== footer)
-          .map((group) => (
-            <NavGroup key={group.key} group={group} />
-          ))}
+          .map((group) =>
+            group.layout === "icons" ? (
+              <NavIconRow key={group.key} group={group} />
+            ) : (
+              <NavGroup key={group.key} group={group} />
+            ),
+          )}
 
         {extensionNavItems.length > 0 ? (
           <section className="console-sidebar-section" aria-label="Plugins">

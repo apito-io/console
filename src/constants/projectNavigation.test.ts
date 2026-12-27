@@ -63,13 +63,18 @@ describe("buildProjectNavGroups", () => {
   });
 
   it("places host items in the fixed group order", () => {
-    expect(shape([item("logs", "platform"), item("plans", "billing"), item("teams", "people"), item("home")])).toEqual([
+    expect(shape([item("logs", "platform"), item("plugins", "engine"), item("plans", "billing"), item("teams", "people"), item("home")])).toEqual([
       ["main", ["projects", "home"]],
       ["people", ["teams"]],
-      ["developers", ["access-token", "mcp", "cli"]],
       ["billing", ["plans"]],
       ["platform", ["logs"]],
+      ["engine", ["plugins"]],
+      ["developers", ["access-token", "mcp", "cli"]],
     ]);
+  });
+
+  it("shows the developer tools as an icon row", () => {
+    expect(buildProjectNavGroups().find((g) => g.key === "developers")?.layout).toBe("icons");
   });
 
   it("keeps one item per key", () => {
@@ -98,8 +103,8 @@ describe("buildProjectNavGroups", () => {
     expect(groups.map((g) => [g.key, g.items.map((i) => i.key)])).toEqual([
       ["main", ["projects", "plugin-e"]],
       ["people", ["plugin-d"]],
-      ["developers", ["access-token", "mcp", "cli"]],
       ["billing", ["plugin-b", "subscriptions", "plugin-a", "invoice-settings", "plugin-c"]],
+      ["developers", ["access-token", "mcp", "cli"]],
     ]);
     expect(groups.find((g) => g.key === "people")?.items[0].group).toBe("people");
   });

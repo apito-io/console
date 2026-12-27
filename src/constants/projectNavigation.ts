@@ -21,6 +21,7 @@ export type ProjectNavGroupKey =
   | "developers"
   | "billing"
   | "platform"
+  | "engine"
   | "footer";
 
 export interface ProjectNavGroup {
@@ -29,6 +30,8 @@ export interface ProjectNavGroup {
   label?: string;
   /** Closed until opened by the user or by visiting one of its pages. */
   collapsible?: boolean;
+  /** "icons": a compact row of small buttons, each an icon with its short name under it. */
+  layout?: "list" | "icons";
   items: ProjectNavItem[];
 }
 
@@ -36,9 +39,10 @@ const PROJECT_NAV_GROUPS: Omit<ProjectNavGroup, "items">[] = [
   { key: "main" },
   { key: "build", label: "Build" },
   { key: "people", label: "People" },
-  { key: "developers", label: "Developers" },
   { key: "billing", label: "Billing" },
   { key: "platform", label: "Platform", collapsible: true },
+  { key: "engine", label: "Engine", collapsible: true },
+  { key: "developers", label: "Developers", layout: "icons" },
   { key: "footer" },
 ];
 
@@ -47,6 +51,8 @@ export interface ProjectNavItem {
   label: string;
   path: string;
   icon: LucideIcon;
+  /** Short name under the icon in an icon-row group ("Tokens"); defaults to label. */
+  shortLabel?: string;
   /** Sidebar group. Items without one sit at the top. */
   group?: ProjectNavGroupKey;
   /** Optional sub-pages, shown under the item while one of its paths is open. */
@@ -94,6 +100,7 @@ export const PROJECT_PRIMARY_NAV: ProjectNavItem[] = [
   {
     key: "access-token",
     label: "Access Tokens",
+    shortLabel: "Tokens",
     path: "/access-token",
     icon: KeyRound,
     group: "developers",
