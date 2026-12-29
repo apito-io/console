@@ -85,15 +85,13 @@ const McpDocsPage: React.FC = () => {
         title="Assistants start read-only"
         description={
           <>
-            Write and deploy tools return <Text code>CAPABILITY_DENIED</Text> until you create a
-            broader token.
+            A connection approved with <Text strong>MCP assistant</Text> (the default) sees only
+            the read tools. To let an assistant change schema and data, reconnect it and pick{" "}
+            <Text strong>MCP advanced</Text> on the approval screen. Schema changes stay in a
+            draft until you publish them here.
           </>
         }
-        action={
-          <Button onClick={() => navigate("/access-token?preset=mcp_assistant")}>
-            MCP tokens
-          </Button>
-        }
+        action={<Button onClick={() => navigate("/access-token")}>MCP tokens</Button>}
       />
 
       <Collapse
