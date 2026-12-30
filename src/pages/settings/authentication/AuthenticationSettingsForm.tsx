@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Button, Form, message } from "antd";
+import { Alert, Button, Form, message } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../contexts/AuthContext";
 import {
-  type UpdateProjectAuthenticationInput,
   useGetProjectAuthenticationQuery,
   useGetProjectRolesQuery,
   useUpdateProjectAuthenticationSettingsMutation,
@@ -12,36 +11,22 @@ import { settingsKeys } from "../../../lib/queryKeys";
 import { useSettingsPageMeta } from "../../../contexts/SettingsPageMetaContext";
 import { ConsoleCard } from "../../../components/console";
 import AuthenticationSettingsTabs, { type AuthSettingsTabKey } from "./AuthenticationSettingsTabs";
-import { OAUTH_PROVIDER_META, type OAuthProviderId } from "./OAuthProviderTab";
-
-const OAUTH_PROVIDERS: OAuthProviderId[] = ["google", "facebook", "github", "x", "linkedin"];
-
-function buildOAuthTabInput(
-  provider: OAuthProviderId,
-  values: Record<string, unknown>,
-): UpdateProjectAuthenticationInput {
-  const meta = OAUTH_PROVIDER_META[provider];
-  const input: UpdateProjectAuthenticationInput = {
-    [meta.enableField]: Boolean(values[meta.enableField]),
-    [meta.clientIdField]: String(values[meta.clientIdField] ?? "").trim(),
-    [meta.redirectUriField]: String(values[meta.redirectUriField] ?? "").trim(),
-  };
-  const secret = String(values[meta.clientSecretField] ?? "").trim();
-  if (secret !== "") {
-    input[meta.clientSecretField as keyof UpdateProjectAuthenticationInput] = secret as never;
-  }
-  return input;
-}
+import { OAUTH_PROVIDER_META } from "./OAuthProviderTab";
+import { buildAuthSettingsInput, storedAuthFormValues } from "./authSettingsInput";
 
 const AuthenticationSettingsForm: React.FC = () => {
+  const { decodeTokenData } = useAuth();
+  const projectId = decodeTokenData()?.project_id ?? "";
+  // A new project gets a fresh form, so nothing typed or loaded for the last one carries over.
+  return <ProjectAuthenticationSettingsForm key={projectId} projectId={projectId} />;
+};
+
+const ProjectAuthenticationSettingsForm: React.FC<{ projectId: string }> = ({ projectId }) => {
   const [form] = Form.useForm();
   const [activeTab, setActiveTab] = useState<AuthSettingsTabKey>("general");
   const queryClient = useQueryClient();
-  const { decodeTokenData } = useAuth();
-  const tokenData = decodeTokenData();
-  const projectId = tokenData?.project_id ?? "";
 
-  const { data, isLoading: loading } = useGetProjectAuthenticationQuery(
+  const { data, isError } = useGetProjectAuthenticationQuery(
     { _id: projectId },
     { enabled: Boolean(projectId) },
   );
@@ -68,6 +53,7 @@ const AuthenticationSettingsForm: React.FC = () => {
     });
 
   const snapshot = data?.getProject?.authentication_settings;
+  const ready = Boolean(snapshot);
 
   const hasSecrets = useMemo(
     () => ({
@@ -80,71 +66,24 @@ const AuthenticationSettingsForm: React.FC = () => {
     [snapshot],
   );
 
-  const initial = useMemo(() => {
-    if (!snapshot) {
-      return {
-        enable_general_auth: true,
-        enable_google_auth: false,
-        enable_facebook_auth: false,
-        enable_github_auth: false,
-        enable_x_auth: false,
-        enable_linkedin_auth: false,
-        general_authentication_method: "email",
-        google_client_id: "",
-        google_oauth_redirect_uri: "",
-        facebook_client_id: "",
-        facebook_oauth_redirect_uri: "",
-        github_client_id: "",
-        github_oauth_redirect_uri: "",
-        x_client_id: "",
-        x_oauth_redirect_uri: "",
-        linkedin_client_id: "",
-        linkedin_oauth_redirect_uri: "",
-        default_registration_role: "",
-      };
-    }
-    return {
-      enable_general_auth: Boolean(snapshot.enable_general_auth),
-      enable_google_auth: Boolean(snapshot.enable_google_auth),
-      enable_facebook_auth: Boolean(snapshot.enable_facebook_auth),
-      enable_github_auth: Boolean(snapshot.enable_github_auth),
-      enable_x_auth: Boolean(snapshot.enable_x_auth),
-      enable_linkedin_auth: Boolean(snapshot.enable_linkedin_auth),
-      general_authentication_method: snapshot.general_authentication_method || "email",
-      google_client_id: snapshot.google_client_id ?? "",
-      google_oauth_redirect_uri: snapshot.google_oauth_redirect_uri ?? "",
-      facebook_client_id: snapshot.facebook_client_id ?? "",
-      facebook_oauth_redirect_uri: snapshot.facebook_oauth_redirect_uri ?? "",
-      github_client_id: snapshot.github_client_id ?? "",
-      github_oauth_redirect_uri: snapshot.github_oauth_redirect_uri ?? "",
-      x_client_id: snapshot.x_client_id ?? "",
-      x_oauth_redirect_uri: snapshot.x_oauth_redirect_uri ?? "",
-      linkedin_client_id: snapshot.linkedin_client_id ?? "",
-      linkedin_oauth_redirect_uri: snapshot.linkedin_oauth_redirect_uri ?? "",
-      default_registration_role: snapshot.default_registration_role ?? "",
-    };
-  }, [snapshot]);
+  const stored = useMemo(() => (snapshot ? storedAuthFormValues(snapshot) : null), [snapshot]);
 
   useEffect(() => {
-    // Each tab is saved on its own. Keep what was typed in the others.
-    form.setFieldsValue(
-      Object.fromEntries(Object.entries(initial).filter(([name]) => !form.isFieldTouched(name))),
+    if (!stored) return;
+    // Fill in what is stored without marking it as edited (setFieldsValue would mark every
+    // field touched). Fields the admin is editing in another tab keep what they typed.
+    form.setFields(
+      Object.entries(stored)
+        .filter(([name]) => !form.isFieldTouched(name))
+        .map(([name, value]) => ({ name, value, touched: false })),
     );
-  }, [form, initial]);
+  }, [form, stored]);
 
   const onFinish = async (values: Record<string, unknown>) => {
-    let input: UpdateProjectAuthenticationInput;
-
-    if (activeTab === "general") {
-      const defaultRole = String(values.default_registration_role ?? "").trim();
-      input = {
-        enable_general_auth: Boolean(values.enable_general_auth),
-        general_authentication_method: String(values.general_authentication_method || "email"),
-        default_registration_role: defaultRole === "" ? null : defaultRole,
-      };
-    } else if (OAUTH_PROVIDERS.includes(activeTab)) {
-      input = buildOAuthTabInput(activeTab, values);
-    } else {
+    if (!stored) return;
+    const input = buildAuthSettingsInput(activeTab, values, stored);
+    if (!input) {
+      message.info("Nothing to save: these settings are unchanged");
       return;
     }
 
@@ -159,7 +98,12 @@ const AuthenticationSettingsForm: React.FC = () => {
     title: "Authentication",
     description: "How the users of your app sign in.",
     actions: (
-      <Button type="primary" onClick={() => form.submit()} loading={saving}>
+      <Button
+        type="primary"
+        onClick={() => form.submit()}
+        loading={saving}
+        disabled={!ready}
+      >
         Save {activeTab === "general" ? "password" : OAUTH_PROVIDER_META[activeTab].name} settings
       </Button>
     ),
@@ -167,7 +111,15 @@ const AuthenticationSettingsForm: React.FC = () => {
 
   return (
     <ConsoleCard>
-      <Form form={form} layout="vertical" onFinish={onFinish} disabled={loading && !snapshot}>
+      {isError && !ready ? (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Could not load the authentication settings. Reload the page to try again."
+        />
+      ) : null}
+      <Form form={form} layout="vertical" onFinish={onFinish} disabled={!ready}>
         <AuthenticationSettingsTabs
           activeKey={activeTab}
           onChange={setActiveTab}
