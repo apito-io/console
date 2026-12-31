@@ -108,6 +108,10 @@ export interface CreateAccessTokenFormProps {
   allowedPresets?: string[];
   grantNote?: string;
   defaultName?: string;
+  /** Starting values asked for by the caller, such as a CLI asking for more access. The user still reviews and submits. */
+  initialValues?: AccessTokenFormInitialValues;
+  /** Permissions a caller is adding; their groups start open and each is marked "New". */
+  highlightCapabilities?: string[];
   submitLabel?: string;
   cardLabel?: string;
   /** Shown in the card above the fields. */
@@ -115,6 +119,14 @@ export interface CreateAccessTokenFormProps {
   /** Puts the form somewhere other than a card, such as a drawer with its own buttons. */
   frame?: (form: AccessTokenFormFrame) => ReactNode;
   onSubmit: (payload: CreateAccessTokenPayload) => Promise<void> | void;
+}
+
+export interface AccessTokenFormInitialValues {
+  preset?: string;
+  capabilities?: string[];
+  projectGrantMode?: ProjectGrantMode;
+  projectIds?: string[];
+  tenantGrantMode?: TenantGrantMode;
 }
 
 interface Draft {
@@ -159,6 +171,8 @@ export function CreateAccessTokenForm({
   allowedPresets,
   grantNote = "",
   defaultName = "",
+  initialValues,
+  highlightCapabilities = [],
   submitLabel = "Generate access token",
   cardLabel = "Create access token",
   intro,
@@ -167,8 +181,24 @@ export function CreateAccessTokenForm({
 }: CreateAccessTokenFormProps) {
   const [startDraft] = useState<Draft>(() => ({
     ...initialDraft,
-    preset: lockedPreset || allowedPresets?.[0] || initialDraft.preset,
+    preset:
+      lockedPreset ||
+      initialValues?.preset ||
+      allowedPresets?.[0] ||
+      initialDraft.preset,
     name: defaultName,
+    ...(initialValues?.capabilities
+      ? { capabilities: initialValues.capabilities }
+      : {}),
+    ...(initialValues?.projectGrantMode
+      ? { projectGrantMode: initialValues.projectGrantMode }
+      : {}),
+    ...(initialValues?.projectIds
+      ? { projectIds: initialValues.projectIds }
+      : {}),
+    ...(initialValues?.tenantGrantMode
+      ? { tenantGrantMode: initialValues.tenantGrantMode }
+      : {}),
   }));
   const [draft, setDraft] = useState<Draft>(startDraft);
   const [showErrors, setShowErrors] = useState(false);
@@ -344,6 +374,11 @@ export function CreateAccessTokenForm({
   const capabilityPicker = (
     <Collapse
       size="small"
+      defaultActiveKey={Array.from(capabilityGroups.entries())
+        .filter(([, caps]) =>
+          caps.some((c) => highlightCapabilities.includes(c.id)),
+        )
+        .map(([group]) => group)}
       items={Array.from(capabilityGroups.entries()).map(([group, caps]) => {
         const selectedCount = caps.filter((c) =>
           draft.capabilities.includes(c.id),
@@ -367,6 +402,9 @@ export function CreateAccessTokenForm({
                 >
                   {cap.label}
                 </Checkbox>
+                {highlightCapabilities.includes(cap.id) ? (
+                  <Tag color="blue">New</Tag>
+                ) : null}
                 {cap.description ? (
                   <span className="token-capability-row-desc">
                     {cap.description}
@@ -407,6 +445,7 @@ export function CreateAccessTokenForm({
                 templates={visiblePresets}
                 value={draft.preset}
                 onChange={(preset) => setDraft((d) => ({ ...d, preset }))}
+                customCount={draft.capabilities.length}
               />
             )}
           </Form.Item>

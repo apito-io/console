@@ -7,12 +7,17 @@ interface TokenTemplatePickerProps {
   templates: AccessTokenPreset[];
   value: string;
   onChange: (id: string) => void;
+  /** Permissions ticked so far on Custom; shown instead of "Your choice" once there are any. */
+  customCount?: number;
 }
 
-function facts(template: AccessTokenPreset): string {
-  const count = template.capabilities?.length ?? 0;
-  const permissions =
+function facts(template: AccessTokenPreset, customCount = 0): string {
+  const count =
     template.id === "custom"
+      ? customCount
+      : (template.capabilities?.length ?? 0);
+  const permissions =
+    template.id === "custom" && count === 0
       ? "Your choice"
       : `${count} ${count === 1 ? "permission" : "permissions"}`;
   return template.default_days
@@ -25,6 +30,7 @@ export default function TokenTemplatePicker({
   templates,
   value,
   onChange,
+  customCount = 0,
 }: TokenTemplatePickerProps) {
   const name = useId();
   return (
@@ -56,7 +62,9 @@ export default function TokenTemplatePicker({
                 {template.description}
               </span>
             ) : null}
-            <span className="token-template__facts">{facts(template)}</span>
+            <span className="token-template__facts">
+              {facts(template, customCount)}
+            </span>
           </label>
         ))}
       </div>

@@ -15,3 +15,7 @@
   letter-spacing: 0.08em;
   color: var(--console-text);
 }
+
+.approval-page__request {
+  margin-top: 12px;
+}

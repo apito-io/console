@@ -6,9 +6,13 @@ import {
   useAccessTokenCatalogQuery,
   useAdministrableProjectsQuery,
 } from "./queries";
-import { CreateAccessTokenForm, type SimpleProjectOption } from "./CreateAccessTokenForm";
+import {
+  CreateAccessTokenForm,
+  type SimpleProjectOption,
+} from "./CreateAccessTokenForm";
 import { httpService } from "../../services/httpService";
 import type { CreateAccessTokenPayload } from "./types";
+import { parseDeviceAccessRequest } from "./deviceAccessRequest";
 import "../../components/console/ConsoleShell.css";
 import "./DeviceApprovalPage.css";
 
@@ -54,7 +58,8 @@ const copy: Record<
     submitLabel: "Give MCP access",
     successTitle: "MCP access granted",
     missingMessage: "This page was opened without an MCP device code.",
-    missingDescription: "Run apito mcp connect again and open the link it prints.",
+    missingDescription:
+      "Run apito mcp connect again and open the link it prints.",
     intro:
       "An AI app is asking to connect to Apito as you. It gets only what you choose here. If you did not start this, close the page.",
     grantNote: "",
@@ -65,10 +70,15 @@ const copy: Record<
 
 function errorText(err: unknown, fallback: string): string {
   if (err && typeof err === "object" && "response" in err) {
-    const data = (err as { response?: { data?: { message?: string } } }).response?.data;
+    const data = (err as { response?: { data?: { message?: string } } })
+      .response?.data;
     if (data?.message) return data.message;
   }
   return err instanceof Error ? err.message : fallback;
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${n === 1 ? word : `${word}s`}`;
 }
 
 const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
@@ -76,15 +86,28 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const deviceCode = params.get("device_code")?.trim() ?? "";
-  const requestId = audience === "mcp" ? params.get("request_id")?.trim() ?? "" : "";
+  const requestId =
+    audience === "mcp" ? (params.get("request_id")?.trim() ?? "") : "";
   const userCode = params.get("user_code")?.trim() ?? "";
+  const accessRequest = useMemo(
+    () =>
+      parseDeviceAccessRequest(
+        new URLSearchParams(location.search),
+        text.allowedPresets,
+      ),
+    [location.search, text.allowedPresets],
+  );
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: catalog, isLoading: catalogLoading } = useAccessTokenCatalogQuery();
+  const { data: catalog, isLoading: catalogLoading } =
+    useAccessTokenCatalogQuery();
+  const capabilityName = (id: string) =>
+    catalog?.capabilities?.find((c) => c.id === id)?.label ?? id;
   const { data: administrableData, isLoading: administrableLoading } =
     useAdministrableProjectsQuery();
-  const { data: projectListData, isLoading: projectListLoading } = useProjectsQuery();
+  const { data: projectListData, isLoading: projectListLoading } =
+    useProjectsQuery();
 
   const administrableProjects = useMemo(
     () =>
@@ -109,7 +132,9 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
       isSaas: projectTypeById.get(p.id) === 1,
     }));
     if (fromList.length > 0) {
-      return fromList.filter((p, i, self) => i === self.findIndex((x) => x.id === p.id));
+      return fromList.filter(
+        (p, i, self) => i === self.findIndex((x) => x.id === p.id),
+      );
     }
     return administrableProjects.map((p) => ({
       id: p.id,
@@ -130,7 +155,8 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
               description: payload.description,
               duration: payload.duration,
               preset: payload.preset,
-              capabilities: payload.preset === "custom" ? payload.capabilities : [],
+              capabilities:
+                payload.preset === "custom" ? payload.capabilities : [],
               project_grant_mode: payload.project_grant_mode,
               project_ids: payload.project_ids,
               tenant_grant_mode: payload.tenant_grant_mode,
@@ -143,7 +169,8 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
               description: payload.description,
               duration: payload.duration,
               preset: payload.preset,
-              capabilities: payload.preset === "custom" ? payload.capabilities : [],
+              capabilities:
+                payload.preset === "custom" ? payload.capabilities : [],
               project_grant_mode: payload.project_grant_mode,
               project_ids: payload.project_ids,
               tenant_grant_mode: payload.tenant_grant_mode,
@@ -151,7 +178,8 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
               acknowledge_danger: Boolean(payload.acknowledge_danger),
             },
       );
-      const redirectTo = (response.data as { redirect_to?: string } | undefined)?.redirect_to;
+      const redirectTo = (response.data as { redirect_to?: string } | undefined)
+        ?.redirect_to;
       if (redirectTo) {
         window.location.assign(redirectTo);
         return;
@@ -204,19 +232,51 @@ const DeviceApprovalPage = ({ audience }: DeviceApprovalPageProps) => {
         isSubmitting={submitting}
         allowedPresets={text.allowedPresets}
         grantNote={text.grantNote}
-        defaultName={userCode ? `${text.namePrefix} ${userCode}` : text.namePrefix}
+        defaultName={
+          userCode ? `${text.namePrefix} ${userCode}` : text.namePrefix
+        }
+        initialValues={accessRequest?.initialValues}
+        highlightCapabilities={accessRequest?.missing}
         cardLabel={text.cardLabel}
         intro={
-          <p className="approval-page__intro">
-            {text.intro}
-            {userCode ? (
-              <>
-                {" "}
-                Check that this code matches the one in your terminal:
-                <strong className="approval-page__code">{userCode}</strong>
-              </>
+          <>
+            <p className="approval-page__intro">
+              {text.intro}
+              {userCode ? (
+                <>
+                  {" "}
+                  Check that this code matches the one in your terminal:
+                  <strong className="approval-page__code">{userCode}</strong>
+                </>
+              ) : null}
+            </p>
+            {accessRequest && accessRequest.missing.length > 0 ? (
+              <Alert
+                className="approval-page__request"
+                type="info"
+                showIcon
+                title={`${accessRequest.reason || "The CLI"} needs ${plural(accessRequest.missing.length, "more permission")}`}
+                description={
+                  <>
+                    Your token has{" "}
+                    {plural(accessRequest.had.length, "permission")}. Approving
+                    adds{" "}
+                    <strong>
+                      {accessRequest.missing.map(capabilityName).join(", ")}
+                    </strong>
+                    , so the new token will have{" "}
+                    {plural(
+                      accessRequest.had.length + accessRequest.missing.length,
+                      "permission",
+                    )}
+                    : the same ones plus the new one
+                    {accessRequest.missing.length === 1 ? "" : "s"}, marked New
+                    below. Nothing else changes.
+                  </>
+                }
+              />
             ) : null}
-          </p>
+          </>
         }
         submitLabel={text.submitLabel}
         onSubmit={approve}
